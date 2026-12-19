@@ -68,6 +68,10 @@ html[data-theme="light"] .hub-header{ border-bottom-color:transparent; }
 .link-btn{ display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:8px;
   font-weight:600; color:inherit; text-decoration:none; white-space:nowrap; opacity:.85; }
 .link-btn:hover{ background:rgba(255,255,255,.14); opacity:1; }
+button.link-btn{ font:inherit; border:0; background:none; cursor:pointer; }
+#widgets svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2;
+  stroke-linecap:round; stroke-linejoin:round; flex:none; }
+#widgets[aria-pressed="true"]{ background:rgba(255,255,255,.22); opacity:1; }
 #theme{
   display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px;
   flex:none; cursor:pointer; color:inherit; background:rgba(255,255,255,.12);
@@ -92,16 +96,32 @@ h2.sec{ margin:30px 0 12px; font-size:.78rem; font-weight:700; letter-spacing:.0
   text-transform:uppercase; color:var(--muted); }
 
 /* ---------------- cards ---------------- */
-/* Two across, not the Tutor's three or four: a lecture card carries a blurb,
-   its live figures and two buttons, and at 300 px those stack one per line. */
-.cards{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(400px,1fr)); }
+/* A lecture card is a title and its numbers, so three fit across, as on the
+   Tutor. Showing the widget links makes each card a list of chips, and at
+   300 px those stack one per line, so the grid drops to two. The Tools cards
+   carry a paragraph and stay at two. */
+.cards{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
+body.show-widgets #cards, .cards.tools{ grid-template-columns:repeat(auto-fill,minmax(400px,1fr)); }
 .card{
-  display:flex; flex-direction:column; gap:12px;
+  position:relative; display:flex; flex-direction:column; gap:12px;
   background:var(--card); border:1px solid var(--rule); border-radius:var(--r);
   padding:16px 18px; box-shadow:var(--shadow);
   transition:border-color .12s ease, transform .12s ease;
 }
 .card:hover{ border-color:color-mix(in srgb, var(--brand) 45%, var(--rule)); }
+
+/* The title links to the deck, and its ::after is stretched over the whole
+   card, so the card is one big target (as the Tutor's section cards are). The
+   widget links and the Handout button are lifted above it and keep their own
+   destinations. */
+.card-link{ color:inherit; text-decoration:none; }
+.card-link::after{ content:""; position:absolute; inset:0; border-radius:var(--r); }
+.card-link:focus-visible{ outline:none; }
+.card-link:focus-visible::after{ outline:3px solid color-mix(in srgb, var(--brand) 55%, transparent);
+  outline-offset:2px; }
+.card:has(.card-link):hover{ transform:translateY(-1px); }
+.card .tags li.lk a, .card .btn{ position:relative; z-index:1; }
+.sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
 /* the tile, as on the Tutor's section cards: the lecture number, or a tool's icon */
 .card-head{ display:flex; align-items:center; gap:12px; }
@@ -120,7 +140,8 @@ h2.sec{ margin:30px 0 12px; font-size:.78rem; font-weight:700; letter-spacing:.0
 .card p{ margin:0; color:var(--muted); font-size:.94rem; }
 
 /* what is live in a deck. Each opens its own slide. */
-.tags{ display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none; }
+.tags{ display:none; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none; }
+body.show-widgets .tags{ display:flex; }
 .tags li{ font-size:.78rem; line-height:1.4; color:var(--ink); background:var(--card-2);
   border:1px solid var(--rule); border-radius:8px; padding:3px 9px; }
 .tags li.lk{ padding:0; transition:border-color .12s ease; }
@@ -166,9 +187,9 @@ footer code{ font-family:var(--mono); font-size:.92em; }
 @media (max-width:640px){
   .head-btns{ display:none; }
   .hero h1{ font-size:1.6rem; }
-  .cards{ grid-template-columns:1fr; }
+  .cards, .cards.tools, body.show-widgets #cards{ grid-template-columns:1fr; }
   .soon{ columns:1; }
 }
-@media (max-width:380px){
+@media (max-width:480px){
   .brand b{ display:none; }
 }

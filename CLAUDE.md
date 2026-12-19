@@ -180,6 +180,19 @@ grid is two across (`minmax(400px,1fr)`), not the Tutor's three or four: a
 lecture card carries too much to survive 300 px. The theme toggle keeps its id
 and the shared `ephe341-theme` key.
 
+Lecture cards (2026-12-19, second pass): **the whole card opens the deck** —
+the title is an `<a class="card-link">` whose `::after` is stretched over the
+card; the widget links and the Handout button sit above it (`z-index:1`) and
+keep their own destinations. The blurb and the "Open the slides" button are
+gone (`lectures.js` still holds the blurbs); a card is the tile, the title,
+the slide/figure counts with the date, and Handout. Three across by default.
+**"Show widgets"** in the header bar reveals each card's `live` chips — the
+deep links to its widget slides — and drops the grid to two across; it is
+off by default and remembered per browser in localStorage
+`ephe341-hub-widgets`. The Tools cards keep their descriptions and buttons and
+are clickable too. The Tutor's header has a **Course page** link back to
+`../../index.html`, first in the bar and first in the phone menu.
+
 ---
 
 ## 3a. Review mode: how Marc gives feedback (every deck)
