@@ -1,14 +1,18 @@
 /* Biomechanics Tutor service worker: the page keeps working offline.
 
    - The app itself (this folder) is cached when the worker installs.
-   - The question file is fetched fresh whenever there is a connection, and
-     the last copy is used when there is not, so edits to the CSV show up on
-     the next visit.
+   - The page itself, the question file and selection.js are fetched fresh
+     whenever there is a connection, and the last copy is used when there is
+     not. So a new version of the page, an edit to the CSV, or a new question
+     selection from the picker shows up on the very next visit. (Until
+     19 Dec 2026 the page and selection.js were cache-first: a returning
+     student saw the old page for one visit after every deploy, and would
+     have kept a replaced selection.js until VERSION next changed.)
    - Figures are kept once seen (and tutor.js fetches a section's figures
      when it is first opened).
 
    Bump VERSION whenever a file in the app list changes. */
-var VERSION = 'tutor-app-20261219b';
+var VERSION = 'tutor-app-20261219c';
 var APP = [
   './', 'index.html', 'tutor.css?v=20261219b', 'tutor.js?v=20261219b', 'log.js?v=20261219b', 'folder.js?v=20261219b', 'selection.js?v=20261219b', 'calc.js?v=20261219b', 'variants.js?v=20261219b',
   'icons.js?v=20261219b', 'manifest.webmanifest',
@@ -22,10 +26,31 @@ var APP = [
 var BASE = new URL('./', self.location.href).pathname;
 function inApp(p) { return p.indexOf(BASE) === 0; }
 
+/* cache:'reload' so the copy saved at install comes from the server, not from
+   the browser's own HTTP cache (GitHub Pages sends max-age=600, so that cache
+   can hold a ten-minute-old page right after a deploy) */
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(APP); })
-    .then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(VERSION).then(function (c) {
+    return c.addAll(APP.map(function (u) { return new Request(u, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
+
+/* Network first: ask the server (revalidating, so the HTTP cache cannot answer
+   with a stale copy), keep what it says for offline, and fall back to the last
+   copy, then to the one saved at install. */
+function fresh(e, key) {
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) {
+    if (r.ok) {
+      var copy = r.clone();
+      caches.open('tutor-data').then(function (c) { c.put(key, copy); });
+    }
+    return r;
+  }).catch(function () {
+    return caches.open('tutor-data').then(function (c) { return c.match(key); }).then(function (hit) {
+      return hit || caches.match(e.request) || caches.match('index.html');
+    });
+  }));
+}
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
@@ -41,18 +66,10 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  /* the questions: network first, cached copy when offline */
-  if (/Master_questions\.csv$/.test(url.pathname)) {
-    e.respondWith(fetch(req).then(function (r) {
-      if (r.ok) {
-        var copy = r.clone();
-        caches.open('tutor-data').then(function (c) { c.put(url.pathname, copy); });
-      }
-      return r;
-    }).catch(function () {
-      return caches.open('tutor-data').then(function (c) { return c.match(url.pathname); });
-    }));
-    return;
+  /* the page, the questions and the selection: network first */
+  if (req.mode === 'navigate') return fresh(e, 'index.html');
+  if (/Master_questions\.csv$/.test(url.pathname) || /\/selection\.js$/.test(url.pathname)) {
+    return fresh(e, url.pathname);
   }
 
   /* figures: cached once seen */

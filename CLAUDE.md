@@ -440,6 +440,21 @@ plus `-revision`/`-audit` notes) and these cross-cutting ones:
   sets `p.disp`, the 1, 2, 3… students see. `buildModel` keeps the full list on
   `sec.allProblems` and the visible one on `sec.problems`, so the menu counts,
   the question chips, the performance page and the router all filter for free.
+- **The Tutor's service worker is network-first for the page, the CSV and
+  `selection.js`** (2026-12-19, `tutor-app-20261219c`). It used to be cache
+  first for everything except the CSV, so a returning student saw the old page
+  for one visit after every deploy, and a replaced `selection.js` would never
+  have reached anyone who had opened the Tutor before (until VERSION changed).
+  Reproduced and fixed in headless Chromium against a server sending GitHub
+  Pages' `max-age=600`: as shipped, a returning student's next visit kept all
+  14 sections after a selection hid one; fixed, it showed 13, and kept 13
+  offline. Network requests use `cache:'no-cache'` (revalidate) and the
+  install precache uses `cache:'reload'`, so the browser's own HTTP cache
+  cannot hand back a ten-minute-old copy either. Anyone still on an older
+  worker sees one stale visit while the new one installs; after that, every
+  deploy and every new selection shows on the next visit. Test trap: reloading
+  the SAME tab seconds later is answered by Chromium's in-tab memory cache
+  before the worker; test with a fresh tab.
 - The tutor's figures in `tools/tutor/www/Images/` were re-encoded losslessly
   on the way in (14.0 MB → 11.0 MB, every one pixel-identical). Re-run that
   pass if a batch of new figures is added.
