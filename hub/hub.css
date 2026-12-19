@@ -1,7 +1,11 @@
 /* ============================================================
    EPHE 341 — course front page.
-   Same two themes and the same tokens as the lecture decks, so the
-   front page and the slides read as one thing.
+
+   Laid out like the Biomechanics Tutor (tools/tutor/): a navy header bar,
+   a short hero, white cards with a soft two-layer shadow, a tinted tile on
+   each card, and the Tutor's buttons. The COLOURS are this page's own — the
+   same tokens as the lecture decks — so the front page, the slides and the
+   Tutor read as one site without the page changing colour.
    ============================================================ */
 
 :root, html[data-theme="dark"]{
@@ -10,7 +14,11 @@
   --ink:#e8edf5; --ink-strong:#f8fafc; --muted:#94a3b8;
   --rule:#2e3e59; --hair:#243149;
   --brand:#38bdf8; --accent:#f87171; --good:#4ade80;
-  --chip:#16233c; --shadow:0 2px 18px rgba(0,0,0,.34);
+  --chip:#16233c;
+  /* the Tutor's roles, filled from the tokens above */
+  --card:var(--surface); --card-2:var(--chip);
+  --head-bg:var(--surface-solid); --head-ink:var(--ink);
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
   color-scheme:dark;
 }
 html[data-theme="light"]{
@@ -19,124 +27,148 @@ html[data-theme="light"]{
   --ink:#1c1c1a; --ink-strong:#0b0b0a; --muted:#6b6b66;
   --rule:#e7e5e0; --hair:#efede8;
   --brand:#003366; --accent:#c2410c; --good:#2f6d4f;
-  --chip:#ffffff; --shadow:0 1px 8px rgba(0,0,0,.07);
+  --chip:#ffffff;
+  --card:var(--chip); --card-2:var(--surface);
+  --head-bg:var(--brand); --head-ink:#ffffff;
+  --shadow:0 1px 2px rgba(20,20,10,.05), 0 4px 14px rgba(20,20,10,.05);
   color-scheme:light;
+}
+:root{
+  --r:12px; --head-h:58px;
+  --font:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 
 *{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; scroll-padding-top:calc(var(--head-h) + 12px); }
 html,body{ margin:0; padding:0; background:var(--bg); }
 html[data-theme="dark"] body{
   background:radial-gradient(120% 70% at 50% 0%, var(--bg-2) 0%, var(--bg) 60%);
   background-attachment:fixed;
 }
-body{
-  color:var(--ink); min-height:100vh;
-  font:400 17px/1.55 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,
-    "Helvetica Neue",Arial,sans-serif;
-  -webkit-font-smoothing:antialiased;
-}
-.wrap{ max-width:64rem; margin:0 auto; padding:0 1.6rem 5rem; }
+body{ color:var(--ink); min-height:100vh; font:16px/1.55 var(--font); -webkit-font-smoothing:antialiased; }
+a{ color:var(--brand); }
+:focus-visible{ outline:3px solid color-mix(in srgb, var(--brand) 55%, transparent); outline-offset:2px; }
 
-/* ---------------- masthead ---------------- */
-.top{ display:flex; align-items:flex-start; justify-content:space-between;
-  gap:1.2rem; padding:2.4rem 0 0; }
-.crest{ display:flex; align-items:center; gap:.7rem; }
-.crest span.mark{
-  display:inline-flex; align-items:center; justify-content:center;
-  width:2.5rem; height:2.5rem; border-radius:9px; flex:none;
-  background:var(--brand); color:var(--bg); font-weight:700; font-size:.82rem;
-  letter-spacing:-.02em;
+/* ---------------- the header bar, as in the Tutor ---------------- */
+.hub-header{
+  position:sticky; top:0; z-index:50; height:var(--head-h);
+  display:flex; align-items:center; gap:12px;
+  padding:0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  background:var(--head-bg); color:var(--head-ink); border-bottom:1px solid var(--rule);
 }
-html[data-theme="light"] .crest span.mark{ color:#fff; }
-
-/* the real UVic wordmark: colour on a light page, reversed to white on a dark
-   one with the chevron keeping its green and gold. */
-.crest img.mark{ width:auto; height:30px; border-radius:0; background:none; padding:0; }
-.crest img.mark.dark{ display:none; }
-html[data-theme="dark"] .crest img.mark.light{ display:none; }
-html[data-theme="dark"] .crest img.mark.dark{ display:inline-block; }
-.crest b{ display:block; font-size:.95rem; font-weight:650; color:var(--ink-strong); line-height:1.25; }
-.crest span{ display:block; font-size:.7rem; letter-spacing:.09em; text-transform:uppercase;
-  color:var(--muted); font-weight:600; }
+html[data-theme="light"] .hub-header{ border-bottom-color:transparent; }
+.brand{ display:flex; align-items:center; gap:12px; margin-right:auto; min-width:0;
+  text-decoration:none; color:inherit; }
+/* the reversed UVic wordmark: white, with the chevron keeping its green and gold */
+.brand img{ height:26px; width:auto; display:block; flex:none; }
+.brand b{ font-size:1.12rem; font-weight:700; letter-spacing:-.01em; white-space:nowrap;
+  padding-left:12px; border-left:1px solid rgba(255,255,255,.28); }
+.head-btns{ display:flex; gap:2px; }
+.link-btn{ display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:8px;
+  font-weight:600; color:inherit; text-decoration:none; white-space:nowrap; opacity:.85; }
+.link-btn:hover{ background:rgba(255,255,255,.14); opacity:1; }
 #theme{
-  display:inline-flex; align-items:center; justify-content:center; width:2.4rem; height:2.4rem;
-  cursor:pointer; color:var(--ink); background:var(--chip); border:1px solid var(--rule);
-  border-radius:8px; box-shadow:var(--shadow); flex:none;
+  display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px;
+  flex:none; cursor:pointer; color:inherit; background:rgba(255,255,255,.12);
+  border:0; border-radius:8px; margin-left:4px;
 }
-#theme:hover{ color:var(--brand); border-color:var(--brand); }
-#theme svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.9;
+#theme:hover{ background:rgba(255,255,255,.24); }
+#theme svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.9;
   stroke-linecap:round; stroke-linejoin:round; }
 
-/* ---------------- title block ---------------- */
-.hero{ padding:3.2rem 0 2.6rem; border-bottom:1px solid var(--rule); }
-.hero .course{ font-size:.74rem; letter-spacing:.18em; text-transform:uppercase;
-  color:var(--brand); font-weight:650; margin-bottom:1rem; }
-.hero h1{ margin:0 0 .5rem; font-size:2.65rem; line-height:1.08; letter-spacing:-.022em;
-  font-weight:650; color:var(--ink-strong); }
-.hero p{ margin:0; max-width:34rem; color:var(--muted); font-size:1.05rem; }
+/* ---------------- the page ---------------- */
+main{ max-width:980px; margin:0 auto;
+  padding:28px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
 
-/* ---------------- section headings ---------------- */
-h2.sec{ margin:3rem 0 1.2rem; font-size:.74rem; letter-spacing:.14em; text-transform:uppercase;
-  font-weight:700; color:var(--muted); }
+.hero{ padding:8px 0 22px; }
+.eyebrow{ margin:0; font-size:.78rem; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--muted); }
+.hero h1{ margin:4px 0 6px; font-size:1.85rem; line-height:1.15; letter-spacing:-.02em;
+  font-weight:700; color:var(--ink-strong); text-wrap:balance; }
+.hero p{ margin:0; color:var(--muted); max-width:62ch; }
 
-/* ---------------- lecture cards ---------------- */
-.cards{ display:grid; gap:1.1rem; grid-template-columns:repeat(auto-fit,minmax(20rem,1fr)); }
+h2.sec{ margin:30px 0 12px; font-size:.78rem; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--muted); }
+
+/* ---------------- cards ---------------- */
+/* Two across, not the Tutor's three or four: a lecture card carries a blurb,
+   its live figures and two buttons, and at 300 px those stack one per line. */
+.cards{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(400px,1fr)); }
 .card{
-  position:relative; display:flex; flex-direction:column; gap:.85rem;
-  background:var(--surface); border:1px solid var(--hair); border-radius:14px;
-  padding:1.4rem 1.5rem 1.35rem; box-shadow:var(--shadow);
+  display:flex; flex-direction:column; gap:12px;
+  background:var(--card); border:1px solid var(--rule); border-radius:var(--r);
+  padding:16px 18px; box-shadow:var(--shadow);
+  transition:border-color .12s ease, transform .12s ease;
 }
-.card .num{ font-size:.7rem; letter-spacing:.13em; text-transform:uppercase;
-  font-weight:700; color:var(--brand); }
-.card h3{ margin:0; font-size:1.42rem; line-height:1.2; letter-spacing:-.018em;
+.card:hover{ border-color:color-mix(in srgb, var(--brand) 45%, var(--rule)); }
+
+/* the tile, as on the Tutor's section cards: the lecture number, or a tool's icon */
+.card-head{ display:flex; align-items:center; gap:12px; }
+.tile{
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  min-width:38px; height:38px; padding:0 8px; border-radius:10px;
+  background:color-mix(in srgb, var(--brand) 13%, transparent); color:var(--brand);
+  font:700 .92rem var(--mono); font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+}
+.tile svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2;
+  stroke-linecap:round; stroke-linejoin:round; }
+.card .num{ font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--muted); line-height:1.2; margin-bottom:2px; }
+.card h3{ margin:0; font-size:1.12rem; line-height:1.25; letter-spacing:-.01em;
   font-weight:650; color:var(--ink-strong); }
-.card p{ margin:0; color:var(--muted); font-size:.95rem; }
-.tags{ display:flex; flex-wrap:wrap; gap:.36rem; margin:0; padding:0; list-style:none; }
-.tags li{ font-size:.74rem; line-height:1.5; color:var(--ink); background:var(--chip);
-  border:1px solid var(--rule); border-radius:99px; padding:.1rem .62rem; }
-/* A tag that opens a slide. The padding moves onto the anchor so the whole
-   chip is the hit target, not just the words. */
+.card p{ margin:0; color:var(--muted); font-size:.94rem; }
+
+/* what is live in a deck. Each opens its own slide. */
+.tags{ display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none; }
+.tags li{ font-size:.78rem; line-height:1.4; color:var(--ink); background:var(--card-2);
+  border:1px solid var(--rule); border-radius:8px; padding:3px 9px; }
 .tags li.lk{ padding:0; transition:border-color .12s ease; }
-.tags li.lk a{ display:block; padding:.1rem .62rem; border-radius:99px;
-  color:inherit; text-decoration:none; }
+.tags li.lk a{ display:block; padding:3px 9px; border-radius:8px; color:inherit; text-decoration:none; }
 .tags li.lk:hover{ border-color:var(--brand); }
 .tags li.lk:hover a{ color:var(--brand); }
-.tags li.lk a:focus-visible{ outline:2px solid var(--brand); outline-offset:2px; }
-.meta{ font-size:.78rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.meta{ font-size:.8rem; color:var(--muted); font-variant-numeric:tabular-nums; }
 .meta b{ color:var(--ink); font-weight:650; }
-.go{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.15rem; }
+.meta .nw{ white-space:nowrap; }      /* a date does not break at its hyphens */
+
+/* the Tutor's buttons */
+.go{ display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; padding-top:2px; }
 .btn{
-  display:inline-flex; align-items:center; gap:.45rem; text-decoration:none;
-  font-size:.9rem; font-weight:650; border-radius:8px; padding:.55rem 1rem;
-  border:1px solid var(--rule); color:var(--ink); background:var(--chip);
+  display:inline-flex; align-items:center; gap:7px; height:40px; padding:0 14px;
+  text-decoration:none; font-size:.92rem; font-weight:650; border-radius:9px;
+  border:1px solid var(--rule); color:var(--ink); background:var(--card);
 }
 .btn:hover{ border-color:var(--brand); color:var(--brand); }
-.btn.primary{ background:var(--brand); border-color:var(--brand); color:var(--bg); }
+.btn.primary{ background:var(--brand); border-color:var(--brand); color:var(--bg); padding:0 16px; }
 html[data-theme="light"] .btn.primary{ color:#fff; }
-.btn.primary:hover{ filter:brightness(1.1); color:var(--bg); }
+.btn.primary:hover{ filter:brightness(1.12); color:var(--bg); }
 html[data-theme="light"] .btn.primary:hover{ color:#fff; }
-.btn svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2;
+.btn svg{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2;
   stroke-linecap:round; stroke-linejoin:round; flex:none; }
 
 /* ---------------- the rest of the course ---------------- */
-.soon{ list-style:none; margin:0; padding:0; column-gap:2.4rem;
-  columns:2; }
+.soon-card{ background:var(--card); border:1px solid var(--rule); border-radius:var(--r);
+  box-shadow:var(--shadow); padding:6px 18px 14px; }
+.soon{ list-style:none; margin:0; padding:0; column-gap:2.4rem; columns:2; }
 .soon li{ break-inside:avoid; display:flex; gap:.7rem; align-items:baseline;
-  padding:.42rem 0; border-bottom:1px solid var(--hair); color:var(--muted); font-size:.95rem; }
-.soon .n{ flex:none; width:2.2rem; font-size:.78rem; font-weight:700; color:var(--rule);
-  font-variant-numeric:tabular-nums; }
-html[data-theme="light"] .soon .n{ color:#c9c6be; }
-.note{ margin:1rem 0 0; font-size:.88rem; color:var(--muted); max-width:38rem; }
+  padding:9px 0; border-bottom:1px solid var(--hair); color:var(--muted); font-size:.94rem; }
+.soon .n{ flex:none; width:2.2rem; font:700 .8rem var(--mono); color:var(--brand);
+  font-variant-numeric:tabular-nums; opacity:.7; }
+.note{ margin:12px 0 0; font-size:.86rem; color:var(--muted); }
 
-/* ---------------- footer ---------------- */
-footer{ margin-top:3.4rem; padding-top:1.4rem; border-top:1px solid var(--rule);
-  font-size:.84rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:.4rem 1.4rem; }
-footer a{ color:var(--brand); }
+/* ---------------- footer, as the Tutor's bar ---------------- */
+footer{ margin-top:36px; background:var(--card); border-top:1px solid var(--rule); }
+footer .in{ max-width:980px; margin:0 auto; display:flex; flex-wrap:wrap; justify-content:space-between;
+  gap:6px 20px; padding:14px max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom))
+  max(16px, env(safe-area-inset-left)); font-size:.86rem; color:var(--muted); }
+footer code{ font-family:var(--mono); font-size:.92em; }
 
 @media (max-width:640px){
-  body{ font-size:16px; }
-  .wrap{ padding:0 1.1rem 3.5rem; }
-  .hero{ padding:2.2rem 0 1.8rem; }
-  .hero h1{ font-size:2.05rem; }
+  .head-btns{ display:none; }
+  .hero h1{ font-size:1.6rem; }
+  .cards{ grid-template-columns:1fr; }
   .soon{ columns:1; }
+}
+@media (max-width:380px){
+  .brand b{ display:none; }
 }

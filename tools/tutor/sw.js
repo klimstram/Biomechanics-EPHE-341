@@ -8,12 +8,12 @@
      when it is first opened).
 
    Bump VERSION whenever a file in the app list changes. */
-var VERSION = 'tutor-app-20261107a';
+var VERSION = 'tutor-app-20261219b';
 var APP = [
-  './', 'index.html', 'tutor.css?v=20261107a', 'tutor.js?v=20261107a', 'log.js?v=20261107a', 'folder.js?v=20261107a', 'sync.js?v=20261107a', 'instructor.js?v=20261107a', 'calc.js?v=20261107a', 'variants.js?v=20261107a',
-  'icons.js?v=20261107a', 'manifest.webmanifest',
-  'vendor/katex/katex.min.css?v=20261107a', 'vendor/katex/katex.min.js?v=20261107a',
-  'vendor/marked.min.js?v=20261107a',
+  './', 'index.html', 'tutor.css?v=20261219b', 'tutor.js?v=20261219b', 'log.js?v=20261219b', 'folder.js?v=20261219b', 'selection.js?v=20261219b', 'calc.js?v=20261219b', 'variants.js?v=20261219b',
+  'icons.js?v=20261219b', 'manifest.webmanifest',
+  'vendor/katex/katex.min.css?v=20261219b', 'vendor/katex/katex.min.js?v=20261219b',
+  'vendor/marked.min.js?v=20261219b',
   'icons/icon-64.png', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
 

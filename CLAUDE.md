@@ -170,6 +170,16 @@ links survive inserting slides). Update the entry in the same change as the
 deck, and remove the lecture from the "still PowerPoint" list when its card
 goes up. Validate with `node -e "new Function(src)"`.
 
+The front page is styled like the Biomechanics Tutor (2026-12-19): a sticky
+navy header bar with the reversed UVic mark and section links, a short hero,
+white cards with the Tutor's two-layer shadow and a tinted tile per card (the
+lecture number, or a tool's icon), and the Tutor's 40 px buttons. **The colours
+are the hub's own tokens, unchanged** (Marc's instruction) — only their roles
+are mapped onto the Tutor's (`--card`, `--card-2`, `--head-bg`). The lecture
+grid is two across (`minmax(400px,1fr)`), not the Tutor's three or four: a
+lecture card carries too much to survive 300 px. The theme toggle keeps its id
+and the shared `ephe341-theme` key.
+
 ---
 
 ## 3a. Review mode: how Marc gives feedback (every deck)
@@ -403,11 +413,33 @@ plus `-revision`/`-audit` notes) and these cross-cutting ones:
   `annotate.js` and `deck-tools.js` taken out — 400 KB against 2.7 MB. The
   hub points at the new one; the old folder is kept only so Marc can compare.
   Its `vml.js` is no longer the source of record.
-- **`tools/tutor/` ships `instructor.js`**, which reaches the course Supabase
-  store with a key the instructor types in. The page is not linked from the
-  menu and the key is what protects it, but the file is on a public site, so
-  treat the Supabase row-level security as the real boundary. `sync.js`'s
-  key is the publishable one and is public by design.
+- **The Tutor's online layer is switched off (2026-12-19).** `index.html` no
+  longer loads `sync.js` or `instructor.js`; both files are untouched on disk
+  and the two `<script>` tags are commented out beside a note saying how to
+  put them back (they also have to go back into `sw.js`'s APP list). The Tutor
+  now keeps every answer in the browser only. `tutor.js` was already written
+  to degrade when `window.TutorSync` is absent, so the only code change needed
+  was the header label; everything else — the menu note, the account page, the
+  footer, the backup nudge, the `#/instructor` route — adapts on its own.
+  Marc's reason: Supabase sign-in and storage "may be problematic for now".
+  When it comes back, the open items from before still stand (the pause, the
+  lack of downloadable backups on the free plan, the forced-sign-out data-loss
+  hazard at `tutor.js` ~1327, and the "are you online?" message that misreads
+  a server-side outage).
+- **Which questions students see is `tools/tutor/selection.js`** (2026-12-19).
+  It sets `window.TUTOR_SELECTION`; `null` shows everything, which is the
+  shipped default. Otherwise `show` maps a section slug to a list of
+  `question_number` values: an empty list hides the section, and a section
+  that is not listed shows all of its questions, so a section added to the CSV
+  later cannot vanish by accident. The picker at `#/picker` (not linked from
+  anywhere, and not secret — it only decides what is listed) ticks the
+  questions, previews the result in that browser through localStorage
+  `tutor-selection-preview`, and saves a replacement `selection.js`.
+  **`p.number` never changes**: it is the CSV's `question_number` and the key
+  the answer log, the exported history and every analysis use. The picker only
+  sets `p.disp`, the 1, 2, 3… students see. `buildModel` keeps the full list on
+  `sec.allProblems` and the visible one on `sec.problems`, so the menu counts,
+  the question chips, the performance page and the router all filter for free.
 - The tutor's figures in `tools/tutor/www/Images/` were re-encoded losslessly
   on the way in (14.0 MB → 11.0 MB, every one pixel-identical). Re-run that
   pass if a batch of new figures is added.

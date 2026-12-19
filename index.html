@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EPHE 341 — Biomechanics · University of Victoria</title>
 <meta name="description" content="Lecture slides for EPHE 341 Biomechanics at the University of Victoria.">
-<link rel="stylesheet" href="hub/hub.css?v=20260930">
+<link rel="stylesheet" href="hub/hub.css?v=20261219a">
 <script>
 /* the decks remember this too, so the whole site stays on one theme */
 (function () {
@@ -16,35 +16,40 @@
 </script>
 </head>
 <body>
-<div class="wrap">
+<!-- the header bar, as in the Biomechanics Tutor. The wordmark is the reversed
+     one, since the bar is navy in the light theme and dark in the dark one. -->
+<header class="hub-header">
+  <a class="brand" href="#" aria-label="EPHE 341, back to the top">
+    <img src="hub/uvic-dark.png" alt="University of Victoria">
+    <b>EPHE 341</b>
+  </a>
+  <nav class="head-btns" aria-label="Sections">
+    <a class="link-btn" href="#lectures">Lectures</a>
+    <a class="link-btn" href="#tools">Tools</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between the dark and light theme"></button>
+</header>
 
-  <div class="top">
-    <div class="crest">
-      <img class="mark light" src="hub/uvic-light.png" alt="University of Victoria">
-      <img class="mark dark" src="hub/uvic-dark.png" alt="">
-      <span>
-        <span>School of Exercise Science, Physical &amp; Health Education</span>
-      </span>
-    </div>
-    <button id="theme" type="button" aria-label="Switch between the dark and light theme"></button>
-  </div>
+<main>
 
-  <header class="hero">
-    <div class="course">EPHE 341</div>
+  <section class="hero">
+    <p class="eyebrow">School of Exercise Science, Physical &amp; Health Education</p>
     <h1>Biomechanics</h1>
     <p>Lecture slides. Each one runs in the browser — the figures are live, the data is real,
        and every deck prints to a handout.</p>
-  </header>
+  </section>
 
-  <h2 class="sec">Lectures</h2>
+  <h2 class="sec" id="lectures">Lectures</h2>
   <div class="cards" id="cards"></div>
 
-  <h2 class="sec">Tools</h2>
+  <h2 class="sec" id="tools">Tools</h2>
   <div class="cards">
 
     <article class="card">
-      <div class="num">Practice problems</div>
-      <h3>Biomechanics Tutor</h3>
+      <div class="card-head">
+        <span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2.6 7.6 12 12.2l9.4-4.6z"/><path d="M6.2 10v5.1c0 1.5 2.6 2.7 5.8 2.7s5.8-1.2 5.8-2.7V10"/><path d="M21.4 7.6v6"/></svg></span>
+        <div><div class="num">Practice problems</div><h3>Biomechanics Tutor</h3></div>
+      </div>
       <p>190 problems across 14 sections, worked one step at a time — pick the formula,
          substitute, and check the answer, with feedback on every option and a full
          solution at the end. Running here, so it works offline like the lectures.</p>
@@ -56,8 +61,10 @@
     </article>
 
     <article class="card">
-      <div class="num">Muscle mechanics</div>
-      <h3>Work loop simulator</h3>
+      <div class="card-head">
+        <span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-9 6-9 9 0s6 9 9 0"/></svg></span>
+        <div><div class="num">Muscle mechanics</div><h3>Work loop simulator</h3></div>
+      </div>
       <p>The Virtual Muscle Lab — drive a muscle through a length-change cycle and watch
          the work loop it traces out. Built by Jim Martin (Utah) with Jenna Link and
          Marc Klimstra, and running here so it works offline like the lectures.
@@ -73,15 +80,19 @@
   </div>
 
   <h2 class="sec" id="rest-h">The rest of the course</h2>
-  <ul class="soon" id="soon"></ul>
-  <p class="note" id="rest-note">These are still PowerPoint. They appear above as they are rebuilt.</p>
+  <div class="soon-card" id="rest-card">
+    <ul class="soon" id="soon"></ul>
+    <p class="note" id="rest-note">These are still PowerPoint. They appear above as they are rebuilt.</p>
+  </div>
 
-  <footer>
+</main>
+
+<footer>
+  <div class="in">
     <span>EPHE 341 · University of Victoria</span>
     <span>Works offline — save a lecture folder and open its <code>index.html</code>.</span>
-  </footer>
-
-</div>
+  </div>
+</footer>
 
 <script src="hub/lectures.js?v=20261009c"></script>
 <script>
@@ -137,10 +148,10 @@
     var bits = [];
     if (x.slides) bits.push('<b>' + x.slides + '</b> slides');
     if (x.widgets) bits.push('<b>' + x.widgets + '</b> interactive figures');
-    if (x.updated) bits.push('updated ' + esc(x.updated));
+    if (x.updated) bits.push('updated <span class="nw">' + esc(x.updated) + '</span>');
     return '<article class="card">' +
-      '<div class="num">Lecture ' + esc(x.n) + '</div>' +
-      '<h3>' + esc(x.title) + '</h3>' +
+      '<div class="card-head"><span class="tile" aria-label="Lecture ' + esc(x.n) + '">' + esc(x.n) + '</span>' +
+      '<h3>' + esc(x.title) + '</h3></div>' +
       (x.blurb ? '<p>' + esc(x.blurb) + '</p>' : '') +
       (x.live && x.live.length
         ? '<ul class="tags">' + x.live.map(tag).join('') + '</ul>'
@@ -166,7 +177,7 @@
   }).join('');
 
   if (!rest.length) {
-    ['rest-h', 'soon', 'rest-note'].forEach(function (id) {
+    ['rest-h', 'rest-card'].forEach(function (id) {
       var el = document.getElementById(id); if (el) el.style.display = 'none';
     });
   }

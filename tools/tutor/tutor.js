@@ -22,6 +22,42 @@
 
 /* null = every section in the CSV; or a list of names, e.g. ['Projectile Motion'] */
 var READY = null;
+
+/* ----------------------------------------------------------- the selection
+   Which questions students see. selection.js sets window.TUTOR_SELECTION:
+
+     { saved: '2026-12-19 14:02',
+       show: { 'projectile-motion': ['1', '4', '7'], ... } }   // by section slug
+
+   No selection, or null, shows everything. A section the selection does not
+   mention shows all of its questions, so a section added to the CSV later
+   never disappears by accident; a section with an empty list is hidden. The
+   picker at #/picker writes the file and always lists every section, so in
+   practice it is explicit either way.
+
+   A preview kept in this browser overrides the file, so a selection can be
+   tried before it is published. It is this browser only and never shipped. */
+var SEL_PREVIEW = 'tutor-selection-preview';
+function selection() {
+  try { var p = localStorage.getItem(SEL_PREVIEW); if (p) return JSON.parse(p); } catch (e) {}
+  return window.TUTOR_SELECTION || null;
+}
+function previewing() { try { return !!localStorage.getItem(SEL_PREVIEW); } catch (e) { return false; } }
+
+/* The visible problems of a section, in order, each stamped with the number
+   students see. p.number stays the question_number from the CSV: the log, the
+   exported history and every analysis key on it, so hiding a question never
+   moves anybody's data. Only p.disp changes. */
+function visible(sec, problems) {
+  var sel = selection(), list = problems;
+  if (sel && sel.show && sel.show[sec.slug]) {        /* [] is truthy: hides all */
+    var want = {};
+    sel.show[sec.slug].forEach(function (n) { want[String(n).trim()] = 1; });
+    list = problems.filter(function (x) { return want[x.number]; });
+  }
+  list.forEach(function (x, i) { x.disp = String(i + 1); });
+  return list;
+}
 var CSV_URL = 'Master_questions.csv';
 var IMG_BASE = 'www/';                    /* image_url values are relative to www/ */
 
@@ -264,10 +300,13 @@ function buildModel(rows) {
         return st;
       });
     });
-    sec.problems = problems;
+    sec.allProblems = problems;             /* every question, for the picker */
+    sec.problems = visible(sec, problems);
   });
+  /* a section with nothing selected does not appear at all */
+  var shown = secs.filter(function (s) { return s.problems.length; });
   var bySlug = {};
-  secs.forEach(function (s) { bySlug[s.slug] = s; });
+  shown.forEach(function (s) { bySlug[s.slug] = s; });
   /* the unit list: the Shiny app's, plus any the CSV uses that it lacks */
   var units = UNITS.slice();
   secs.forEach(function (s) {
@@ -275,7 +314,7 @@ function buildModel(rows) {
       if (p.units && !units.some(function (u) { return sameUnits(u, p.units); })) units.push(p.units);
     });
   });
-  return { sections: secs, bySlug: bySlug, typeOf: typeOf, units: units };
+  return { sections: shown, allSections: secs, bySlug: bySlug, typeOf: typeOf, units: units };
 }
 
 function pillOf(type) {
@@ -378,12 +417,14 @@ function showMenu() {
   var last = TutorLog.all().filter(function (e) { return e.action !== 'section_selected'; }).pop();
   if (last) {
     var sec = DATA.sections.filter(function (s) { return s.name === last.section; })[0];
-    if (sec) {
+    /* the question may since have been hidden: then there is nothing to go back to */
+    var lastP = sec && sec.problems.filter(function (x) { return x.number === String(last.question_number); })[0];
+    if (sec && lastP) {
       var c = el('a', 'm-continue');
       c.href = '#/s/' + sec.slug + '/' + encodeURIComponent(last.question_number);
       c.style.setProperty('--sc', sec.color[0]);
       c.innerHTML = '<span class="m-ic">' + icon(sec.icon) + '</span><span class="grow"><small>Continue where you left off</small>' +
-        '<b>' + esc(sec.name) + ' · Question ' + esc(last.question_number) + '</b></span>' + icon('chevron-right');
+        '<b>' + esc(sec.name) + ' · Question ' + esc(lastP.disp) + '</b></span>' + icon('chevron-right');
       view.appendChild(c);
     }
   }
@@ -430,8 +471,8 @@ function showSection(sec, number) {
       TutorLog.record(sec.name, p0.number, 0, 'new_numbers', TutorVariants.describe(p0, st.numbers));
     }
   }
-  if (st.numbers) p = TutorVariants.apply(p0, st.numbers);
-  document.title = sec.name + ' ' + p.number + ' · Biomechanics Tutor';
+  if (st.numbers) { p = TutorVariants.apply(p0, st.numbers); p.disp = p0.disp; }
+  document.title = sec.name + ' ' + (p.disp || p.number) + ' · Biomechanics Tutor';
   warmCache(sec);
   view.innerHTML = '';
   view.style.setProperty('--sc', sec.color[0]);
@@ -444,9 +485,9 @@ function showSection(sec, number) {
   view.appendChild(nav);
   var chips = el('div', 'q-chips');
   sec.problems.forEach(function (x) {
-    var a = el('a', 'q-chip' + (x === p0 ? ' on' : '') + (solved[sec.name + '|' + x.number] ? ' done' : ''), esc(x.number));
+    var a = el('a', 'q-chip' + (x === p0 ? ' on' : '') + (solved[sec.name + '|' + x.number] ? ' done' : ''), esc(x.disp || x.number));
     a.href = '#/s/' + sec.slug + '/' + encodeURIComponent(x.number);
-    a.title = 'Question ' + x.number + (solved[sec.name + '|' + x.number] ? ' (solved)' : '');
+    a.title = 'Question ' + (x.disp || x.number) + (solved[sec.name + '|' + x.number] ? ' (solved)' : '');
     chips.appendChild(a);
   });
   view.appendChild(chips);
@@ -454,7 +495,7 @@ function showSection(sec, number) {
   /* the problem */
   var card = el('section', 'q-card');
   var head = el('div', 'q-head');
-  head.innerHTML = '<h2>Question ' + esc(p.number) + (p.numbers ? ' <span class="q-new" title="You solved this one before, so the numbers have changed">New numbers</span>' : '') +
+  head.innerHTML = '<h2>Question ' + esc(p.disp || p.number) + (p.numbers ? ' <span class="q-new" title="You solved this one before, so the numbers have changed">New numbers</span>' : '') +
     '</h2><span class="q-state"></span>';
   card.appendChild(head);
   var body = el('div', 'q-body' + (p.image ? ' has-fig' : ''));
@@ -462,7 +503,7 @@ function showSection(sec, number) {
   if (p.image) {
     var fig = el('button', 'q-fig');
     fig.setAttribute('aria-label', 'Enlarge the figure');
-    fig.appendChild(figure(p.image, 'Figure for ' + sec.name + ' ' + p.number));
+    fig.appendChild(figure(p.image, 'Figure for ' + sec.name + ' ' + (p.disp || p.number)));
     fig.onclick = function () { lightbox(imgSrc(p.image)); };
     body.appendChild(fig);
   }
@@ -1517,6 +1558,170 @@ function folderCard(host) {
   host.appendChild(c);
 }
 
+
+/* ------------------------------------------------------------- the picker
+   #/picker - not linked from anywhere. It decides which questions are listed
+   and nothing else, so there is nothing here to protect: a student who found
+   it could only change what their own browser shows.
+
+   Tick what students see, try it here, then save selection.js into the
+   Tutor's folder and publish the site. */
+function pickerFile(chosen) {
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  var d = new Date();
+  var stamp = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) +
+              ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  var rows = DATA.allSections.map(function (s) {
+    var nums = s.allProblems.filter(function (x) { return chosen[s.slug][x.number]; })
+      .map(function (x) { return "'" + x.number + "'"; });
+    return "    '" + s.slug + "': [" + nums.join(', ') + "]";
+  });
+  return "/* Which questions the Tutor shows. Written by the picker at #/picker,\n" +
+    "   " + stamp + ". This file belongs in the Tutor's folder, beside index.html.\n\n" +
+    "   Each list holds question_number values from Master_questions.csv. A section\n" +
+    "   with an empty list is hidden; a section not listed here shows all of its\n" +
+    "   questions, so a section added to the CSV later cannot vanish by accident.\n" +
+    "   Students see what is left numbered 1, 2, 3...; the numbers below are the\n" +
+    "   ones the answer log keeps. */\n" +
+    "window.TUTOR_SELECTION = {\n  saved: '" + stamp + "',\n  show: {\n" +
+    rows.join(',\n') + "\n  }\n};\n";
+}
+
+function showPicker() {
+  setActive('');
+  document.title = 'Choose questions \u00b7 Biomechanics Tutor';
+  view.innerHTML = '';
+  var sel = selection(), chosen = {}, repaint = [];
+  DATA.allSections.forEach(function (s) {
+    var list = sel && sel.show && sel.show[s.slug], want = {}, set = {};
+    if (list) list.forEach(function (n) { want[String(n).trim()] = 1; });
+    s.allProblems.forEach(function (x) { set[x.number] = list ? !!want[x.number] : true; });
+    chosen[s.slug] = set;
+  });
+
+  var top = el('div', 'perf-top');
+  top.appendChild(el('h2', '', 'Choose which questions students see'));
+  view.appendChild(top);
+
+  var intro = el('div', 'card');
+  intro.innerHTML = '<p>Tick the questions to show. The rest are hidden, and what is left is ' +
+    'numbered <b>1, 2, 3\u2026</b> on the section pages. The real numbers from the CSV are what ' +
+    'the answer log keeps, so hiding a question never moves anybody\u2019s data.</p>' +
+    '<p class="pick-note">Students see no change until you save <b>selection.js</b> into the ' +
+    'Tutor\u2019s folder and publish the site. <b>Try it in this browser</b> shows you first.</p>';
+  view.appendChild(intro);
+
+  var bar = el('div', 'pick-bar');
+  var count = el('span', 'pick-count');
+  var allb = el('button', 'btn-plain', icon('check') + 'Show everything');
+  var stopb = el('button', 'btn-plain', icon('x') + 'Stop trying it');
+  var tryb = el('button', 'btn-plain', icon('player-play') + 'Try it in this browser');
+  var saveb = el('button', 'btn-primary', icon('download') + 'Save selection.js');
+  bar.appendChild(count); bar.appendChild(allb);
+  if (previewing()) bar.appendChild(stopb);
+  bar.appendChild(tryb); bar.appendChild(saveb);
+  view.appendChild(bar);
+  var msg = el('div', ''); view.appendChild(msg);
+
+  function tally() {
+    var on = 0, all = 0;
+    DATA.allSections.forEach(function (s) {
+      s.allProblems.forEach(function (x) { all++; if (chosen[s.slug][x.number]) on++; });
+    });
+    count.innerHTML = '<b>' + on + '</b> of ' + all + ' questions shown';
+    return on;
+  }
+  function built() {
+    var show = {};
+    DATA.allSections.forEach(function (s) {
+      show[s.slug] = s.allProblems.filter(function (x) { return chosen[s.slug][x.number]; })
+        .map(function (x) { return x.number; });
+    });
+    return { saved: new Date().toISOString().slice(0, 16).replace('T', ' '), show: show };
+  }
+
+  DATA.allSections.forEach(function (s) {
+    var c = el('div', 'card pick-sec');
+    var h = el('div', 'pick-head');
+    var nm = el('b', '', s.name), sub = el('span', 'pick-n');
+    var ba = el('button', 'btn-plain', 'All'), bn = el('button', 'btn-plain', 'None');
+    h.appendChild(nm); h.appendChild(sub); h.appendChild(ba); h.appendChild(bn);
+    c.appendChild(h);
+    var grid = el('div', 'pick-grid'), paints = [];
+    function paintSec() {
+      var on = s.allProblems.filter(function (x) { return chosen[s.slug][x.number]; }).length;
+      sub.textContent = on + ' of ' + s.allProblems.length;
+      c.classList.toggle('empty', on === 0);
+    }
+    s.allProblems.forEach(function (x) {
+      var b = el('button', 'pick-chip');
+      /* the stem, with the LaTeX delimiters taken out so the chip reads as words */
+      var blurb = String(x.full || x.main || '').replace(/\$/g, '')
+        .replace(/\s+/g, ' ').trim().slice(0, 70);
+      b.innerHTML = '<b>' + esc(x.number) + '</b><span>' + esc(blurb) + '</span>';
+      b.title = String(x.full || x.main || '');
+      function paint() { b.classList.toggle('on', !!chosen[s.slug][x.number]); }
+      b.onclick = function () {
+        chosen[s.slug][x.number] = !chosen[s.slug][x.number];
+        paint(); paintSec(); tally(); say2(msg, '', '');
+      };
+      paint(); paints.push(paint); grid.appendChild(b);
+    });
+    function setAll(v) {
+      s.allProblems.forEach(function (x) { chosen[s.slug][x.number] = v; });
+      paints.forEach(function (f) { f(); }); paintSec(); tally(); say2(msg, '', '');
+    }
+    ba.onclick = function () { setAll(true); };
+    bn.onclick = function () { setAll(false); };
+    repaint.push(function () { paints.forEach(function (f) { f(); }); paintSec(); });
+    c.appendChild(grid); paintSec(); view.appendChild(c);
+  });
+  tally();
+
+  allb.onclick = function () {
+    DATA.allSections.forEach(function (s) {
+      s.allProblems.forEach(function (x) { chosen[s.slug][x.number] = true; });
+    });
+    repaint.forEach(function (f) { f(); }); tally(); say2(msg, '', '');
+  };
+  tryb.onclick = function () {
+    if (!tally()) { say2(msg, 'error', 'Nothing is ticked, so the Tutor would have no questions at all.'); return; }
+    try { localStorage.setItem(SEL_PREVIEW, JSON.stringify(built())); } catch (e) {}
+    location.hash = '#/'; location.reload();
+  };
+  stopb.onclick = function () {
+    try { localStorage.removeItem(SEL_PREVIEW); } catch (e) {}
+    location.reload();
+  };
+  saveb.onclick = function () {
+    if (!tally()) { say2(msg, 'error', 'Nothing is ticked, so the Tutor would have no questions at all.'); return; }
+    var blob = new Blob([pickerFile(chosen)], { type: 'text/javascript;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'selection.js';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    say2(msg, 'success', 'Saved <b>selection.js</b>. Put it in the Tutor\u2019s folder ' +
+      '(beside index.html), replacing the one there, then publish the site.');
+  };
+}
+
+/* a standing reminder while a selection is only being tried out here */
+function previewBanner() {
+  var b = document.getElementById('sel-preview');
+  if (!previewing()) { if (b) b.remove(); return; }
+  if (b) return;
+  b = el('div', ''); b.id = 'sel-preview';
+  b.appendChild(el('span', '', 'Trying out a question selection \u2014 this browser only.'));
+  var a = el('a', '', 'Change it'); a.href = '#/picker';
+  var x = el('button', '', 'Stop');
+  x.onclick = function () {
+    try { localStorage.removeItem(SEL_PREVIEW); } catch (e) {}
+    location.reload();
+  };
+  b.appendChild(a); b.appendChild(x);
+  document.body.appendChild(b);
+}
+
 /* ================================================================ routing */
 function route() {
   if (!DATA) return;
@@ -1524,6 +1729,7 @@ function route() {
   var m;
   window.scrollTo(0, 0);
   $('.head-btns').classList.remove('show');
+  previewBanner();
   if ((m = /^\/s\/([^/]+)(?:\/(.+))?$/.exec(h))) {
     var sec = DATA.bySlug[m[1]];
     if (!sec) { location.hash = '#/'; return; }
@@ -1532,6 +1738,7 @@ function route() {
   } else if (h === '/performance') showPerformance();
   else if (h === '/account' || h === '/history') showHistory();
   else if ((m = /^\/instructor(?:\/([^/]+)(?:\/(.+))?)?$/.exec(h)) && window.showInstructor) showInstructor(m[1], m[2]);
+  else if (h === '/picker') showPicker();
   else showMenu();
 }
 
@@ -1547,7 +1754,7 @@ function footerStatus() {
         ' on this device' + (s.sinceBackup > 0 && s.lastBackup ? ' · ' + s.sinceBackup + ' since your backup' : '')) +
       (fs.on ? ' · ' + icon('folder') + 'and in your folder' : '');
     var pn = $('.profile .pname');
-    if (pn) pn.textContent = window.TutorSync && TutorSync.user() ? TutorSync.user() : 'Sign in';
+    if (pn) pn.textContent = window.TutorSync && TutorSync.user() ? TutorSync.user() : 'Your answers';
   });
 }
 
