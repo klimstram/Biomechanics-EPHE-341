@@ -27,7 +27,7 @@ window.EPHE341_LECTURES = [
     path: 'lectures/01a-intro-and-review',
     blurb: 'What biomechanics is, how the course runs, and the mathematics and anatomy the ' +
            'rest of the term assumes.',
-    slides: 64, widgets: 16, updated: '2026-11-07',
+    slides: 64, widgets: 16, updated: '2026-12-20',
     handout: 'handout.pdf',
     live: [['one stride, and both kinds of force', 'w-walk'],
            ['the whole course, as a map', 'w-topics'],

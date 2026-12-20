@@ -20,7 +20,19 @@
 /* Portrait geometry. 720 × 1080 is 2:3 — close enough to a phone that the
    slide nearly fills the screen, and wide enough that 30 px type renders
    around 16 px on a 390 px display. */
-var P_W = 720, P_H = 1080, P_MARGIN = 0.028;
+var P_W = 720, P_H = 1080, P_MARGIN = 0.04;
+
+/* The scroll view gives every slide a whole screen and centres the slide in it,
+   so a fixed 2:3 slide left a blank band above and below each one on a phone
+   that is taller than 2:3 — which is nearly all of them. Match the slide's
+   height to the screen it is on instead, so each slide fills its screen and the
+   extra height goes to the content, which then needs less shrinking. */
+function portraitH() {
+  var w = window.innerWidth, h = window.innerHeight;
+  if (!w || !h) return P_H;
+  return Math.max(P_H, Math.min(1680, Math.round(P_W * h / w)));
+}
+function pGeom() { return { width: P_W, height: portraitH(), margin: P_MARGIN }; }
 var L_W = 1280, L_H = 720, L_MARGIN = 0.045;
 
 /* Only phones and small tablets held upright. A narrow desktop window is
@@ -43,7 +55,7 @@ function wantPortrait() {
    already portrait rather than flashing 16:9 and then reflowing. */
 window.DECK_PORTRAIT = wantPortrait();
 window.DECK_GEOM = window.DECK_PORTRAIT
-  ? { width: P_W, height: P_H, margin: P_MARGIN }
+  ? pGeom()
   : {};
 if (window.DECK_PORTRAIT) document.documentElement.setAttribute('data-portrait', '1');
 
@@ -53,7 +65,7 @@ function apply(portrait) {
   window.DECK_PORTRAIT = portrait;
   if (window.Reveal && Reveal.configure) {
     Reveal.configure(portrait
-      ? { width: P_W, height: P_H, margin: P_MARGIN }
+      ? pGeom()
       : { width: L_W, height: L_H, margin: L_MARGIN });
   }
 }

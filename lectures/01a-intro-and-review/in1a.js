@@ -1327,8 +1327,12 @@ D.register('axes3', function (node) {
   var cam = { az: -0.95, el: 0.18 };
   var timer = null;
 
-  var ax = new Axes(u.cv, { w: port ? 460 : (+node.getAttribute('data-w') || 1040),
-                            h: port ? 680 : (+node.getAttribute('data-h') || 424),
+  /* phone: the copies with no legend (slides 49 and 50) are square, and are
+     asked for wider than the phone box so Axes stretches them to the column */
+  var ax = new Axes(u.cv, { w: port ? (LEG === 'none' ? 600 : 460)
+                                    : (+node.getAttribute('data-w') || 1040),
+                            h: port ? (LEG === 'none' ? 440 : 680)
+                                    : (+node.getAttribute('data-h') || 424),
                             padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
   var c = ax.c;
 
@@ -1352,7 +1356,8 @@ D.register('axes3', function (node) {
     ax.clear();
     var fw = port ? ax.W
              : ax.W * (LEG === 'none' ? 1 : MODE === 'full' ? 0.56 : 0.62);
-    var box = { x: 8, y: 6, w: fw - 16, h: port ? ax.H * 0.46 : ax.H - 34 };
+    var box = { x: 8, y: 6, w: fw - 16,
+                h: port && LEG !== 'none' ? ax.H * 0.46 : ax.H - 34 };
     var o = bodyOrigin(P);
 
     /* a fixed scale so the body does not breathe as it walks */
@@ -1440,12 +1445,12 @@ D.register('axes3', function (node) {
              ? fmt(S.p * 100, 0) + ' % of the stride · drag to turn'
              : 'drag to turn',
           box.x + box.w / 2, box.y + box.h + 16,
-          { size: port ? 11 : 15, color: K.MUT, weight: 650 });
+          { size: port ? 11 : 16, color: K.MUT, weight: 650 });
 
     /* --------------------------- the legend -------------------------- */
     var px = port ? 16 : fw + 10;
     /* Marc, 28 Oct: larger, and the text beside it larger */
-    var F1 = port ? 12 : 18, F2 = port ? 10.5 : 15;
+    var F1 = port ? 12 : 21, F2 = port ? 10.5 : 17.5;
     var py = port ? box.y + box.h + 30 : 22;
     if (LEG === 'none') return;
     var TITLE = { full: 'slides 39 to 46, in one figure',
@@ -1453,17 +1458,17 @@ D.register('axes3', function (node) {
                   meet: 'an axis is where two planes meet',
                   axes: 'the three axes' };
     label(c, TITLE[MODE] || TITLE.full, px, py,
-          { size: port ? 12.5 : 18, align: 'left', weight: 750, color: K.INK });
-    var yy = py + (port ? 26 : 38);
+          { size: port ? 12.5 : 21, align: 'left', weight: 750, color: K.INK });
+    var yy = py + (port ? 26 : 44);
     function key(col, name, l1, l2) {
       c.save(); c.strokeStyle = col; c.lineWidth = 4;
       c.beginPath(); c.moveTo(px, yy); c.lineTo(px + 18, yy); c.stroke(); c.restore();
       label(c, name, px + 26, yy, { size: F1, align: 'left', weight: 700, color: col });
-      label(c, l1, px + 26, yy + (port ? 15 : 21),
+      label(c, l1, px + 26, yy + (port ? 15 : 24),
             { size: F2, align: 'left', color: K.MUT, weight: 600 });
-      if (l2) label(c, l2, px + 26, yy + (port ? 29 : 41),
+      if (l2) label(c, l2, px + 26, yy + (port ? 29 : 47),
                     { size: F2, align: 'left', color: K.MUT, weight: 600 });
-      yy += (port ? (l2 ? 48 : 34) : (l2 ? 68 : 48));
+      yy += (port ? (l2 ? 48 : 34) : (l2 ? 70 : 50));
     }
     if (LEG !== 'none') {
       PLANES.forEach(function (pl) {
@@ -1671,10 +1676,12 @@ D.register('joints', function (node) {
        actually occupies in device pixels. */
     var rs = (window.Reveal && Reveal.getScale) ? (Reveal.getScale() || 1) : 1;
     var dpr = Math.min(4, (window.devicePixelRatio || 1) * rs);
-    var W = u.stage.clientWidth || 520;
+    /* capped on a phone, where fit.js's widening would otherwise feed back
+       into the canvas height */
+    var W = Math.min(u.stage.clientWidth || 520, port ? 690 : 1e5);
     /* the stage has the left half of the slide to itself; the height is
        what is left under the heading once the credit line has its row */
-    var H = port ? Math.round(W * 0.92) : (tbl ? 452 : 476);
+    var H = port ? Math.round(W * (tbl ? 0.62 : 0.92)) : (tbl ? 452 : 476);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1974,22 +1981,22 @@ D.register('jointaxis', function (node) {
 
     /* ---------------------------- the key --------------------------- */
     var px = port ? 16 : fw + 8, py = port ? box.y + box.h + 26 : 30;
-    var F1 = port ? 12 : 17, F2 = port ? 10.5 : 14.5;
+    var F1 = port ? 12 : 20.5, F2 = port ? 10.5 : 17;
     label(c, 'one elbow, one action', px, py,
-          { size: port ? 12.5 : 18, align: 'left', weight: 750, color: K.INK });
-    py += port ? 24 : 34;
+          { size: port ? 12.5 : 21, align: 'left', weight: 750, color: K.INK });
+    py += port ? 24 : 40;
     c.save(); c.strokeStyle = K.ACC; c.lineWidth = 4;
     c.beginPath(); c.moveTo(px, py); c.lineTo(px + 18, py); c.stroke(); c.restore();
     label(c, 'the wheel', px + 26, py, { size: F1, align: 'left', weight: 700, color: K.ACC });
-    label(c, 'the plane the elbow moves in', px + 26, py + (port ? 15 : 21),
+    label(c, 'the plane the elbow moves in', px + 26, py + (port ? 15 : 24),
           { size: F2, align: 'left', color: K.MUT, weight: 600 });
-    py += port ? 40 : 56;
+    py += port ? 40 : 64;
     c.save(); c.strokeStyle = K.VIO; c.lineWidth = 4;
     c.beginPath(); c.moveTo(px, py); c.lineTo(px + 18, py); c.stroke(); c.restore();
     label(c, 'the hub', px + 26, py, { size: F1, align: 'left', weight: 700, color: K.VIO });
-    label(c, 'the axis it turns about', px + 26, py + (port ? 15 : 21),
+    label(c, 'the axis it turns about', px + 26, py + (port ? 15 : 24),
           { size: F2, align: 'left', color: K.MUT, weight: 600 });
-    py += port ? 44 : 62;
+    py += port ? 44 : 70;
 
     var say = S.ab < 12
       ? ['arm at the side', 'the wheel is in the sagittal plane', K.BLUE]
@@ -1998,10 +2005,10 @@ D.register('jointaxis', function (node) {
       : ['on the way up', 'the wheel is in neither cardinal plane', K.MUT];
     label(c, say[0] + ' · ' + fmt(S.ab, 0) + '°', px, py,
           { size: F1, align: 'left', weight: 750, color: K.INK });
-    label(c, say[1], px, py + (port ? 16 : 23),
+    label(c, say[1], px, py + (port ? 16 : 27),
           { size: F2, align: 'left', weight: 700, color: say[2] });
     label(c, 'Move the limb and the wheel moves with it. So does the hub.',
-          px, py + (port ? 34 : 50),
+          px, py + (port ? 34 : 56),
           { size: F2, align: 'left', color: K.MUT, weight: 600 });
   }
 
@@ -2343,12 +2350,19 @@ function jumpStage(u, port) {
   u.stage.appendChild(cv);
   return function () {
     var dpr = window.devicePixelRatio || 1;
-    var W = u.stage.clientWidth || 640;
-    var H = port ? Math.round(W * 0.99)
-                 : Math.max(320, Math.min(470, Math.round(W * 0.42)));
-    cv.width = W * dpr; cv.height = H * dpr;
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /* capped on a phone: fit.js widens a shrunk body, and a canvas whose
+       height follows its width would otherwise grow with every shrink */
+    var CW = Math.min(u.stage.clientWidth || 640, port ? 680 : 1e5);
+    /* On a phone, draw into a narrow coordinate box and stretch it to the
+       column, the same trick Axes uses: the labels, ticks and line widths are
+       in drawing units, so they come out about 1.7 times larger and can be
+       read at arm's length. */
+    var W = port ? 400 : CW, k = CW / W;
+    var H = port ? Math.round(W * 1.02)
+                 : Math.max(290, Math.min(340, Math.round(W * 0.27)));
+    cv.width = Math.round(CW * dpr); cv.height = Math.round(H * k * dpr);
+    cv.style.width = CW + 'px'; cv.style.height = Math.round(H * k) + 'px';
+    ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
     ctx.clearRect(0, 0, W, H);
     return { c: ctx, W: W, H: H };
   };
@@ -2373,8 +2387,8 @@ function jumpLayout(S, port, nplots) {
              foot: H - 7, footAlign: 'left', footX: 4, size: 13,
              lx: figW - 6 };
   }
-  var figH = Math.round(H * 0.42);
-  var TOPp = figH + 30, GAPp = 36, BOTp = 30;
+  var figH = Math.round(H * 0.38);
+  var TOPp = figH + 30, GAPp = 34, BOTp = 30;
   return { fig: { x: 0, y: 0, w: W, h: figH,
                   anchor: nplots === 2 ? 0.34 : 0.5 },
            px: 74, pw: W - 74 - 20, top: TOPp, gap: GAPp,
@@ -2684,12 +2698,15 @@ D.register('walkloop', function (node) {
 
   function draw() {
     var dpr = window.devicePixelRatio || 1;
-    var W = u.stage.clientWidth || 640;
+    var CW = Math.min(u.stage.clientWidth || 640, port ? 680 : 1e5);
+    /* phone: a narrow drawing box stretched to the column, so the labels
+       come out readable (see jumpStage) */
+    var W = port ? 400 : CW, k = CW / W;
     var H = port ? Math.round(W * 1.18)
                  : Math.max(340, Math.min(520, Math.round(W * 0.69)));
-    cv.width = W * dpr; cv.height = H * dpr;
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv.width = Math.round(CW * dpr); cv.height = Math.round(H * k * dpr);
+    cv.style.width = CW + 'px'; cv.style.height = Math.round(H * k) + 'px';
+    ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
     ctx.clearRect(0, 0, W, H);
     var c = ctx, K = C();
 

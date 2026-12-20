@@ -49,7 +49,7 @@ app.webmanifest     set name/short_name for each new deck
 
 | hub n | folder | state |
 |---|---|---|
-| 1a | 01a-intro-and-review | done, **64 slides, 16 widgets**. Consistency pass vs original done 2026-10-27. Review round 1 (25 items) done 2026-10-28. Review round 2 (17 items) done 2026-11-07, `?v=20261107a` |
+| 1a | 01a-intro-and-review | done, **64 slides, 16 widgets**. Consistency pass vs original done 2026-10-27. Review round 1 (25 items) done 2026-10-28. Review round 2 (17 items) done 2026-11-07. Design pass (spacing, control sizes, phone layout, real book cover) 2026-12-20, `?v=20261220a` |
 | 1b | 01b-linear-kinematics-review | done 2026-10-27. Review round 1 (27 items) 2026-10-28. Review round 2 (5 items) 2026-11-07: **103 slides, 8 widgets**, `?v=20261107a` (Bolt sequence rebuilt: displacement → velocity → the three acceleration problems → `secant` widget) |
 | 2 | 02-sensors-and-data-acquisition | done. Review round 1 (10 items) 2026-11-07, `?v=20261107a`: **every image is now our own SVG** (`assets/d_*.svg`, 28 files); the 29 lifted photos were deleted. 41 slides, 27 widget instances |
 | 3–12, 14–20 | 03-… to 20-… | done |
@@ -413,7 +413,7 @@ plus `-revision`/`-audit` notes) and these cross-cutting ones:
 - `app.webmanifest` in decks 2–12 still says "Impulse and Friction".
 - Publisher figures in lectures 14–19 are waiting on Marc's decision.
 - Section-title cards in 1a and 1b overflow by 2–7 px at large viewports (cosmetic).
-- **Lecture 1a round 2 (2026-11-07)** left two things open with Marc: the McGinnis cover (a drawn stand-in ships; he asked for the real cover, which the no-publisher-images rule excludes, so the file has to come from him), and the resolution of the `joints` strips (320×460 a frame, enlarged about 3× on a Retina screen; re-rendering at 2× needs the Mixamo rig, which is not in this repo).
+- **Lecture 1a round 2 (2026-11-07)** left two things open with Marc: the McGinnis cover (resolved 2026-12-20, below), and the resolution of the `joints` strips (320×460 a frame, enlarged about 3× on a Retina screen; re-rendering at 2× needs the Mixamo rig, which is not in this repo).
 - **Chrome's PDF export moves a block that would cross the bottom of a page onto the next sheet**, where the `.pdf-page` clip hides it, so an overflowing figure vanishes from the handout entirely instead of being cut off. Found on deck 02 slide 2 (2026-11-07); many of the older decks' pre-existing print overflows (deck 02 has 17) may be hiding content the same way. Check the rendered handout pages, not just the overflow numbers.
 - **Duplicate attributes break an SVG file silently**: a generator that sets `stroke-linecap` and also passes it in an extra-attributes string makes an invalid file that renders as a broken image. Validate generated SVGs with an XML parser.
 - **Canvas widgets must size their backing store by `devicePixelRatio × Reveal.getScale()`**, not by dpr alone: reveal paints the deck through a transform, so a dpr-only canvas is resampled twice and goes soft on a large screen. `joints` was fixed on 2026-11-07; the other decks' widgets still have the old sizing.
@@ -471,3 +471,26 @@ plus `-revision`/`-audit` notes) and these cross-cutting ones:
 - The tutor's figures in `tools/tutor/www/Images/` were re-encoded losslessly
   on the way in (14.0 MB → 11.0 MB, every one pixel-identical). Re-run that
   pass if a batch of new figures is added.
+
+## Lecture 1a design pass (2026-12-20)
+
+- **The McGinnis cover is a deliberate exception to "nothing third-party ships".** Marc asked for the
+  real cover on slide 13. It is the image from his own pptx (`EPHE341(1a-Intro & review).pptx`,
+  `ppt/media/image30.png`), cropped to the cover, as `figs/mcginnis-cover.webp` (420×544), with a
+  credit line and a Sources row ("Cover image © Human Kinetics, shown to identify the optional
+  course text"). It is excluded from the dark-theme inversion. No other publisher image is approved.
+- **Phone slides are as tall as the phone.** `mobile.js` sets the portrait slide to 720 × (720 ×
+  screen height / width), clamped 1080–1680, so reveal's scroll view no longer leaves a blank band
+  above and below every slide. `fit.js`'s portrait budget now subtracts the toolbar's real height.
+  Only deck 1a has this so far.
+- **Touch targets:** on a phone every button, chip and segment is at least 84 slide px (about 44 px
+  on the glass); slider thumbs 50 px with an 84 px hit box. Desktop sliders have a 30 px hit box
+  and a 24 px thumb; buttons have a shadow and a pressed state.
+- **Canvas widgets on a phone draw into a narrow coordinate box and are stretched** (the Axes trick,
+  now also in `jumpStage` and `walkloop`), so their labels are readable. Any canvas whose height
+  follows its width must be capped in pixels on a phone, or fit.js's widen-on-shrink feeds back
+  into it (jump, walk, joints canvases; `.platerow`; `.axfig .figin`).
+- Slides 49–50 (`.cols.axfig`) and 13 (`.cols.bookcols`) give the figure its own column.
+  Slide 50 carries `long` for a smaller print size.
+- Handout print overflow is down to 11, 33, 37, 39, 41, 53 (all pre-existing, 5–99 px; 39 and 41
+  still hide content on paper).

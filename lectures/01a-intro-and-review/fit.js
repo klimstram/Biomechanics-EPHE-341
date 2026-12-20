@@ -18,7 +18,14 @@ var FIT_LIMIT = 676, FIT_MIN = 0.58;
 function fitLimit(sec) {
   var h = (sec && sec.clientHeight) || 720;
   if (h === 720) return FIT_LIMIT;         /* the 16:9 case, unchanged */
-  return Math.round(h - 70);               /* leave the toolbar its strip */
+  /* On a phone the toolbar floats over the foot of the slide, so leave it the
+     strip it actually covers (in slide pixels), not a guess. */
+  var tb = document.getElementById('deck-tools'), strip = 70;
+  if (tb && tb.offsetHeight) {
+    var b = tb.getBoundingClientRect();
+    strip = Math.max(70, Math.round((window.innerHeight - b.top + 10) / revealScale()));
+  }
+  return Math.round(h - strip);
 }
 
 var fitTimer;

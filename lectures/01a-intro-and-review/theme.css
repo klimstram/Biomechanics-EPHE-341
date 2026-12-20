@@ -125,8 +125,9 @@ html[data-theme="dark"] .reveal-viewport{
 .cols.c{ grid-template-columns:1.25fr .75fr; }
 .cols.tri{ grid-template-columns:1fr 1fr 1.1fr; gap:1em; }
 .bookfig{ margin:.6em auto 0; width:100%; text-align:center; }
-.reveal .bookfig > svg{ width:178px; max-width:100%; height:auto; display:inline-block; }
-.pdf-page .bookfig > svg{ width:150px; }
+.reveal .bookfig > img{ width:250px; max-width:100%; height:auto; display:inline-block;
+  border-radius:3px; box-shadow:0 1px 2px rgba(0,0,0,.18), 0 8px 22px rgba(0,0,0,.16); }
+.pdf-page .bookfig > img{ width:170px; box-shadow:none; outline:1px solid #ccc; }
 .pdf-page .iplot.figin, .pdf-page .iplot.wide.figin{ width:98px; }
 .pdf-page .topicmap{ gap:6px 8px; }
 .pdf-page .tgroup{ padding:5px 7px 6px; }
@@ -1090,7 +1091,7 @@ html[data-portrait] .reveal .slides section.roomy{ font-size:1em; }
                   margin:.3em 0 0; opacity:.9; line-height:1.3; }
 .reveal .figcol p.credit,.reveal .cols p.credit{ text-align:center; }
 html[data-portrait] .reveal p.credit{ font-size:.66em; }
-table.sources{ width:100%; font-size:.66em; margin-top:.3em; }
+table.sources{ width:100%; font-size:.56em; margin-top:.3em; }
 table.sources th{ width:11em; text-align:left; vertical-align:top;
                   color:var(--ink-strong); font-weight:700; }
 table.sources td{ vertical-align:top; color:var(--muted);
@@ -1234,3 +1235,115 @@ html[data-portrait] .reveal table.actions .act{ white-space:normal; }
 .jointslide .jstagectl{ display:flex; flex-direction:column; gap:.4em;
   margin-top:.2em; font-size:.82em; }
 html[data-portrait] .jointslide .iwrap.ijoints{ grid-template-columns:1fr; }
+
+/* ============================================================
+   Round 3 (Dec 2026): controls you can see and hit, figures with room
+   around them, and a phone layout that fills the phone.
+   ============================================================ */
+
+/* sliders: a thin track inside a tall hit box, and a thumb you can find */
+.iplot input[type=range]{ height:30px; background:transparent; cursor:pointer; }
+.iplot input[type=range]::-webkit-slider-runnable-track{ height:6px; border-radius:4px;
+  background:var(--rule); }
+.iplot input[type=range]::-moz-range-track{ height:6px; border-radius:4px; background:var(--rule); }
+.iplot input[type=range]::-webkit-slider-thumb{ box-sizing:border-box; width:24px; height:24px;
+  margin-top:-9px; border-width:3px; transition:transform .1s; }
+.iplot input[type=range]::-moz-range-thumb{ box-sizing:border-box; width:24px; height:24px;
+  border-width:3px; }
+.iplot input[type=range]:hover::-webkit-slider-thumb{ transform:scale(1.12); }
+.iplot input[type=range]:focus-visible{ outline:none; }
+.iplot input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow:0 0 0 4px
+  color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* buttons that look like buttons */
+.ibtn{ padding:.5em 1.3em; border-radius:9px; min-height:2.3em;
+  box-shadow:0 1px 0 rgba(0,0,0,.10), 0 3px 10px color-mix(in srgb, var(--brand) 30%, transparent);
+  transition:transform .08s, filter .12s; }
+.ibtn:active{ transform:translateY(1px); }
+.iseg{ gap:.4em; }
+.iseg-b{ padding:.42em 1em; border-radius:9px; min-height:2.2em; color:var(--ink);
+  transition:background .12s, border-color .12s, color .12s; }
+.iseg-b:not(.on):hover{ border-color:var(--brand); color:var(--ink-strong);
+  background:color-mix(in srgb, var(--brand) 9%, var(--chip)); }
+.icalc-chip{ padding:.36em .8em; border-radius:9px; align-items:center; min-height:2.1em; }
+.ictls .icalc-chips{ gap:.45em; }
+
+/* the jump figures: chips and the frame slider share one row on a wide
+   screen, so the figure keeps its size and the slide does not need shrinking */
+.iplot[data-widget^="jump"] .ictls{ flex-direction:row; flex-wrap:wrap; justify-content:center;
+  align-items:center; gap:.5em 2em; }
+.iplot[data-widget^="jump"] .ictls > .ictl-row{ margin:0; }
+.iplot[data-widget^="jump"] .ictls > .iread{ flex:1 1 100%; }
+
+/* slides 49 and 50: the text on the left, the figure in a column of its own */
+.cols.axfig{ grid-template-columns:1.5fr .8fr; gap:1.4em; align-items:center; }
+.cols.axfig .iplot.figin{ width:400px; }
+.cols.axfig .iplot.figin .ictls{ font-size:.74em; gap:.35em; }
+.cols.axfig .iplot.figin .iseg-b{ padding:.36em .85em; font-size:1em; }
+.cols.axfig .iplot.figin + p.credit{ font-size:.5em; }
+
+/* ---------------- phones ---------------- */
+html[data-portrait] .reveal{ font-size:29px; }
+html[data-portrait] .reveal .slides > section{ box-sizing:border-box;
+  padding-left:8px; padding-right:22px; }       /* clear of the scroll bar */
+html[data-portrait] .reveal p.credit{ font-size:.72em; }
+html[data-portrait] .ictls{ font-size:.96em; gap:.7em; }
+html[data-portrait] .ictl{ grid-template-columns:5.6em 1fr 4.4em; gap:.55em; }
+/* a thumb is a finger target: about 44 px on the glass is 84 here */
+html[data-portrait] .ibtn,
+html[data-portrait] .iseg-b{ min-height:84px; padding:.45em 1.1em; font-size:1em; }
+html[data-portrait] .icalc-chip{ min-height:80px; padding:.4em .9em; font-size:.98em; }
+html[data-portrait] .ictls .icalc-chips,
+html[data-portrait] .iseg{ gap:14px; }
+html[data-portrait] .iplot input[type=range]{ height:84px; }
+html[data-portrait] .iplot input[type=range]::-webkit-slider-runnable-track{ height:10px; border-radius:6px; }
+html[data-portrait] .iplot input[type=range]::-moz-range-track{ height:10px; border-radius:6px; }
+html[data-portrait] .iplot input[type=range]::-webkit-slider-thumb{ width:50px; height:50px;
+  margin-top:-20px; border-width:4px; }
+html[data-portrait] .iplot input[type=range]::-moz-range-thumb{ width:50px; height:50px; border-width:4px; }
+html[data-portrait] .iplot[data-widget^="jump"] .ictls{ flex-direction:column; align-items:stretch; }
+html[data-portrait] .iplot.figin .ictls,
+html[data-portrait] .cols.axfig .iplot.figin .ictls{ font-size:.96em; gap:.6em; }
+html[data-portrait] .iplot.figin .iseg-b,
+html[data-portrait] .cols.axfig .iplot.figin .iseg-b{ padding:.45em 1.1em; font-size:1em; }
+html[data-portrait] .iplot.figin .iseg{ flex-wrap:wrap; justify-content:center; }
+html[data-portrait] .cols.axfig .iplot.figin{ width:100%; max-width:640px; }
+html[data-portrait] .reveal .bookfig > img{ width:300px; }
+
+/* slide 13: the text, then the book beside it */
+.cols.bookcols{ grid-template-columns:1.45fr .75fr; gap:1.6em; align-items:center; }
+.cols.bookcols .bookfig{ margin:0 auto; }
+html[data-portrait] .cols.bookcols .bookfig{ margin-top:.4em; }
+
+/* slide 61: the table is the chooser, so its pills are buttons and are sized
+   like them */
+.jointslide table.actions{ font-size:.58em; }
+.jointslide table.actions .act[data-j]{ padding:.18em .75em; }
+html[data-portrait] .jointslide table.actions{ font-size:.8em; border-spacing:0 .5em; }
+html[data-portrait] .jointslide table.actions th{ font-size:.75em; }
+html[data-portrait] .jointslide table.actions td{ padding:.4em .45em; }
+html[data-portrait] .jointslide table.actions td:first-child{ border-left-width:6px; }
+html[data-portrait] .jointslide table.actions .act{ padding:.3em .7em; margin:.16em .1em;
+  line-height:1.3; }
+
+/* phone: a slider in a row with a button takes the rest of the row, so it is
+   long enough to scrub with a thumb */
+html[data-portrait] .ictl-row{ flex-wrap:nowrap; }
+html[data-portrait] .ictl-row > .ictl{ flex:1 1 auto; min-width:0;
+  grid-template-columns:auto 1fr auto; }
+html[data-portrait] .iplot[data-widget^="jump"] .icalc-chip{ padding:.4em .55em; }
+html[data-portrait] .iplot[data-widget^="jump"] .ictls .icalc-chips{ gap:8px; flex-wrap:nowrap; }
+
+/* phone: the joint-action plates are capped in pixels, so fit.js's widening
+   of a shrunk body cannot make them grow past the slide (55 to 60) */
+html[data-portrait] .figrow .platerow{ max-width:640px; }
+html[data-portrait] .figrow.plates > svg.hifig{ max-width:680px; margin-left:auto; margin-right:auto; }
+
+/* the handout: the axis figures have their own column now, and the book its own */
+.pdf-page .cols.axfig .iplot.figin, .pdf-page .cols.axfig .iplot.wide.figin{ width:330px; }
+.pdf-page .cols.bookcols .bookfig > img{ width:210px; }
+.pdf-page .cols.axfig.long{ font-size:.84em; }
+.pdf-page table.sources{ font-size:.5em; }
+html[data-portrait] table.sources{ font-size:.66em; }
+/* the book is a photograph of a cover: never inverted for the dark theme */
+html[data-theme="dark"] .reveal .bookfig > img{ filter:none; }
