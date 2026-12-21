@@ -1,0 +1,8 @@
+# EPHE 341 course site: sign-in with a UVic NetLink ID (web.uvic.ca hosting).
+# Upload this file into the folder that holds the course site on web.uvic.ca.
+# Everything in that folder and below it will ask for a NetLink sign-in.
+# To open the site to the public again, delete this file from the server.
+
+AuthType Basic
+AuthName "EPHE 341 - sign in with your UVic NetLink ID"
+Require valid-user
