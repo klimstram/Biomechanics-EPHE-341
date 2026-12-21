@@ -532,3 +532,21 @@ plus `-revision`/`-audit` notes) and these cross-cutting ones:
 - `.gitignore` is now `course/lectures/*/review/`.
 - Lecture 1 slide 3 still links to the github.io address; change it if UVic becomes the
   address students use.
+
+## Search on the course page, and the failed-sign-in page (2026-12-21)
+
+- `course/index.html` has a search box (`course/hub/search.js`). It searches every slide of every
+  deck in `hub/lectures.js` (lectures and review), every Tutor question that `selection.js` shows,
+  and the work loop page, and links to the slide (`#/<section id>` or `#/<index>`) or question
+  (`tools/tutor/index.html#/s/<slug>/<n>`). Words must all match; titles weigh most; Tutor hits
+  count half, so slides come first. `/` focuses it; arrows and Enter work.
+- The index is `course/hub/search-index.js` (~470 KB, loaded on first use), made by
+  **`python3 build-search-index.py`** at the repo root, which also updates the `?v=` on the line in
+  `course/index.html` that loads it. **Re-run it after changing any slides, `lectures.js`, or the
+  Tutor questions/selection.** It is not uploaded to UVic (root-level, like README).
+- `signin-help.html` (repo root, public) is shown on a failed or cancelled NetLink sign-in through
+  `ErrorDocument 401 /~klimstra/signin-help.html` in `course/.htaccess`. Self-contained; "Try again"
+  reloads the address that was asked for. If UVic ever refuses ErrorDocument in .htaccess the
+  whole course/ would give a 500 error: delete that line.
+- The UVic site address is web.uvic.ca/~klimstra/ (the site folder is the account's web root).
+

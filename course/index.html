@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EPHE 341 — Biomechanics · University of Victoria</title>
 <meta name="description" content="Lecture slides for EPHE 341 Biomechanics at the University of Victoria.">
-<link rel="stylesheet" href="hub/hub.css?v=20261221a">
+<link rel="stylesheet" href="hub/hub.css?v=20261221b">
 <script>
 /* the decks remember this too, so the whole site stays on one theme */
 (function () {
@@ -41,6 +41,19 @@
     <p>Lecture slides. Each one runs in the browser — the figures are live, the data is real,
        and every deck prints to a handout.</p>
   </section>
+
+  <!-- search every slide, review deck and Tutor question (hub/search.js) -->
+  <div class="search" role="search">
+    <label class="sr" for="q">Search the course</label>
+    <div class="sbox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="go"
+             placeholder="Search the slides, review material and the Tutor"
+             role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="false">
+      <kbd aria-hidden="true">/</kbd>
+    </div>
+    <div id="results" class="sres" role="listbox" aria-label="Search results" hidden></div>
+  </div>
 
   <h2 class="sec" id="lectures">Lectures</h2>
   <div class="cards" id="cards"></div>
@@ -207,5 +220,6 @@
   }
 })();
 </script>
+<script src="hub/search.js?v=20261221b" data-index="hub/search-index.js?v=a5cd84ad20"></script>
 </body>
 </html>

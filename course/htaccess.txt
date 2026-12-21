@@ -6,3 +6,9 @@
 AuthType Basic
 AuthName "EPHE 341 - sign in with your UVic NetLink ID"
 Require valid-user
+
+# A failed or cancelled sign-in shows a friendly page with a "Try again" button
+# instead of the server's "Authentication required!" text. The page lives
+# outside course/ so it is public. The path is the site's address on
+# web.uvic.ca (web.uvic.ca/~klimstra/); change it if the site moves.
+ErrorDocument 401 /~klimstra/signin-help.html
