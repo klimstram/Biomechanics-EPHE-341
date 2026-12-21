@@ -1,5 +1,13 @@
 # CLAUDE.md — EPHE 341 course site
 
+
+> **Layout change, 2026-12-21: the whole course site now lives in `course/`.** The repo root
+> holds only the public welcome page (`index.html`), `.nojekyll`, README and this file. Every
+> path below that says `index.html` (the hub), `hub/…`, `lectures/…` or `tools/…` is now under
+> `course/`. The repo is the UVic site as-is: upload its contents to the site folder on
+> web.uvic.ca. Old github.io deep links (…/lectures/…, …/tools/tutor/) no longer resolve; the
+> site's root URL lands on the welcome page.
+
 Read this before touching anything in this repo. It is the handoff for any agent
 (Claude or otherwise) picking up the work of converting Marc Klimstra's EPHE 341
 Biomechanics PowerPoint lectures (UVic) into reveal.js decks.
@@ -513,3 +521,14 @@ plus `-revision`/`-audit` notes) and these cross-cutting ones:
 - Phone: every fluid Axes canvas now stretches to the column, capped at 680 px (`deck-core.js`),
   and a control row only refuses to wrap when it holds a slider (`.ictl-row:has(> .ictl)`).
 
+## UVic hosting: welcome page and sign-in (2026-12-21)
+
+- Repo root = the UVic site folder. `index.html` (root) is the welcome page: public,
+  self-contained (styles and logo inline). `course/` is the site, with `course/.htaccess`
+  (NetLink sign-in, `Require valid-user`); `course/htaccess.txt` is a visible copy.
+- The welcome page checks the host: on `*.uvic.ca` it shows the NetLink instructions and
+  "Sign in with your NetLink ID"; anywhere else (GitHub Pages, file://) it hides them and the
+  button reads "Open the course". Both go to `course/index.html`.
+- `.gitignore` is now `course/lectures/*/review/`.
+- Lecture 1 slide 3 still links to the github.io address; change it if UVic becomes the
+  address students use.

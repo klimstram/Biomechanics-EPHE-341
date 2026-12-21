@@ -1,19 +1,29 @@
 # EPHE 341 — Biomechanics
 
-The course site. A front page that lists the lectures, and each lecture as a self-contained
-reveal.js deck in its own folder.
+The course site. A public welcome page, and behind it a front page that lists the lectures,
+with each lecture as a self-contained reveal.js deck in its own folder.
+
+The repository is laid out exactly as the site is on UVic's server (web.uvic.ca), so the same
+files go to both places unchanged.
 
 ```
-index.html                                  the front page
-hub/hub.css                                 how it looks
-hub/lectures.js                             what it lists   ← the only file you edit often
-lectures/
-  03-calculus-and-kinematics/               one lecture, self-contained
-    index.html                              the deck
-    handout.pdf                              a printed copy
-    README.md                                how that deck is built
+index.html                                  the welcome page: the one public file
+course/
+  .htaccess                                 NetLink sign-in on web.uvic.ca (GitHub ignores it)
+  index.html                                the course page
+  hub/hub.css                               how it looks
+  hub/lectures.js                           what it lists   ← the only file you edit often
+  lectures/
+    03-calculus-and-kinematics/             one lecture, self-contained
+      index.html                            the deck
+      handout.pdf                           a printed copy
+  tools/                                    the Biomechanics Tutor and the work loop simulator
 .nojekyll                                   publish the files as they are
 ```
+
+On web.uvic.ca, upload the repository's contents (everything above) into the site's folder.
+Students land on the welcome page, press the button, and sign in with their NetLink ID to get
+into `course/`. On GitHub Pages there is no sign-in: the same button just opens the course.
 
 ## Publishing it
 
@@ -33,8 +43,8 @@ them through Jekyll.
 
 ## Adding a lecture
 
-1. Drop the deck folder into `lectures/`, named `NN-short-title`.
-2. Give it an entry in `hub/lectures.js` with a `path`:
+1. Drop the deck folder into `course/lectures/`, named `NN-short-title`.
+2. Give it an entry in `course/hub/lectures.js` with a `path` (relative to `course/`):
 
 ```js
 { n: '4', title: 'Forces',
