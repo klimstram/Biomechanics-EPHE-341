@@ -1453,7 +1453,7 @@ D.register('axes3', function (node) {
     var F1 = port ? 12 : 21, F2 = port ? 10.5 : 17.5;
     var py = port ? box.y + box.h + 30 : 22;
     if (LEG === 'none') return;
-    var TITLE = { full: 'slides 39 to 46, in one figure',
+    var TITLE = { full: 'the planes and axes, in one figure',
                   planes: 'the three planes',
                   meet: 'an axis is where two planes meet',
                   axes: 'the three axes' };
@@ -1483,7 +1483,7 @@ D.register('axes3', function (node) {
 
     if (port)
       wrapLabel(c, 'A measured walking stride · the planes are fixed in the room ' +
-        'and the body moves through them, which is slides 47 to 50: the joint ' +
+        'and the body moves through them: the joint ' +
         'axes go with the limbs, not with the diagram',
         ax.W / 2, ax.H - 10, ax.W - 30, { size: 11, color: K.MUT });
   }

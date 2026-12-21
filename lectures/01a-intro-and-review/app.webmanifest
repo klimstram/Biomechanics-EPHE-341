@@ -1,6 +1,6 @@
 {
-  "name": "EPHE 341 \u2014 Introduction and Review",
-  "short_name": "Intro & Review",
+  "name": "EPHE 341 — Introduction",
+  "short_name": "Introduction",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

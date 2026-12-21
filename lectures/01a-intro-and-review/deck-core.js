@@ -68,8 +68,11 @@ function Axes(cv, o) {
      sharp. A figure that laid itself out for a portrait box (fluid:false) does
      not: stretching it would scale its height up by the same factor and turn a
      tall diagram into an enormous one. */
-  var stretch = portrait && o.fluid !== false && (o.w || 560) > MOBILE_W;
-  cv.style.maxWidth = stretch ? 'none' : this.W + 'px';
+  /* On a phone every fluid figure is stretched to the column (its labels then
+     read about 1.5 times larger), but capped in pixels: fit.js widens a body
+     it shrinks, and an uncapped canvas would grow with it. */
+  var stretch = portrait && o.fluid !== false;
+  cv.style.maxWidth = stretch ? '680px' : this.W + 'px';
   cv.style.height = 'auto';
   this.c = cv.getContext('2d'); this.c.scale(dpr, dpr);
   this.pl = pl; this.pr = pr; this.pt = pt; this.pb = pb;

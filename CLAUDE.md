@@ -49,8 +49,11 @@ app.webmanifest     set name/short_name for each new deck
 
 | hub n | folder | state |
 |---|---|---|
-| 1a | 01a-intro-and-review | done, **64 slides, 16 widgets**. Consistency pass vs original done 2026-10-27. Review round 1 (25 items) done 2026-10-28. Review round 2 (17 items) done 2026-11-07. Design pass (spacing, control sizes, phone layout, real book cover) 2026-12-20, `?v=20261220a` |
-| 1b | 01b-linear-kinematics-review | done 2026-10-27. Review round 1 (27 items) 2026-10-28. Review round 2 (5 items) 2026-11-07: **103 slides, 8 widgets**, `?v=20261107a` (Bolt sequence rebuilt: displacement → velocity → the three acceleration problems → `secant` widget) |
+| 1 | 01a-intro-and-review | **Introduction**: 23 slides, 5 widgets, `?v=20261221a`. Split 2026-12-21: the review sections moved to the R decks below (history: 64 slides; consistency pass 2026-10-27; review rounds 2026-10-28, 2026-11-07; design pass 2026-12-20). Folder name kept so old links work. Its figs/ still holds the plate_*, j_*, abd_*, swing images, now used only by R3. |
+| R1 | review-basic-math | split from 1a 2026-12-21: 16 slides, 2 widgets (exponents, solver) |
+| R2 | review-trigonometry | split from 1a 2026-12-21: 12 slides, 3 widgets (unitcircle, triangle, trigex) |
+| R3 | review-planes-and-axes | split from 1a 2026-12-21: 17 slides, 6 widgets (axes3 ×4, jointaxis, joints) |
+| R4 | 01b-linear-kinematics-review | done 2026-10-27. Review round 1 (27 items) 2026-10-28. Review round 2 (5 items) 2026-11-07: **103 slides, 8 widgets**, `?v=20261107a` (Bolt sequence rebuilt: displacement → velocity → the three acceleration problems → `secant` widget) |
 | 2 | 02-sensors-and-data-acquisition | done. Review round 1 (10 items) 2026-11-07, `?v=20261107a`: **every image is now our own SVG** (`assets/d_*.svg`, 28 files); the 29 lifted photos were deleted. 41 slides, 27 widget instances |
 | 3–12, 14–20 | 03-… to 20-… | done |
 | 13 | tools/work-loop | Virtual Muscle Lab, plain-JS page (2026-11-07) |
@@ -494,3 +497,19 @@ plus `-revision`/`-audit` notes) and these cross-cutting ones:
   Slide 50 carries `long` for a smaller print size.
 - Handout print overflow is down to 11, 33, 37, 39, 41, 53 (all pre-existing, 5–99 px; 39 and 41
   still hide content on paper).
+
+## Review material (2026-12-21)
+
+- The hub has a **Review material** section below Lectures. An entry in `hub/lectures.js` with
+  `group: 'review'` goes there (n 'R1'…'R4'); everything else with a `path` is a lecture.
+- R1–R3 were cut out of lecture 1 by a script, not rebuilt: each is a copy of the 1a deck folder
+  (same `in1a.js`, `in1adata.js`, `theme.css`, `deck-core.js`; unused widgets are simply never
+  instantiated) with its own `index.html`, `app.webmanifest`, `handout.pdf` and only the figs it
+  uses. **A fix to a shared 1a file has to be copied to all four folders.**
+- Each R deck opens on a title slide made from its old section divider (same heading and line) and
+  closes on "What to take away" with the bullets from the old six-line takeaway that belong to it;
+  R3 has its own Sources slide (SUSU, Mixamo). Lecture 1 keeps the first two takeaways, the full
+  Sources slide and "Next", and its homework lists link to the R decks.
+- Phone: every fluid Axes canvas now stretches to the column, capped at 680 px (`deck-core.js`),
+  and a control row only refuses to wrap when it holds a slider (`.ictl-row:has(> .ictl)`).
+

@@ -101,7 +101,7 @@ h2.sec{ margin:30px 0 12px; font-size:.78rem; font-weight:700; letter-spacing:.0
    300 px those stack one per line, so the grid drops to two. The Tools cards
    carry a paragraph and stay at two. */
 .cards{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
-body.show-widgets #cards, .cards.tools{ grid-template-columns:repeat(auto-fill,minmax(400px,1fr)); }
+body.show-widgets #cards, body.show-widgets #review-cards, .cards.tools{ grid-template-columns:repeat(auto-fill,minmax(400px,1fr)); }
 .card{
   position:relative; display:flex; flex-direction:column; gap:12px;
   background:var(--card); border:1px solid var(--rule); border-radius:var(--r);
@@ -187,9 +187,12 @@ footer code{ font-family:var(--mono); font-size:.92em; }
 @media (max-width:640px){
   .head-btns{ display:none; }
   .hero h1{ font-size:1.6rem; }
-  .cards, .cards.tools, body.show-widgets #cards{ grid-template-columns:1fr; }
+  .cards, .cards.tools, body.show-widgets #cards, body.show-widgets #review-cards{ grid-template-columns:1fr; }
   .soon{ columns:1; }
 }
 @media (max-width:480px){
   .brand b{ display:none; }
 }
+
+/* the line under the Review material heading */
+.sec-note{ margin:-6px 0 12px; color:var(--muted); font-size:.9rem; }

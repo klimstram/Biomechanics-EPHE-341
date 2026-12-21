@@ -1328,7 +1328,7 @@ html[data-portrait] .jointslide table.actions .act{ padding:.3em .7em; margin:.1
 
 /* phone: a slider in a row with a button takes the rest of the row, so it is
    long enough to scrub with a thumb */
-html[data-portrait] .ictl-row{ flex-wrap:nowrap; }
+html[data-portrait] .ictl-row:has(> .ictl){ flex-wrap:nowrap; }
 html[data-portrait] .ictl-row > .ictl{ flex:1 1 auto; min-width:0;
   grid-template-columns:auto 1fr auto; }
 html[data-portrait] .iplot[data-widget^="jump"] .icalc-chip{ padding:.4em .55em; }

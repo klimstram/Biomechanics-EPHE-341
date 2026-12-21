@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EPHE 341 — Biomechanics · University of Victoria</title>
 <meta name="description" content="Lecture slides for EPHE 341 Biomechanics at the University of Victoria.">
-<link rel="stylesheet" href="hub/hub.css?v=20261219b">
+<link rel="stylesheet" href="hub/hub.css?v=20261221a">
 <script>
 /* the decks remember this too, so the whole site stays on one theme */
 (function () {
@@ -25,6 +25,7 @@
   </a>
   <nav class="head-btns" aria-label="Sections">
     <a class="link-btn" href="#lectures">Lectures</a>
+    <a class="link-btn" href="#review">Review</a>
     <a class="link-btn" href="#tools">Tools</a>
   </nav>
   <!-- each lecture's live figures, as links straight to their slides: off until asked for -->
@@ -43,6 +44,10 @@
 
   <h2 class="sec" id="lectures">Lectures</h2>
   <div class="cards" id="cards"></div>
+
+  <h2 class="sec" id="review">Review material</h2>
+  <p class="sec-note">Homework for the first week: the mathematics and anatomy the rest of the course assumes.</p>
+  <div class="cards" id="review-cards"></div>
 
   <h2 class="sec" id="tools">Tools</h2>
   <div class="cards tools">
@@ -96,7 +101,7 @@
   </div>
 </footer>
 
-<script src="hub/lectures.js?v=20261220a"></script>
+<script src="hub/lectures.js?v=20261221a"></script>
 <script>
 (function () {
   'use strict';
@@ -171,7 +176,7 @@
        and the widget links sit above it and still go where they say. */
     return '<article class="card">' +
       '<div class="card-head"><span class="tile" aria-hidden="true">' + esc(x.n) + '</span>' +
-      '<h3><a class="card-link" href="' + esc(entry) + '"><span class="sr">Lecture ' + esc(x.n) +
+      '<h3><a class="card-link" href="' + esc(entry) + '"><span class="sr">' + (x.group === 'review' ? 'Review ' : 'Lecture ') + esc(x.n) +
         ': </span>' + esc(x.title) + '</a></h3></div>' +
       (bits.length ? '<div class="meta">' + bits.join(' &nbsp;·&nbsp; ') + '</div>' : '') +
       (x.live && x.live.length
@@ -181,7 +186,9 @@
     '</article>';
   }
 
-  var live = L.filter(function (x) { return x.path; });
+  var live = L.filter(function (x) { return x.path && x.group !== 'review'; });
+  var review = L.filter(function (x) { return x.path && x.group === 'review'; });
+  document.getElementById('review-cards').innerHTML = review.map(card).join('');
   var rest = L.filter(function (x) { return !x.path; });
 
   document.getElementById('cards').innerHTML =

@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fdfdfc">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<!-- iPhone has no Fullscreen API. Add to Home Screen is the way to a full
+     screen there, and these three lines are what make that launch without
+     Safari's chrome. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EPHE 341">
+<title>EPHE 341 — Basic Math</title>
+<link rel="stylesheet" href="reveal/dist/reset.css">
+<link rel="stylesheet" href="reveal/dist/reveal.css">
+<link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
+<link rel="stylesheet" href="theme.css?v=20261221a">
+<script>
+/* set the theme before first paint so nothing flashes */
+(function(){
+  var t = 'light';
+  try { t = localStorage.getItem('ephe341-theme') || 'light'; } catch(e) {}
+  if (/print-pdf/gi.test(location.search)) t = 'light';   // handouts always print light
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body data-home="../../index.html">
+<div id="uvic-badge" aria-label="University of Victoria, EPHE 341">
+  <img class="mark light" src="icons/uvic-light.png" alt="University of Victoria">
+  <img class="mark dark" src="icons/uvic-dark.png" alt="">
+  <span class="who"><span>EPHE 341 · BIOMECHANICS</span></span>
+</div>
+<div class="reveal">
+<div class="slides">
+
+<!-- 1 -->
+<section>
+  <div class="title-slide">
+    <p class="course">Biomechanics (EPHE 341) &middot; Review material</p>
+    <h1>Basic math</h1>
+    <div class="rule"></div>
+    <p class="sub">Real numbers, exponents, and three kinds of equation.
+      Nothing here is new; all of it has to be fast.</p>
+  </div>
+  <aside class="notes">Divider. The word to use is fluency, not difficulty.</aside>
+</section>
+
+<!-- 2 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">What is reviewed here</p>
+  <div class="cols a top">
+    <div>
+      <p class="small">The basic math concepts reviewed will be:</p>
+      <ul class="small">
+        <li>Properties of real numbers</li>
+        <li>Laws of exponents</li>
+        <li>Solving equations for one unknown</li>
+        <li>Solving equations for multiple unknowns</li>
+        <li>Solving quadratic equations</li>
+      </ul>
+    </div>
+    <div>
+      <div class="callout small">
+        <p style="margin-bottom:0">Every one of these turns up in a mechanics
+          problem before reading week. The exponents are needed for moments of
+          inertia, the quadratic for anything thrown.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Source slide 19. A contents slide, and worth keeping as one — it tells them how long this section is.</aside>
+</section>
+
+<!-- 3 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Properties of real numbers</p>
+  <div class="cols a top">
+    <div>
+      <p class="small">Quite simply, real numbers are all the numbers that we will
+        deal with in biomechanics, and exist on a continuum from
+        &minus;&infin; to +&infin;.</p>
+      <p class="small">We can add, subtract, multiply and divide these numbers.</p>
+    </div>
+    <div>
+      <ul class="small">
+        <li>Commutative properties</li>
+        <li>Associative properties</li>
+        <li>Distributive properties</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Source slide 20, as the heading for the three that follow.</aside>
+</section>
+
+<!-- 4 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Commutative properties</p>
+  <div class="cols a top">
+    <div>
+      <div class="box accent">
+        <p class="small" style="margin:0">Changing the order of the operands does
+          not change the end result. Said another way: in situations of strict
+          addition or multiplication, number order is not important.</p>
+      </div>
+    </div>
+    <div>
+      <p class="small"><strong>Addition</strong></p>
+      <p class="eq">a + b = b + a</p>
+      <p class="small"><strong>Multiplication</strong></p>
+      <p class="eq">a &times; b = b &times; a</p>
+    </div>
+  </div>
+  <div class="callout small">
+    <p style="margin-bottom:0">Notice what is <em>not</em> on the list: subtraction
+      and division. a &minus; b &ne; b &minus; a, and that is the source of half
+      the sign errors in the course.</p>
+  </div>
+  <aside class="notes">Source slide 21.
+
+The subtraction point is the one worth adding to the slide, and it costs ten seconds.</aside>
+</section>
+
+<!-- 5 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Associative properties</p>
+  <div class="cols a top">
+    <div>
+      <div class="box accent">
+        <p class="small" style="margin:0">Within an expression containing two or
+          more occurrences in a row of the same operator, the order in which the
+          operations are performed does not matter as long as the sequence of the
+          operands is not changed. Or whichever way the numbers are grouped to
+          perform the operation, the answer will still be the same.</p>
+      </div>
+    </div>
+    <div>
+      <p class="small"><strong>Addition</strong></p>
+      <p class="eq">(a + b) + c = a + (b + c)</p>
+      <p class="small"><strong>Multiplication</strong></p>
+      <p class="eq">(a &times; b) &times; c = a &times; (b &times; c)</p>
+    </div>
+  </div>
+  <aside class="notes">Source slide 22, its wording kept.</aside>
+</section>
+
+<!-- 6 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Distributive property</p>
+  <div class="cols a top">
+    <div>
+      <div class="box accent">
+        <p class="small" style="margin:0">If a number is multiplied by numbers in
+          brackets, we need to multiply each number in the bracket by the number
+          outside of the brackets.</p>
+      </div>
+      <p class="eq" style="margin:39px 0 0 27px">a(b + c) = (a &times; b) + (a &times; c)</p>
+    </div>
+    <div>
+      <div class="callout small">
+        <p style="margin-bottom:0">This is the one that breaks. Students multiply
+          the first term in the bracket and forget the second, and it costs them in
+          every force-resolution problem for the rest of the term.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Source slide 23. Resist the urge to rush it.</aside>
+</section>
+
+<!-- 7 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Basic theorems</p>
+  <div class="lead">
+    <p class="small">Based on the commutative, associative and distributive
+      properties some basic theorems can be developed.</p>
+  </div>
+  <table class="theorems">
+    <tr><th colspan="7">Operations with real numbers</th></tr>
+    <tr><th></th><th>Property</th><th>Example</th><th class="gap"></th>
+      <th></th><th>Property</th><th>Example</th></tr>
+    <tr><td class="n">1</td><td>a − b = a + (−b)</td><td class="eg">2 − 7 = 2 + (−7)</td><td class="gap"></td><td class="n">9</td><td>(−a)(−b) = a · b</td><td class="eg">(−7)(−2) = 7 · 2</td></tr><tr><td class="n">2</td><td>a − (−b) = a + b</td><td class="eg">2 − (−7) = 2 + 7</td><td class="gap"></td><td class="n">10</td><td>a(1/b) = a/b</td><td class="eg">6(1/3) = 6/3</td></tr><tr><td class="n">3</td><td>(−1)(a) = −a</td><td class="eg">(−1)(7) = −7</td><td class="gap"></td><td class="n">11</td><td>−1/a = 1/−a</td><td class="eg">−1/4 = 1/−4</td></tr><tr><td class="n">4</td><td>a(b + c) = a · b + a · c</td><td class="eg">6(7 + 2) = 6 · 7 + 6 · 2</td><td class="gap"></td><td class="n">12</td><td>−a/−b = a/b</td><td class="eg">−4/−8 = 4/8</td></tr><tr><td class="n">5</td><td>a(b − c) = a · b − a · c</td><td class="eg">6(7 − 2) = 6 · 7 − 6 · 2</td><td class="gap"></td><td class="n">13</td><td>(1/a)(1/b) = 1/(a · b)</td><td class="eg">(1/2)(1/5) = 1/(2 · 5)</td></tr><tr><td class="n">6</td><td>−(a + b) = −a − b</td><td class="eg">−(7 + 2) = −7 − 2</td><td class="gap"></td><td class="n">14</td><td>a/b + c/d = (a · d + b · c)/(b · d)</td><td class="eg">1/2 + 3/4 = (1 · 4 + 3 · 2)/(2 · 4)</td></tr><tr><td class="n">7</td><td>−(a − b) = −a + b</td><td class="eg">−(7 − 2) = −7 + 2</td><td class="gap"></td><td class="n">15</td><td>(a/b)(c/d) = (a · c)/(b · d)</td><td class="eg">(1/2)(3/4) = (1 · 3)/(2 · 4)</td></tr><tr><td class="n">8</td><td>−(−a) = a</td><td class="eg">−(−7) = 7</td><td class="gap"></td><td class="n">16</td><td>(a/b)/(c/d) = (a/b)(d/c)</td><td class="eg">(1/2)/(3/4) = (1/2)(4/3)</td></tr>
+  </table>
+  <aside class="notes">Source slide 24, the sixteen operations with real numbers and an example of each.
+
+Nobody memorises this table and nobody should. Every row is one of the three properties on the previous slides applied once; ask the room which property each of rows 4 to 7 is, and they will find it is the distributive one every time.</aside>
+</section>
+
+<!-- 8 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Laws of exponents</p>
+  <table class="laws">
+    <tr><td class="n">1</td><td class="law eq">c<sup>n</sup>&middot;c<sup>m</sup>
+        = c<sup>n+m</sup></td>
+      <td class="eq">2<sup>3</sup> &times; 2<sup>5</sup> = 2<sup>3+5</sup>
+        = 2<sup>8</sup><br>
+        2<sup>3</sup> &times; 2<sup>5</sup> = (2 &times; 2 &times; 2) &times;
+        (2 &times; 2 &times; 2 &times; 2 &times; 2) = 2<sup>8</sup></td></tr>
+    <tr><td class="n">2</td><td class="law eq">x<sup>0</sup> = 1</td>
+      <td class="eq">4<sup>0</sup> = 1</td></tr>
+    <tr><td class="n">3</td><td class="law eq">x<sup>&minus;n</sup> =
+        1/x<sup>n</sup></td>
+      <td class="eq">3<sup>&minus;2</sup> = 1/3<sup>2</sup></td></tr>
+    <tr><td class="n">4</td><td class="law eq"><span class="frac"><span>c<sup>m</sup></span><span class="den">c<sup>n</sup></span></span>
+        = c<sup>m&minus;n</sup></td>
+      <td class="eq"><span class="frac"><span>2<sup>7</sup></span><span class="den">2<sup>4</sup></span></span> =
+        <span class="frac"><span>2 &times; 2 &times; 2 &times; 2 &times; 2 &times; 2 &times; 2</span><span class="den">2 &times; 2 &times; 2 &times; 2</span></span> =
+        <span class="frac"><span>2 &times; 2 &times; 2</span><span class="den">1</span></span> = 2<sup>3</sup></td></tr>
+  </table>
+  <aside class="notes">Source slide 25, laws 1 to 4 with the worked examples.
+
+The written-out products are the point of the slide. Law 1 is not a rule to remember; it is counting the twos. Write 2³ × 2⁵ out longhand once and nobody ever adds the bases again.</aside>
+</section>
+
+<!-- 9 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Laws of exponents, continued</p>
+  <table class="laws">
+    <tr><td class="n">5</td><td class="law eq">(c<sup>n</sup>)<sup>m</sup> =
+        c<sup>n&times;m</sup> = c<sup>nm</sup></td>
+      <td class="eq">(5<sup>2</sup>)<sup>3</sup> = (5<sup>2</sup>) &times;
+        (5<sup>2</sup>) &times; (5<sup>2</sup>)<br>
+        = (5 &times; 5) &times; (5 &times; 5) &times; (5 &times; 5)<br>
+        = 5 &times; 5 &times; 5 &times; 5 &times; 5 &times; 5 =
+        5<sup>6</sup></td></tr>
+    <tr><td class="n">6</td><td class="law eq">(cd)<sup>n</sup> =
+        c<sup>n</sup>d<sup>n</sup></td>
+      <td class="eq">(2 &times; 3)<sup>4</sup> = (2 &times; 3) &times;
+        (2 &times; 3) &times; (2 &times; 3) &times; (2 &times; 3)<br>
+        = 2<sup>4</sup> &times; 3<sup>4</sup> =
+        2<sup>4</sup>3<sup>4</sup></td></tr>
+    <tr><td class="n">7</td><td class="law eq">(<span class="frac"><span>c</span><span class="den">d</span></span>)<sup>n</sup>
+        = <span class="frac"><span>c<sup>n</sup></span><span class="den">d<sup>n</sup></span></span></td>
+      <td class="eq">(<span class="frac"><span>3</span><span class="den">4</span></span>)<sup>5</sup> =
+        <span class="frac"><span>3</span><span class="den">4</span></span>&times;<span class="frac"><span>3</span><span class="den">4</span></span>&times;<span class="frac"><span>3</span><span class="den">4</span></span>&times;<span class="frac"><span>3</span><span class="den">4</span></span>&times;<span class="frac"><span>3</span><span class="den">4</span></span> =
+        <span class="frac"><span>3 &times; 3 &times; 3 &times; 3 &times; 3</span><span class="den">4 &times; 4 &times; 4 &times; 4 &times; 4</span></span> =
+        <span class="frac"><span>3<sup>5</sup></span><span class="den">4<sup>5</sup></span></span></td></tr>
+  </table>
+  <aside class="notes">Source slide 26, laws 5 to 7 with the worked examples.
+
+Law 5 is the one this course leans on. A moment of inertia is kg·m², a radius of gyration is a square root, and lecture 18 cannot be done without it.</aside>
+</section>
+
+<!-- 10 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Laws of exponents, continued</p>
+  <table class="laws">
+    <tr><td class="n">8</td><td class="law eq">x<sup>m/n</sup> =
+        <sup>n</sup>&radic;x<sup>m</sup></td>
+      <td class="eq">3<sup>4/2</sup> = &radic;3<sup>4</sup></td></tr>
+  </table>
+  <aside class="notes">Source slide 27, law 8.
+
+A fractional power is a root. 3 to the 4/2 is 3 squared, and the square root of 3 to the fourth is also 9 — work it both ways out loud. The next slide evaluates all eight laws and all sixteen theorems for any numbers you like.</aside>
+</section>
+
+<!-- 11 -->
+<section id="w-exponents">
+  <h2>Basic Math</h2>
+  <p class="subhead">The same twenty-four, evaluated</p>
+  <div class="iplot wide" data-widget="exponents"></div>
+  <aside class="notes">The sixteen theorems and the eight laws from the last four slides, checked rather than asserted.
+
+The sliders are the point of the figure. An identity you have watched hold for eight different bases is one you will believe at two in the morning. Change the base to 7 and the powers to 4 and 2 and watch every row stay true.</aside>
+</section>
+
+<!-- 12 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Solving equations for one unknown</p>
+  <div class="cols a top">
+    <div>
+      <p class="small">When you encounter an equation with a variable of unknown
+        value, the following procedure can be used to solve for the unknown value.</p>
+      <ol class="small">
+        <li><strong>Isolate the variable</strong> by manipulating the equation.
+          <em>Rule: whatever you do to one side of the equation, you must do to the
+          other side.</em> Use the algebraic properties from the previous pages.</li>
+        <li><strong>Solve</strong> for the unknown value.</li>
+      </ol>
+    </div>
+    <div>
+      <p class="small"><strong>Example:</strong> (3x + 7)/11 = 2, find x</p>
+      <p class="eq small">A. multiply both sides by 11 &nbsp; 3x + 7 = 2(11)</p>
+      <p class="eq small">B. subtract 7 from both sides &nbsp; 3x = 2(11) &minus; 7</p>
+      <p class="eq small">C. divide both sides by 3 &nbsp; x = (2(11) &minus; 7)/3</p>
+      <p class="eq">x = (22 &minus; 7)/3 = 15/3 = <strong>5</strong></p>
+    </div>
+  </div>
+  <aside class="notes">Source slide 28, its example, its three lettered steps.</aside>
+</section>
+
+<!-- 13 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Solving equations for multiple unknowns</p>
+  <div class="cols a top">
+    <div>
+      <p class="small">When you have an equation with two or more variables of
+        unknown value, you need <strong>a number of equations equal to the
+        number of unknown values</strong> each containing the variables. With
+        the proper number of equations the following procedure can be used to
+        solve for the unknown values.</p>
+      <ol class="small">
+        <li>Isolate one variable by manipulating the equation.</li>
+        <li>Substitute the term in place of the isolated variable into a second
+          equation.</li>
+        <li>Solve for the other unknown value.</li>
+        <li>Back substitute the value of the second variable into the first
+          equation to solve for the first variable.</li>
+      </ol>
+    </div>
+    <div>
+      <p class="small"><strong>Example:</strong> 1) x + y = 3 &nbsp;
+        2) 2x + y = 4 &nbsp; find x and y</p>
+      <p class="small" style="margin-bottom:.15em">1. Isolate one variable:</p>
+      <p class="eq small workblock">x = 3 &minus; y</p>
+      <p class="small" style="margin-bottom:.15em">2. Substitute into equation 2):</p>
+      <p class="eq small workblock">2(3 &minus; y) + y = 4</p>
+      <p class="small" style="margin-bottom:.15em">3. Solve for the other variable:</p>
+      <p class="eq small workblock">6 &minus; 2y + y = 4 &nbsp;&nbsp; y = 2</p>
+      <p class="small" style="margin-bottom:.15em">4. Back substitute to solve for
+        variable one:</p>
+      <p class="eq small workblock">x + 2 = 3 &nbsp;&nbsp; <strong>x = 1</strong></p>
+    </div>
+  </div>
+  <aside class="notes">Source slide 29, its procedure and its example, word for word.
+
+This is the shape of every statics problem in lecture 19: three equations, three unknowns, and you never solve them simultaneously — you pick the one that has only one unknown in it and work from there.
+
+The two lines crossing at (1, 2) are drawn on the figure after the quadratic.</aside>
+</section>
+
+<!-- 14 -->
+<section>
+  <h2>Basic Math</h2>
+  <p class="subhead">Solving quadratic equations</p>
+  <div class="cols c top">
+    <div>
+      <p class="small">When you have an equation in the form
+        <em>a</em>x&sup2; + <em>b</em>x + <em>c</em> = 0, where a, b and c are
+        real numbers, it is known as a <strong>quadratic equation</strong> and
+        once solved will yield two values for x. There are two values of x
+        because the equation will create a parabolic curve that will cross the
+        x-axis twice. This becomes clear if you graph a quadratic equation.</p>
+      <p class="small">If we graph the equation y = &minus;2x&sup2; + 5x &minus; 2,
+        we can see that this function crosses the x-axis twice, at
+        <strong>x = 1/2</strong> and at <strong>x = 2</strong>.</p>
+      <p class="small" style="margin-bottom:.1em">Now if we use the quadratic
+        equation to solve it &mdash; for an equation in the form
+        a&middot;x&sup2; + b&middot;x + c = 0, solve for x:</p>
+      <p class="eq">x = <span class="frac"><span>&minus;b &plusmn;
+        &radic;(b&sup2; &minus; 4&middot;a&middot;c)</span><span
+        class="den">2&middot;a</span></span></p>
+      <p class="small">We are left with two values of x: <strong>x = 1/2 and
+        x = 2</strong>. These are the same values shown above from graphing the
+        equation.</p>
+    </div>
+    <div class="figcol"><svg class="hifig" viewBox="-4 44 322 210" style="width:100%;height:auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The parabola y equals minus two x squared plus five x minus two, crossing the x axis at one half and at two." opacity=".95"><path d="M34.0 176.0 L294.1 176.0" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M301.1 176.0 L294.1 179.6 L294.1 172.4 Z" fill="var(--muted)"/><path d="M56.0 234.0 L56.0 71.0" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M56.0 64.0 L59.6 71.0 L52.4 71.0 Z" fill="var(--muted)"/><text x="309.7" y="181.0" text-anchor="start" font-size="12" font-weight="700" fill="var(--muted)">x</text><path d="M34.5 358.2 L38.8 342.3 L43.1 326.9 L47.4 312.1 L51.7 297.8 L56.0 284.0 L60.3 270.8 L64.6 258.1 L68.9 245.9 L73.2 234.3 L77.5 223.2 L81.8 212.7 L86.1 202.7 L90.4 193.3 L94.7 184.4 L99.0 176.0 L103.3 168.2 L107.6 160.9 L111.9 154.1 L116.2 147.9 L120.5 142.2 L124.8 137.1 L129.1 132.5 L133.4 128.5 L137.7 125.0 L142.0 122.0 L146.3 119.6 L150.6 117.7 L154.9 116.3 L159.2 115.5 L163.5 115.2 L167.8 115.5 L172.1 116.3 L176.4 117.7 L180.7 119.6 L185.0 122.0 L189.3 125.0 L193.6 128.5 L197.9 132.5 L202.2 137.1 L206.5 142.2 L210.8 147.9 L215.1 154.1 L219.4 160.9 L223.7 168.2 L228.0 176.0 L232.3 184.4 L236.6 193.3 L240.9 202.7 L245.2 212.7 L249.5 223.2 L253.8 234.3 L258.1 245.9 L262.4 258.1 L266.7 270.8 L271.0 284.0 L275.3 297.8 L279.6 312.1 L283.9 326.9" fill="none" stroke="var(--brand)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="99.0" cy="176.0" r="6.5" fill="var(--accent)"/><circle cx="228.0" cy="176.0" r="6.5" fill="var(--accent)"/><text x="79.0" y="202.0" text-anchor="end" font-size="13" font-weight="750" fill="var(--accent)">x = ½</text><text x="248.0" y="202.0" text-anchor="start" font-size="13" font-weight="750" fill="var(--accent)">x = 2</text><text x="163.5" y="99.2" text-anchor="middle" font-size="12.5" font-weight="750" fill="var(--brand)">y = −2x² + 5x − 2</text><text x="163.5" y="99.2" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--muted)"></text></svg>
+      <p class="small mut" style="text-align:center;margin:0">y = &minus;2x&sup2;
+        + 5x &minus; 2 crosses at &frac12; and at 2</p>
+    </div>
+  </div>
+  <aside class="notes">Source slide 30.
+
+Worth making the projectile connection now rather than in week eight. It explains why a quadratic has two roots in a way that "that is what the formula gives" never will: a ball thrown upward is at any given height twice, once going up and once coming down, and the two roots are those two times. That is why you cannot take the positive root and go home.
+
+The figure on the next slide works the formula through: a = −2, b = 5, c = −2, so x = (−5 ± 3)/−4, which is 0.5 or 2.</aside>
+</section>
+
+<!-- 15 -->
+<section id="w-solver">
+  <h2>Basic Math</h2>
+  <p class="subhead">Three examples, with the answer drawn</p>
+  <div class="iplot wide" data-widget="solver"></div>
+  <aside class="notes">The three equation types from the last three slides, with the answer drawn rather than only written: a point on a line, two lines crossing, and the two places a curve cuts the axis.
+
+Work the first two quickly. Then stay on the quadratic and press through the steps: a = −2, b = 5, c = −2, the square root is √9 = 3, and (−5 ± 3)/−4 gives a half and two — the same two places the curve crosses.
+
+That agreement is the lesson. Drawing the answer is not decoration; it is the check, and it is step 9 of the problem-solving method — check to see if the answer makes sense. A student who draws their answers catches their own slips the same way.</aside>
+</section>
+
+<!-- 16 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">What to take away</p>
+  <ul class="takeaway">
+        <li>The algebra is not the hard part of this course, but it is the part
+          that costs marks. Fix it now.</li>
+        <li><strong>Draw the answer.</strong> A sketch is the quickest way to
+          check that an answer makes sense.</li>
+      </ul>
+  <aside class="notes">An arithmetic slip almost always shows up in a drawing: a root where the curve does not cross the axis, a triangle side too long to close the triangle. Step 9 of the problem-solving method is the habit; a sketch is the tool.</aside>
+</section>
+
+
+</div>
+</div>
+
+<script src="reveal/dist/reveal.js"></script>
+<script src="reveal/plugin/notes/notes.js"></script>
+<script src="reveal/plugin/search/search.js"></script>
+<script src="reveal/plugin/zoom/zoom.js"></script>
+<script src="annotate.js?v=20261221a"></script>
+<script src="mobile.js?v=20261221a"></script>
+<script>
+/* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
+   slide on a phone held upright. Merging it here means the first layout is
+   already the right shape. */
+Reveal.initialize(Object.assign({
+  width: 1280,
+  height: 720,
+  margin: 0.045,
+  minScale: 0.2,
+  maxScale: 2.0,
+  hash: true,
+  slideNumber: 'c/t',
+  transition: 'fade',
+  transitionSpeed: 'default',
+  controls: true,
+  progress: true,
+  center: false,
+  pdfSeparateFragments: false,
+  plugins: [ RevealNotes, RevealSearch, RevealZoom ]
+}, window.DECK_GEOM || {}));
+</script>
+<script src="in1adata.js?v=20261221a"></script>
+<script src="deck-core.js?v=20261221a"></script>
+<script src="in1a.js?v=20261221a"></script>
+<script src="deck-tools.js?v=20261221a"></script>
+<script src="fit.js?v=20261221a"></script>
+<!-- review mode: inert unless opened from your own computer with ?review -->
+<script src="review.js?v=20261221a"></script>
+</body>
+</html>

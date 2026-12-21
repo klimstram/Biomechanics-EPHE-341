@@ -23,23 +23,45 @@
    ============================================================ */
 window.EPHE341_LECTURES = [
 
-  { n: '1a', title: 'Introduction and Review',
+  { n: '1', title: 'Introduction',
     path: 'lectures/01a-intro-and-review',
-    blurb: 'What biomechanics is, how the course runs, and the mathematics and anatomy the ' +
-           'rest of the term assumes.',
-    slides: 64, widgets: 16, updated: '2026-12-20',
+    blurb: 'What biomechanics is, how it measures a body, and how the course runs.',
+    slides: 23, widgets: 5, updated: '2026-12-21',
     handout: 'handout.pdf',
     live: [['one stride, and both kinds of force', 'w-walk'],
            ['the whole course, as a map', 'w-topics'],
            ['a measured jump, described', 'w-kinematics'],
-           ['the same jump, explained', 'w-kinetics'],
-           ['twenty-four identities, checked', 'w-exponents'],
+           ['the same jump, explained', 'w-kinetics']] },
+
+  /* ---- Review material: homework for the first week. `group: 'review'`
+     puts a deck in its own section below the lectures. ---- */
+  { n: 'R1', group: 'review', title: 'Basic math',
+    path: 'lectures/review-basic-math',
+    blurb: 'Real numbers, the laws of exponents, and three kinds of equation.',
+    slides: 16, widgets: 2, updated: '2026-12-21',
+    handout: 'handout.pdf',
+    live: [['twenty-four identities, checked', 'w-exponents'],
+           ['three equations, with the answer drawn', 'w-solver']] },
+
+  { n: 'R2', group: 'review', title: 'Trigonometry',
+    path: 'lectures/review-trigonometry',
+    blurb: 'Right-angle and non-right-angle triangles, and the sine and cosine laws.',
+    slides: 12, widgets: 3, updated: '2026-12-21',
+    handout: 'handout.pdf',
+    live: [['sine, cosine and tangent on one circle', 'w-unitcircle'],
            ['one triangle, all three relations', 'w-triangle'],
-           ['the planes, on somebody walking', 'w-axes3'],
+           ['the two examples, drawn to scale', 'w-trigex']] },
+
+  { n: 'R3', group: 'review', title: 'Planes and axes',
+    path: 'lectures/review-planes-and-axes',
+    blurb: 'Anatomical planes and axes, and the joint actions that happen in each.',
+    slides: 17, widgets: 6, updated: '2026-12-21',
+    handout: 'handout.pdf',
+    live: [['the planes, on somebody walking', 'w-axes3'],
            ['one elbow, two planes', 'w-jointaxis'],
            ['every joint action, moved', 'w-joints']] },
 
-  { n: '1b', title: 'Linear kinematics review',
+  { n: 'R4', group: 'review', title: 'Linear kinematics',
     path: 'lectures/01b-linear-kinematics-review',
     blurb: 'Position and coordinate systems, distance and displacement, adding vectors, ' +
            'speed and velocity, and acceleration over the 100 m.',
