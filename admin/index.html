@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Course admin · EPHE 341</title>
+<!-- ================================================================
+     EPHE 341: course admin. Decide which lectures, review decks, tools and
+     Tutor questions students see.
+
+     It lives in admin/ at the top of the repository, so the site's address
+     plus /admin opens it: web.uvic.ca/~klimstra/admin (where admin/.htaccess
+     lets in only your NetLink ID) or the GitHub Pages address + /admin. It also
+     works opened straight from your computer.
+
+     On web.uvic.ca it works on the live site: admin/save.php (run by the
+     server, behind the same sign-in) writes the settings there, so Save takes
+     effect at once, and "Save to my folder too" copies them into your
+     repository for GitHub.
+
+     Anywhere else (GitHub Pages, or opened from your computer), press "Open
+     course folder", pick the Biomechanics-EPHE-341 folder, tick what you
+     want, and Save. That writes the same two files into your folder:
+
+        course/hub/visibility.js        lectures, review decks and tools
+        course/tools/tutor/selection.js Tutor questions
+
+     Then commit and push as usual, and upload those two files to UVic.
+
+     Nothing here is a lock. Hidden means "not listed and not found by the
+     search"; a direct link still opens it.
+     ================================================================ -->
+<script>
+(function () {
+  var t = 'light';
+  try { t = localStorage.getItem('ephe341-theme') || 'light'; } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+:root, html[data-theme="dark"]{
+  --bg:#0f172a; --card:#1b2740; --card-2:#16233c; --ink:#e8edf5; --ink-strong:#f8fafc; --muted:#94a3b8;
+  --rule:#2e3e59; --brand:#38bdf8; --btn-ink:#0b1a2e; --head-bg:#1b2740; --good:#4ade80; --warn:#fbbf24;
+  --off:#64748b; color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#f6f5f2; --card:#ffffff; --card-2:#f6f5f2; --ink:#1c1c1a; --ink-strong:#0b0b0a; --muted:#6b6b66;
+  --rule:#e7e5e0; --brand:#003366; --btn-ink:#ffffff; --head-bg:#003366; --good:#2f6d4f; --warn:#b45309;
+  --off:#a8a8a3; color-scheme:light;
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; }
+body{ background:var(--bg); color:var(--ink);
+  font:15.5px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; }
+a{ color:var(--brand); }
+button{ font:inherit; }
+:focus-visible{ outline:3px solid color-mix(in srgb, var(--brand) 55%, transparent); outline-offset:2px; }
+
+header{ position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  min-height:60px; padding:8px 18px; background:var(--head-bg); color:#fff; }
+header h1{ margin:0; font-size:1.08rem; letter-spacing:.01em; }
+header .who{ opacity:.75; font-weight:500; }
+header .sp{ flex:1; }
+.hbtn{ border:0; border-radius:9px; padding:9px 16px; font-weight:650; cursor:pointer;
+  background:rgba(255,255,255,.14); color:#fff; }
+.hbtn:hover{ background:rgba(255,255,255,.24); }
+.hbtn.primary{ background:#fff; color:#003366; }
+html[data-theme="dark"] .hbtn.primary{ background:var(--brand); color:var(--btn-ink); }
+.hbtn:disabled{ opacity:.45; cursor:default; }
+.dirty{ font-size:.85rem; color:#ffd27a; font-weight:650; }
+
+main{ max-width:980px; margin:0 auto; padding:22px 18px 60px; }
+.card{ background:var(--card); border:1px solid var(--rule); border-radius:12px; padding:18px 20px; margin:0 0 16px; }
+.card h2{ margin:0 0 4px; font-size:1.05rem; color:var(--ink-strong); }
+.card .note{ margin:0 0 12px; color:var(--muted); font-size:.92rem; }
+.msg{ padding:12px 16px; border-radius:10px; background:var(--card-2); border-left:4px solid var(--brand); margin:0 0 16px; }
+.msg.ok{ border-left-color:var(--good); }
+.msg.warn{ border-left-color:var(--warn); }
+.msg b{ color:var(--ink-strong); }
+
+.bulk{ display:flex; gap:8px; margin:0 0 10px; flex-wrap:wrap; }
+.sbtn{ border:1px solid var(--rule); background:var(--card); color:var(--ink); border-radius:8px; padding:5px 12px;
+  font-size:.86rem; font-weight:600; cursor:pointer; }
+.sbtn:hover{ border-color:var(--brand); color:var(--brand); }
+
+.row{ display:flex; align-items:center; gap:12px; padding:8px 6px; border-top:1px solid var(--rule); cursor:pointer; }
+.row:first-of-type{ border-top:0; }
+.row:hover{ background:var(--card-2); }
+.row input{ width:20px; height:20px; flex:0 0 20px; accent-color:var(--brand); cursor:pointer; }
+.tile{ min-width:38px; height:30px; padding:0 6px; border-radius:8px; display:grid; place-items:center;
+  font-weight:700; font-size:.85rem; color:var(--brand); background:color-mix(in srgb, var(--brand) 12%, transparent); }
+.row .t{ flex:1; min-width:0; }
+.row .t b{ color:var(--ink-strong); font-weight:650; }
+.row .t small{ display:block; color:var(--muted); font-size:.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.row.off .t, .row.off .tile{ opacity:.45; }
+.row.off .t b{ text-decoration:line-through; text-decoration-color:var(--off); }
+.state{ font-size:.8rem; font-weight:700; color:var(--good); white-space:nowrap; }
+.row.off .state{ color:var(--off); }
+
+details.sec{ border:1px solid var(--rule); border-radius:10px; margin:0 0 10px; overflow:hidden; }
+details.sec > summary{ list-style:none; display:flex; align-items:center; gap:12px; padding:10px 12px; cursor:pointer;
+  background:var(--card-2); }
+details.sec > summary::-webkit-details-marker{ display:none; }
+details.sec > summary .chev{ width:16px; height:16px; transition:transform .15s; color:var(--muted); }
+details.sec[open] > summary .chev{ transform:rotate(90deg); }
+details.sec > summary input{ width:20px; height:20px; accent-color:var(--brand); cursor:pointer; }
+details.sec > summary .name{ flex:1; font-weight:650; color:var(--ink-strong); }
+details.sec > summary .count{ font-size:.85rem; color:var(--muted); }
+details.sec .qs{ padding:4px 12px 10px; }
+.qn{ font:600 .78rem ui-monospace,Menlo,Consolas,monospace; color:var(--muted); white-space:nowrap; }
+.as{ font-size:.78rem; color:var(--good); font-weight:650; white-space:nowrap; }
+.row.off .as{ visibility:hidden; }
+
+.empty{ text-align:center; padding:40px 20px; }
+.empty p{ color:var(--muted); max-width:52ch; margin:10px auto 20px; }
+.big{ border:0; border-radius:11px; padding:13px 26px; font-weight:700; font-size:1.02rem; cursor:pointer;
+  background:var(--brand); color:var(--btn-ink); }
+footer{ text-align:center; color:var(--muted); font-size:.85rem; padding:10px 18px 30px; }
+@media (max-width:620px){ .row .t small{ white-space:normal; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>EPHE 341 <span class="who">· Course admin</span></h1>
+  <span class="sp"></span>
+  <span class="dirty" id="dirty" hidden>Unsaved changes</span>
+  <button class="hbtn" id="open" type="button">Open course folder</button>
+  <button class="hbtn primary" id="save" type="button" disabled>Save</button>
+</header>
+
+<main id="main">
+  <div class="card empty" id="start">
+    <h2>Choose what students see</h2>
+    <p>Open your <b>Biomechanics-EPHE-341</b> folder (the one GitHub Desktop uses). This page
+      reads the lecture list and the Tutor's questions from it, and when you press Save it writes
+      the two settings files back into it.</p>
+    <button class="big" id="open2" type="button">Open course folder</button>
+    <p id="nofs" hidden>This browser cannot write into a folder. It works in <b>Chrome</b> or
+      <b>Edge</b>. Here, Save will download the two files instead, for you to put in place.</p>
+  </div>
+</main>
+<footer>Hidden means not listed on the course page and not found by its search. A direct link still opens it.</footer>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var main = $('main');
+  var FS = !!window.showDirectoryPicker;
+  var root = null;          /* the course/ folder, as a directory handle */
+  var SERVER = null;        /* save.php's answer when this page runs on web.uvic.ca */
+  var rootName = '';
+  var S = null;             /* everything on screen */
+  var dirty = false;
+
+  /* ---------------------------------------------------------- reading */
+  function runJS(text) {
+    var w = {};
+    try { new Function('window', 'document', text)(w, { write: function () {} }); } catch (e) { w.__error = e; }
+    return w;
+  }
+  function parseCSV(t) {
+    var rows = [], row = [], f = '', q = false, i, c;
+    for (i = 0; i < t.length; i++) {
+      c = t[i];
+      if (q) {
+        if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; }
+        else f += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && t[i + 1] === '\n') i++;
+        row.push(f); rows.push(row); row = []; f = '';
+      } else f += c;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    var head = rows.shift().map(function (h) { return h.replace(/^\ufeff/, '').trim(); });
+    return rows.filter(function (r) { return r.length > 1; }).map(function (r) {
+      var o = {}; head.forEach(function (h, k) { o[h] = r[k] == null ? '' : r[k]; }); return o;
+    });
+  }
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function plain(s) {
+    return String(s || '')
+      .replace(/\\(mathrm|text|textbf|mathit)\s*\{([^{}]*)\}/g, '$2')
+      .replace(/\\sqrt\{([^{}]*)\}/g, '√$1')
+      .replace(/\\(frac|dfrac)\{([^{}]*)\}\{([^{}]*)\}/g, '($2)/($3)')
+      .replace(/\\div/g, '÷').replace(/\\pm/g, '±')
+      .replace(/\\theta/g, 'θ').replace(/\\omega/g, 'ω').replace(/\\alpha/g, 'α').replace(/\\Delta/g, 'Δ')
+      .replace(/\\mu/g, 'μ').replace(/\\tau/g, 'τ').replace(/\\(Sigma|sum)/g, 'Σ').replace(/\\pi/g, 'π')
+      .replace(/\\cdot/g, '·').replace(/\\times/g, '×').replace(/\\circ/g, '°')
+      .replace(/\\[a-zA-Z]+/g, ' ').replace(/[${}]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  /* a file inside course/, from the folder if one is open, else over the web */
+  function readText(path, optional) {
+    if (root) {
+      var parts = path.split('/'), name = parts.pop();
+      var p = Promise.resolve(root);
+      parts.forEach(function (d) { p = p.then(function (h) { return h.getDirectoryHandle(d); }); });
+      return p.then(function (h) { return h.getFileHandle(name); })
+        .then(function (fh) { return fh.getFile(); }).then(function (f) { return f.text(); })
+        .catch(function (e) { if (optional) return ''; throw new Error('Could not read course/' + path); });
+    }
+    return fetch('../course/' + path + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) { if (optional) return ''; throw new Error('Could not read course/' + path); }
+      return r.text();
+    });
+  }
+
+  function load() {
+    return Promise.all([
+      readText('hub/lectures.js'),
+      readText('hub/visibility.js', true),
+      readText('tools/tutor/Master_questions.csv', true),
+      readText('tools/tutor/selection.js', true)
+    ]).then(function (t) {
+      var L = (runJS(t[0]).EPHE341_LECTURES || []).filter(function (x) { return x.path; });
+      var V = runJS(t[1]).EPHE341_VISIBLE || {};
+      var sel = runJS(t[3]).TUTOR_SELECTION;
+      var hidden = {};
+      (V.hidden || []).forEach(function (p) { hidden[String(p).replace(/\/+$/, '')] = 1; });
+      var tools = V.tools || {};
+      /* the Tutor's sections and questions, in the CSV's order */
+      var secs = [], bySlug = {};
+      if (t[2]) parseCSV(t[2]).forEach(function (r) {
+        var name = (r.section || '').trim(), num = (r.question_number || '').trim();
+        if (!name || !num) return;
+        var s = slug(name), sec = bySlug[s];
+        if (!sec) { sec = bySlug[s] = { name: name, slug: s, qs: [], byNum: {} }; secs.push(sec); }
+        if (!sec.byNum[num]) {
+          var q = { num: num, title: (r.main_question || '').trim(), text: plain(r.full_question) };
+          sec.byNum[num] = q; sec.qs.push(q);
+        }
+      });
+      var show = sel && sel.show;
+      secs.forEach(function (sec) {
+        var list = show && show[sec.slug], want = {};
+        if (list) list.forEach(function (n) { want[String(n).trim()] = 1; });
+        sec.qs.forEach(function (q) { q.on = list ? !!want[q.num] : true; });
+      });
+      S = {
+        decks: L.map(function (x) {
+          return { n: x.n, title: x.title, path: x.path.replace(/\/+$/, ''), review: x.group === 'review',
+                   slides: x.slides, on: !hidden[x.path.replace(/\/+$/, '')] };
+        }),
+        tools: [
+          { key: 'tutor', title: 'Biomechanics Tutor', sub: 'Practice problems', on: tools.tutor !== false },
+          { key: 'work-loop', title: 'Work loop simulator', sub: 'Muscle mechanics', on: tools['work-loop'] !== false }
+        ],
+        secs: secs
+      };
+      setDirty(false);
+      render();
+    });
+  }
+
+  /* ---------------------------------------------------------- the page */
+  function rowHTML(id, on, tile, title, sub, extra) {
+    return '<label class="row' + (on ? '' : ' off') + '" data-id="' + esc(id) + '">' +
+      '<input type="checkbox"' + (on ? ' checked' : '') + '>' +
+      (tile ? '<span class="tile">' + esc(tile) + '</span>' : '') +
+      '<span class="t"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+      (extra || '') + '<span class="state">' + (on ? 'Shown' : 'Hidden') + '</span></label>';
+  }
+  function deckCard(review) {
+    var list = S.decks.filter(function (d) { return d.review === review; });
+    if (!list.length) return '';
+    var shown = list.filter(function (d) { return d.on; }).length;
+    return '<section class="card"><h2>' + (review ? 'Review material' : 'Lectures') + '</h2>' +
+      '<p class="note">' + shown + ' of ' + list.length + ' listed on the course page.</p>' +
+      '<div class="bulk"><button class="sbtn" data-bulk="' + (review ? 'review' : 'lec') + '" data-to="1" type="button">Show all</button>' +
+      '<button class="sbtn" data-bulk="' + (review ? 'review' : 'lec') + '" data-to="0" type="button">Hide all</button></div>' +
+      list.map(function (d) {
+        return rowHTML('deck:' + d.path, d.on, d.n, d.title, d.slides ? d.slides + ' slides' : '');
+      }).join('') + '</section>';
+  }
+  function render() {
+    var open = {};
+    Array.prototype.forEach.call(document.querySelectorAll('details.sec[open]'), function (d) { open[d.getAttribute('data-slug')] = 1; });
+    var tq = 0, ts = 0;
+    S.secs.forEach(function (s) { tq += s.qs.length; ts += s.qs.filter(function (q) { return q.on; }).length; });
+    var tutorOn = S.tools[0].on;
+    main.innerHTML =
+      (SERVER ? '<div class="msg" id="where">Working on the <b>live website</b>, signed in as <b>' + esc(SERVER.user) +
+        '</b>. Save changes what students see straight away.</div>'
+       : root ? '<div class="msg" id="where">Working in <b>' + esc(rootName) + '</b>. ' +
+        'Open <b>course/index.html</b> in that folder to check it after saving.</div>' : '') +
+      '<div id="saved"></div>' +
+      deckCard(false) + deckCard(true) +
+      '<section class="card"><h2>Tools</h2><p class="note">The cards in the Tools section of the course page.</p>' +
+      S.tools.map(function (t) { return rowHTML('tool:' + t.key, t.on, '', t.title, t.sub); }).join('') +
+      '</section>' +
+      '<section class="card"><h2>Tutor questions</h2>' +
+      '<p class="note">' + ts + ' of ' + tq + ' questions shown' + (tutorOn ? '' : ' — but the Tutor itself is hidden above') +
+      '. Students see the shown questions numbered 1, 2, 3… in each section; your answer logs keep the original numbers.</p>' +
+      '<div class="bulk"><button class="sbtn" data-bulk="tq" data-to="1" type="button">Show every question</button>' +
+      '<button class="sbtn" data-bulk="tq" data-to="0" type="button">Hide every question</button></div>' +
+      S.secs.map(function (s) {
+        var on = s.qs.filter(function (q) { return q.on; }).length, k = 0;
+        return '<details class="sec" data-slug="' + esc(s.slug) + '"' + (open[s.slug] ? ' open' : '') + '><summary>' +
+          '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
+          '<input type="checkbox" data-sec="' + esc(s.slug) + '"' + (on ? ' checked' : '') + '>' +
+          '<span class="name">' + esc(s.name) + '</span>' +
+          '<span class="count">' + (on === s.qs.length ? 'all ' + on : on + ' of ' + s.qs.length) + ' shown</span></summary>' +
+          '<div class="qs">' + s.qs.map(function (q) {
+            if (q.on) k++;
+            return rowHTML('q:' + s.slug + ':' + q.num, q.on, '', q.title, q.text,
+              '<span class="qn">Q' + esc(q.num) + '</span><span class="as">' + (q.on ? 'shows as ' + k : '') + '</span>');
+          }).join('') + '</div></details>';
+      }).join('') +
+      (S.secs.length ? '' : '<p class="note">No Master_questions.csv found in course/tools/tutor.</p>') +
+      '</section>';
+    /* a section box that is partly ticked */
+    S.secs.forEach(function (s) {
+      var on = s.qs.filter(function (q) { return q.on; }).length;
+      var box = document.querySelector('input[data-sec="' + s.slug + '"]');
+      if (box) box.indeterminate = on > 0 && on < s.qs.length;
+    });
+  }
+
+  main.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!S || t.type !== 'checkbox') return;
+    if (t.hasAttribute('data-sec')) {
+      var sec = S.secs.filter(function (s) { return s.slug === t.getAttribute('data-sec'); })[0];
+      sec.qs.forEach(function (q) { q.on = t.checked; });
+    } else {
+      var id = t.closest('.row').getAttribute('data-id'), m;
+      if ((m = /^deck:(.*)$/.exec(id))) S.decks.forEach(function (d) { if (d.path === m[1]) d.on = t.checked; });
+      else if ((m = /^tool:(.*)$/.exec(id))) S.tools.forEach(function (x) { if (x.key === m[1]) x.on = t.checked; });
+      else if ((m = /^q:([^:]+):(.*)$/.exec(id))) S.secs.forEach(function (s) {
+        if (s.slug === m[1]) s.qs.forEach(function (q) { if (q.num === m[2]) q.on = t.checked; });
+      });
+    }
+    setDirty(true); render();
+  });
+  /* the checkbox in a section's header should tick, not open and close it */
+  main.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-bulk]');
+    if (!b || !S) return;
+    var to = b.getAttribute('data-to') === '1', kind = b.getAttribute('data-bulk');
+    if (kind === 'tq') S.secs.forEach(function (s) { s.qs.forEach(function (q) { q.on = to; }); });
+    else S.decks.forEach(function (d) { if (d.review === (kind === 'review')) d.on = to; });
+    setDirty(true); render();
+  }, true);
+
+  function setDirty(on) {
+    dirty = on;
+    $('dirty').hidden = !on;
+    $('save').disabled = !S || !on;
+  }
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---------------------------------------------------------- writing */
+  function stamp() {
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    var d = new Date();
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+  /* the same choices, as the short list save.php checks and writes */
+  function settings() {
+    var show = {};
+    S.secs.forEach(function (s) {
+      if (s.qs.some(function (q) { return !q.on; }))
+        show[s.slug] = s.qs.filter(function (q) { return q.on; }).map(function (q) { return q.num; });
+    });
+    var tools = {};
+    S.tools.forEach(function (t) { tools[t.key] = t.on; });
+    return { hidden: S.decks.filter(function (d) { return !d.on; }).map(function (d) { return d.path; }),
+             tools: tools, show: show };
+  }
+  function visibilityFile(st) {
+    var hid = S.decks.filter(function (d) { return !d.on; }).map(function (d) { return "    '" + d.path + "'"; });
+    return '/* Which lectures, review decks and tools the course page lists.\n' +
+      '   Written by admin.html, ' + st + '. Change it there rather than by hand.\n\n' +
+      '   hidden  the `path` of every deck (from hub/lectures.js) that is NOT listed.\n' +
+      '           A deck not named here is shown, so a new lecture appears by default.\n' +
+      '   tools   false hides that tool\'s card; missing or true shows it.\n\n' +
+      '   Hidden only means "not listed on the course page and not found by its\n' +
+      '   search". Anyone with a direct link can still open it. */\n' +
+      'window.EPHE341_VISIBLE = {\n' +
+      "  saved: '" + st + "',\n" +
+      '  hidden: [' + (hid.length ? '\n' + hid.join(',\n') + '\n  ' : '') + '],\n' +
+      '  tools: { ' + S.tools.map(function (t) { return "'" + t.key + "': " + t.on; }).join(', ') + ' }\n' +
+      '};\n';
+  }
+  function selectionFile(st) {
+    /* a section with every question ticked is left out, so questions added to
+       it later show up without anyone having to come back here */
+    var rows = S.secs.filter(function (s) { return s.qs.some(function (q) { return !q.on; }); })
+      .map(function (s) {
+        return "    '" + s.slug + "': [" + s.qs.filter(function (q) { return q.on; })
+          .map(function (q) { return "'" + q.num + "'"; }).join(', ') + ']';
+      });
+    return "/* Which questions the Tutor shows. Written by admin.html, " + st + ".\n" +
+      "   This file belongs in the Tutor's folder, beside index.html.\n\n" +
+      "   Each list holds question_number values from Master_questions.csv. A section\n" +
+      "   with an empty list is hidden; a section not listed here shows all of its\n" +
+      "   questions, so a section added to the CSV later cannot vanish by accident.\n" +
+      "   Students see what is left numbered 1, 2, 3...; the numbers below are the\n" +
+      "   ones the answer log keeps. */\n" +
+      "window.TUTOR_SELECTION = {\n  saved: '" + st + "',\n  show: {" +
+      (rows.length ? '\n' + rows.join(',\n') + '\n  ' : '') + "}\n};\n";
+  }
+  function writeFile(path, text) {
+    var parts = path.split('/'), name = parts.pop(), p = Promise.resolve(root);
+    parts.forEach(function (d) { p = p.then(function (h) { return h.getDirectoryHandle(d, { create: true }); }); });
+    return p.then(function (h) { return h.getFileHandle(name, { create: true }); })
+      .then(function (fh) { return fh.createWritable(); })
+      .then(function (w) { return w.write(text).then(function () { return w.close(); }); });
+  }
+  function download(name, text) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  var AFTER = '<ol style="margin:.4em 0 0;padding-left:1.3em">' +
+    '<li>Commit and push in GitHub Desktop (updates the GitHub copy).</li>' +
+    '<li>Upload <b>course/hub/visibility.js</b> and <b>course/tools/tutor/selection.js</b> to the same places on web.uvic.ca.</li></ol>';
+  function said(html) { $('saved').innerHTML = html; $('saved').scrollIntoView({ block: 'nearest' }); }
+
+  /* straight onto the website, through save.php */
+  function saveToServer() {
+    return fetch('save.php', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-EPHE341-Admin': '1' },
+      body: JSON.stringify(settings())
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'The server answered ' + r.status + '.' }; });
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.error || 'The server refused.');
+      setDirty(false);
+      lastFiles = res.files;
+      said('<div class="msg ok"><b>Saved to the website</b> at ' + esc(res.saved) + '. Students see it the next time ' +
+        'they load the course page or the Tutor.' +
+        '<p style="margin:.6em 0 0">The GitHub copy still has the old settings. To bring it into line, ' +
+        '<button class="sbtn" id="tofolder" type="button">Save to my folder too</button> and then commit and push in GitHub Desktop.</p></div>');
+      var b = $('tofolder');
+      if (b) b.addEventListener('click', function () { copyToFolder(res.files); });
+    });
+  }
+  var lastFiles = null;
+  /* write the exact files the server wrote into the repository on this computer */
+  function copyToFolder(files) {
+    var go = root ? Promise.resolve() : chooseFolder();
+    return go.then(function () {
+      if (!root) return;
+      return writeFile('hub/visibility.js', files['hub/visibility.js'])
+        .then(function () { return writeFile('tools/tutor/selection.js', files['tools/tutor/selection.js']); })
+        .then(function () {
+          said('<div class="msg ok"><b>Saved to the website and to ' + esc(rootName) + '.</b> Commit and push in ' +
+            'GitHub Desktop to update the GitHub copy. Nothing needs uploading.</div>');
+        });
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      said('<div class="msg warn"><b>The website is saved, but not your folder.</b> ' + esc(e.message || e) + '</div>');
+    });
+  }
+
+  $('save').addEventListener('click', function () {
+    if (!S) return;
+    if (SERVER) {
+      $('save').disabled = true;
+      saveToServer().catch(function (e) {
+        $('save').disabled = false;
+        said('<div class="msg warn"><b>Could not save to the website.</b> ' + esc(e.message || e) + '</div>');
+      });
+      return;
+    }
+    var st = stamp(), v = visibilityFile(st), sel = selectionFile(st);
+    if (root) {
+      writeFile('hub/visibility.js', v).then(function () { return writeFile('tools/tutor/selection.js', sel); })
+        .then(function () {
+          setDirty(false);
+          said('<div class="msg ok"><b>Saved</b> at ' + st + '. To publish it:' + AFTER + '</div>');
+        })
+        .catch(function (e) {
+          said('<div class="msg warn"><b>Could not save.</b> ' + esc(e.message || e) +
+            ' Try Open course folder again and allow editing.</div>');
+        });
+    } else {
+      download('visibility.js', v); download('selection.js', sel);
+      setDirty(false);
+      said('<div class="msg ok"><b>Downloaded</b> visibility.js and selection.js. Put them in ' +
+        'course/hub/ and course/tools/tutor/ in your repository (replacing the old ones), then:' + AFTER + '</div>');
+    }
+  });
+
+  /* ---------------------------------------------------------- opening */
+  function chooseFolder() {
+    return window.showDirectoryPicker({ id: 'ephe341', mode: 'readwrite' }).then(function (h) {
+      /* the repository root holds course/; accept course/ itself too */
+      return h.getDirectoryHandle('course').then(function (c) { root = c; rootName = h.name; },
+        function () {
+          return h.getDirectoryHandle('hub').then(function () { root = h; rootName = h.name; },
+            function () { throw new Error('That folder has no course/ folder in it. Pick Biomechanics-EPHE-341.'); });
+        });
+    });
+  }
+  function pick() {
+    if (!FS) { load().catch(fail); return; }
+    chooseFolder().then(function () {
+      SERVER = null;                 /* working on the folder now, not the website */
+      $('open').textContent = 'Open a different folder';
+      return load();
+    }).catch(function (e) { if (e && e.name !== 'AbortError') fail(e); });
+  }
+  function fail(e) {
+    var box = document.createElement('div');
+    box.className = 'msg warn';
+    box.innerHTML = '<b>Could not open it.</b> ' + esc(e.message || e);
+    main.insertBefore(box, main.firstChild);
+  }
+  $('open').addEventListener('click', pick);
+  $('open2').addEventListener('click', pick);
+  /* On web.uvic.ca, save.php answers and the page works on the live site:
+     it reads the settings from the server and Save writes them back there.
+     Anywhere else (GitHub Pages, opened from disk) it works on your folder. */
+  function startFolderMode() {
+    if (!FS) {
+      $('nofs').hidden = false;
+      if (/^https?:/.test(location.protocol)) { $('open').hidden = true; load().catch(fail); }
+      else { $('open2').textContent = 'Load'; }
+    }
+  }
+  if (/^https?:/.test(location.protocol)) {
+    fetch('save.php?t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (info) {
+        if (!info || !info.ok) throw new Error((info && info.error) || 'no');
+        if (!info.writable || !info.writable.visibility || !info.writable.selection) {
+          startFolderMode();
+          var box = document.createElement('div');
+          box.className = 'msg warn';
+          box.innerHTML = '<b>The website cannot save these settings itself</b>: the server is not allowed to write ' +
+            'into course/hub or course/tools/tutor. Until that is fixed, open your folder and upload the two files.';
+          main.insertBefore(box, main.firstChild);
+          return;
+        }
+        SERVER = info;
+        $('open').textContent = 'Work on my folder instead';
+        return load();
+      })
+      .catch(function () { startFolderMode(); });
+  } else startFolderMode();
+})();
+</script>
+</body>
+</html>

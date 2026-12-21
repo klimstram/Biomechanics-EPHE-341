@@ -550,3 +550,46 @@ plus `-revision`/`-audit` notes) and these cross-cutting ones:
   whole course/ would give a 500 error: delete that line.
 - The UVic site address is web.uvic.ca/~klimstra/ (the site folder is the account's web root).
 
+## Lecture 1 slide 6 (2026-12-21, second version)
+
+- Marc found the first figure not nice and its wording clunky. Now: his own definitions from
+  source slide 6 (Statics … Lecture 19 / Dynamics … Lecture 20) as two boxes side by side, each with
+  its half of the figure under it (`.cols.defs6`, children `display:contents` so the two boxes share
+  a row height; one column on a phone).
+- Each half is its own SVG from the SUSU-46 jump: flat silhouette (near limbs `--fig-body`, far
+  `--fig-far`, defined in lecture 1's theme.css only), weight from the centre of mass and ground
+  reaction from the floor side by side, labels on the left, the sum written out on the right:
+  "ΣF = 596 − 596 = 0, a = 0" (frame 7) and "ΣF = 1220 − 596 = 624 N up, a = ΣF/m = 10.3 m/s² up"
+  (frame 47, m = 60.74 kg).
+- Bottom line now: "Moving at a constant velocity is statics too: the forces still sum to zero."
+- The original pptx slide used press photos (an Athens 2004 high jumper, a gymnast, balanced
+  stones); those stay off the public site.
+
+## Course admin page (2026-12-21)
+
+- `admin/index.html` (moved from admin.html the same day), so the site address + /admin opens it:
+  web.uvic.ca/~klimstra/admin, where `admin/.htaccess` (`Require user klimstra`, copy in
+  `admin/htaccess.txt`) lets only Marc in. Also works from disk. In Chrome/Edge, press
+  "Open course folder", pick the repo; it reads `course/hub/lectures.js`, `course/hub/visibility.js`,
+  the Tutor's `Master_questions.csv` and `selection.js`, and Save writes:
+  - `course/hub/visibility.js`: `window.EPHE341_VISIBLE = { hidden: [deck paths], tools: {tutor, 'work-loop'} }`
+  - `course/tools/tutor/selection.js`: the Tutor's existing format; sections with everything ticked
+    are left out so new questions appear by default; `[]` hides a section.
+  Without the File System Access API (Safari/Firefox) Save downloads the two files instead.
+- `course/index.html` loads visibility.js with a `?t=` timestamp (document.write, always fresh) and
+  skips hidden decks, hides tool cards (`data-tool`), and hides the Review / Tools headings and nav
+  links when nothing in them is shown.
+- `hub/search.js` also loads `tools/tutor/selection.js` and drops hidden decks, tools and questions at
+  search time, numbering Tutor questions as students see them. The index now holds every question,
+  so changes in admin.html need no rebuild of the search index.
+- Hidden is not locked: a direct link still opens a hidden deck.
+- **Saving straight to the live site (same day):** `admin/save.php`, behind admin/.htaccess. GET =
+  ping (`{ok, user, php, writable}`); POST JSON `{hidden, tools, show}` with header
+  `X-EPHE341-Admin: 1` (Origin checked) → validates every value (lecture paths, section slugs,
+  question numbers by regex) and writes visibility.js and selection.js itself (atomic rename),
+  returning the texts. It re-checks REMOTE_USER against `$ADMINS` (klimstra), so it stays shut if
+  the .htaccess is missing. On web.uvic.ca the admin page detects it and works on the live site;
+  "Save to my folder too" writes the returned texts into the repo for GitHub. On GitHub Pages the PHP
+  is not run, so the page falls back to folder mode. Untested on UVic itself: if the server may not
+  write into course/hub or course/tools/tutor, the page says so and falls back.
+

@@ -153,6 +153,7 @@ h1.oops{ font-size:1.7rem; }
   });
   /* Back: everything up to the course folder is the site's front page. */
   var p = location.pathname, i = p.indexOf('/course/');
+  if (i < 0) i = p.indexOf('/admin/');
   document.getElementById('home').href = i >= 0 ? p.slice(0, i + 1) : '/';
 })();
 </script>

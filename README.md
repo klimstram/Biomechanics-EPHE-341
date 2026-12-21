@@ -8,6 +8,8 @@ files go to both places unchanged.
 
 ```
 index.html                                  the welcome page: the one public file
+admin/                                      the course admin page (site address + /admin);
+                                            its .htaccess lets only your NetLink ID in
 course/
   .htaccess                                 NetLink sign-in on web.uvic.ca (GitHub ignores it)
   index.html                                the course page
@@ -21,7 +23,8 @@ course/
 .nojekyll                                   publish the files as they are
 ```
 
-On web.uvic.ca, upload the repository's contents (everything above) into the site's folder.
+On web.uvic.ca, upload `index.html`, `signin-help.html`, `admin/` and `course/` into the site's folder
+(not `.git`, README or CLAUDE.md).
 Students land on the welcome page, press the button, and sign in with their NetLink ID to get
 into `course/`. On GitHub Pages there is no sign-in: the same button just opens the course.
 

@@ -134,8 +134,8 @@ def tex(s):
     s = s or ''
     s = re.sub(r'\\(mathrm|text|textbf|mathit|operatorname)\s*\{([^{}]*)\}', r'\2', s)
     s = re.sub(r'\\(mathrm|text)\s*\{\s*\\text\{([^{}]*)\}\s*\}', r'\2', s)
-    s = re.sub(r'\\(frac|dfrac)\{([^{}]*)\}\{([^{}]*)\}', r'\2/\3', s)
-    s = re.sub(r'\\(sqrt)\{([^{}]*)\}', r'sqrt(\2)', s)
+    s = re.sub(r'\\(sqrt)\{([^{}]*)\}', r'√\2', s)
+    s = re.sub(r'\\(frac|dfrac)\{([^{}]*)\}\{([^{}]*)\}', r'(\2)/(\3)', s)
     s = s.replace('\\theta', 'θ').replace('\\omega', 'ω').replace('\\alpha', 'α') \
          .replace('\\Delta', 'Δ').replace('\\mu', 'μ').replace('\\tau', 'τ') \
          .replace('\\Sigma', 'Σ').replace('\\sum', 'Σ').replace('\\pi', 'π') \
@@ -185,8 +185,9 @@ def read_tutor():
     for key in order:
         q = qs[key]
         s = slug(q['sec'])
-        if sel is not None and s in sel and q['num'] not in sel[s]:
-            continue                       # hidden by the question picker
+        # Every question goes in. The search box leaves out the ones that
+        # selection.js hides when it runs, so hiding or showing a question in
+        # admin.html does not need this script to be run again.
         disp[s] = disp.get(s, 0) + 1
         out.append({'sec': q['sec'], 'slug': s, 'num': q['num'], 'disp': disp[s],
                     'main': q['main'], 'text': tex(q['full'] + ' ' + ' '.join(q['subs']))})

@@ -51,26 +51,57 @@
   }
 
   /* ---------- the index ---------- */
+  /* What admin.html has hidden: decks and tools from hub/visibility.js (loaded
+     by the page), Tutor questions from the Tutor's own selection.js. Hidden
+     things are left out of the results; numbering follows what students see. */
+  function visibleRows(all) {
+    var V = window.EPHE341_VISIBLE || {}, HID = {}, tools = V.tools || {};
+    (V.hidden || []).forEach(function (p) { HID[String(p).replace(/\/+$/, '')] = 1; });
+    var sel = window.TUTOR_SELECTION, show = sel && sel.show, disp = {};
+    return all.filter(function (r) {
+      var d = r.d;
+      if (d.kind === 'tutor') {
+        if (tools.tutor === false) return false;
+        var m = /^s\/([^/]+)\/(.+)$/.exec(r.target || '');
+        if (!m) return true;
+        if (show && show[m[1]] && show[m[1]].map(String).indexOf(m[2]) < 0) return false;
+        disp[m[1]] = (disp[m[1]] || 0) + 1;
+        r.num = disp[m[1]];               /* the number students see */
+        return true;
+      }
+      if (d.kind === 'tool') return tools['work-loop'] !== false;
+      return !HID[d.href.replace(/\/[^/]*$/, '')];
+    });
+  }
+  function addScript(src, done) {
+    var s = document.createElement('script');
+    s.src = src; s.onload = done; s.onerror = done;
+    document.head.appendChild(s);
+  }
   function load(then) {
     if (data) { then(); return; }
     if (loading) return;
     loading = true;
     status('Loading the search…');
+    var waiting = 2;
+    addScript('tools/tutor/selection.js?t=' + Date.now(), function () { if (!--waiting) ready(); });
     var s = document.createElement('script');
     s.src = SRC;
-    s.onload = function () {
-      data = window.EPHE341_SEARCH || { decks: [], items: [] };
-      rows = data.items.map(function (it, k) {
+    s.onerror = function () { loading = false; status('The search could not be loaded. Try reloading the page.'); };
+    s.onload = function () { if (!--waiting) ready(); };
+    document.head.appendChild(s);
+    function ready() {
+      if (!window.EPHE341_SEARCH) { loading = false; status('The search could not be loaded. Try reloading the page.'); return; }
+      data = window.EPHE341_SEARCH;
+      rows = visibleRows(data.items.map(function (it, k) {
         var d = data.decks[it[0]];
         return { k: k, d: d, target: it[1], num: it[2], title: it[3] || '', sub: it[4] || '', text: it[5] || '',
                  nt: ' ' + norm(it[3]) + ' ', ns: ' ' + norm(it[4]) + ' ', nx: ' ' + norm(it[5]) + ' ',
                  nd: ' ' + norm(d.title) + ' ' + norm(d.n) + ' ' };
-      });
+      }));
       loading = false;
       then();
-    };
-    s.onerror = function () { loading = false; status('The search could not be loaded. Try reloading the page.'); };
-    document.head.appendChild(s);
+    }
   }
 
   function score(r, toks, phrase) {

@@ -25,8 +25,8 @@
   </a>
   <nav class="head-btns" aria-label="Sections">
     <a class="link-btn" href="#lectures">Lectures</a>
-    <a class="link-btn" href="#review">Review</a>
-    <a class="link-btn" href="#tools">Tools</a>
+    <a class="link-btn" href="#review" id="nav-review">Review</a>
+    <a class="link-btn" href="#tools" id="nav-tools">Tools</a>
   </nav>
   <!-- each lecture's live figures, as links straight to their slides: off until asked for -->
   <button id="widgets" class="link-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l6 0"/><path d="M14 6l6 0"/><path d="M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg><span>Show widgets</span></button>
@@ -59,13 +59,13 @@
   <div class="cards" id="cards"></div>
 
   <h2 class="sec" id="review">Review material</h2>
-  <p class="sec-note">Homework for the first week: the mathematics and anatomy the rest of the course assumes.</p>
+  <p class="sec-note" id="review-note">Homework for the first week: the mathematics and anatomy the rest of the course assumes.</p>
   <div class="cards" id="review-cards"></div>
 
   <h2 class="sec" id="tools">Tools</h2>
-  <div class="cards tools">
+  <div class="cards tools" id="tool-cards">
 
-    <article class="card">
+    <article class="card" data-tool="tutor">
       <div class="card-head">
         <span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2.6 7.6 12 12.2l9.4-4.6z"/><path d="M6.2 10v5.1c0 1.5 2.6 2.7 5.8 2.7s5.8-1.2 5.8-2.7V10"/><path d="M21.4 7.6v6"/></svg></span>
         <div><div class="num">Practice problems</div><h3><a class="card-link" href="tools/tutor/index.html">Biomechanics Tutor</a></h3></div>
@@ -80,7 +80,7 @@
       </div>
     </article>
 
-    <article class="card">
+    <article class="card" data-tool="work-loop">
       <div class="card-head">
         <span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-9 6-9 9 0s6 9 9 0"/></svg></span>
         <div><div class="num">Muscle mechanics</div><h3><a class="card-link" href="tools/work-loop/index.html">Work loop simulator</a></h3></div>
@@ -115,6 +115,12 @@
 </footer>
 
 <script src="hub/lectures.js?v=20261221a"></script>
+<script>
+/* What the course page lists is set in admin.html and saved to hub/visibility.js.
+   It is tiny and changes whenever you hide or show something, so it is always
+   fetched fresh rather than from the browser's cache. */
+document.write('<script src="hub/visibility.js?t=' + Date.now() + '"><\/script>');
+</script>
 <script>
 (function () {
   'use strict';
@@ -199,9 +205,24 @@
     '</article>';
   }
 
-  var live = L.filter(function (x) { return x.path && x.group !== 'review'; });
-  var review = L.filter(function (x) { return x.path && x.group === 'review'; });
+  /* hidden in admin.html: not listed (a direct link still opens it) */
+  var VIS = window.EPHE341_VISIBLE || {}, HID = {};
+  (VIS.hidden || []).forEach(function (p) { HID[String(p).replace(/\/+$/, '')] = 1; });
+  function shown(x) { return x.path && !HID[x.path.replace(/\/+$/, '')]; }
+  var live = L.filter(function (x) { return shown(x) && x.group !== 'review'; });
+  var review = L.filter(function (x) { return shown(x) && x.group === 'review'; });
   document.getElementById('review-cards').innerHTML = review.map(card).join('');
+  function hideAll(ids, off) {
+    ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = off ? 'none' : ''; });
+  }
+  hideAll(['review', 'review-note', 'review-cards', 'nav-review'], !review.length);
+  var tools = VIS.tools || {}, anyTool = false;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'), function (el) {
+    var on = tools[el.getAttribute('data-tool')] !== false;
+    el.style.display = on ? '' : 'none';
+    if (on) anyTool = true;
+  });
+  hideAll(['tools', 'tool-cards', 'nav-tools'], !anyTool);
   var rest = L.filter(function (x) { return !x.path; });
 
   document.getElementById('cards').innerHTML =
@@ -220,6 +241,6 @@
   }
 })();
 </script>
-<script src="hub/search.js?v=20261221b" data-index="hub/search-index.js?v=a5cd84ad20"></script>
+<script src="hub/search.js?v=20261221c" data-index="hub/search-index.js?v=46bdf44069"></script>
 </body>
 </html>

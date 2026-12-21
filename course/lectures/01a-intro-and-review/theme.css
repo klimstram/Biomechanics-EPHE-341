@@ -1347,3 +1347,21 @@ html[data-portrait] .figrow.plates > svg.hifig{ max-width:680px; margin-left:aut
 html[data-portrait] table.sources{ font-size:.66em; }
 /* the book is a photograph of a cover: never inverted for the dark theme */
 html[data-theme="dark"] .reveal .bookfig > img{ filter:none; }
+
+/* slide 6: the body in the statics/dynamics figure, near and far limbs */
+:root, html[data-theme="dark"]{ --fig-body:#4a5f80; --fig-far:#2c3c58; }
+html[data-theme="light"]{ --fig-body:#b7c3d0; --fig-far:#d9e0e8; }
+/* a figure drawn twice: side by side on a wide screen, stacked on a phone */
+.portrait-only{ display:none !important; }
+html[data-portrait] .portrait-only{ display:block !important; }
+html[data-portrait] .figrow svg.staticsdyn{ width:100% !important; max-width:680px; height:auto !important; margin:0 auto; }
+/* slide 6: each definition with its own half of the measured jump under it */
+.cols.defs6{ grid-template-columns:1fr 1fr; grid-template-rows:auto auto; grid-auto-flow:column;
+  gap:.5em 2em; align-items:stretch; }
+.cols.defs6 > div{ display:contents; }
+html[data-portrait] .cols.defs6{ grid-auto-flow:row; grid-template-rows:none; }
+.cols.defs6 .def{ margin:0; padding:.5em .8em; border-left:3px solid var(--brand);
+  background:var(--surface); border-radius:0 8px 8px 0; }
+.cols.defs6 svg.staticsdyn{ display:block; height:330px; width:auto; max-width:100%; margin:.3em auto 0; align-self:end; }
+html[data-portrait] .cols.defs6 svg.staticsdyn{ height:auto !important; width:100% !important; max-width:600px; }
+.pdf-page .cols.defs6 svg.staticsdyn{ height:370px; }

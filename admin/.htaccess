@@ -1,0 +1,10 @@
+# EPHE 341 course admin page: only you can open it on web.uvic.ca.
+# Upload this file (renamed .htaccess) into the admin folder on the server.
+# "Require user" lists the NetLink IDs allowed in; add a TA's ID after yours,
+# separated by a space, if someone else should manage the course too.
+
+AuthType Basic
+AuthName "EPHE 341 admin - sign in with your NetLink ID"
+Require user klimstra
+
+ErrorDocument 401 /~klimstra/signin-help.html
