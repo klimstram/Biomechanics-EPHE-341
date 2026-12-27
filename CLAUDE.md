@@ -1279,3 +1279,22 @@ dark theme, new handouts, slide order unchanged, the old subheads are now the sl
 - EMG: time and height of the bursts are read off, the spikes inside are drawn (`spikes`).
 - The frog's force and length have scale bars (2 N, 2 mm) as in the figure. Read with those bars the force peaks at about 6 N in
   the traces, but at 7.3 N in the printed loop. Both are drawn as printed.
+
+### Lecture 1 and the four review decks in text cards (2026-12-26, `?v=20261229a`)
+
+Same treatment as lectures 2 to 20: text in cards, 3D people from `hub/people.js`, figures that play by
+themselves, phones that scroll. No slide was merged, retitled or reworded (01b keeps its earlier merges).
+
+- **review-planes-and-axes** (18 slides, 20 figures, `in1a.js`): `axes3` (planes, meet, axes, walking),
+  `diag`, `jointaxis`, `views`, `acts` (several joint actions side by side), `joints` (the table chooses, the
+  body moves and can be turned), `quizact`. All joint actions are in the object `JA`: axis, range, view and
+  the bones that turn. Elevation and depression now move too; upward and downward rotation have no figure.
+- **review-trigonometry** (15, 20) and **review-basic-math** (19, 11): `in1a.js` in each. Adjacent green,
+  opposite orange, hypotenuse blue.
+- **01a** (21, 8): walking with ground force and Achilles, the runner in words and numbers (angles measured on the drawn
+  body, SUSU-49 Running 3), the jump in 3D. The skeletons on the applications slide are the old ones.
+- **01b** (68, 30): new figures in `kin1b.js`, loaded after `in1b.js`; `in1b.js` no longer calls `D.boot()`.
+  `data-auto="slider,from,to,seconds,rest"` on an older figure moves its slider until somebody touches it.
+- The Mixamo mannequins and their credit are gone from all decks.
+- Not used any more, not deleted: `in1adata.js` (4 decks), `moves.js`, `parts.js`, most of `figs/` in 01a,
+  all of `figs/` in review-planes-and-axes and 01b.

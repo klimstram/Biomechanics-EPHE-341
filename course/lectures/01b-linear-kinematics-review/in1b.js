@@ -69,13 +69,13 @@ function minus(s) { return String(s).replace(/-/g, '−'); }
 function num(v, n) { return minus(fmt(v, n)); }
 
 function label(c, s, x, y, o) {
-  o = o || {};
+  o = o || {}; var sz = (o.size || 13) * (D.portrait() ? 1.24 : 1);
   c.save();
-  c.font = (o.weight || 600) + ' ' + (o.size || 13) + 'px ui-sans-serif,system-ui,sans-serif';
+  c.font = (o.weight || 600) + ' ' + sz + 'px ui-sans-serif,system-ui,sans-serif';
   c.textAlign = o.align || 'center';
   c.textBaseline = o.baseline || 'middle';
   if (o.plate) {
-    var w = c.measureText(s).width, h = (o.size || 13) * 1.25;
+    var w = c.measureText(s).width, h = sz * 1.25;
     var x0 = o.align === 'left' ? x - 3 : o.align === 'right' ? x - w - 3 : x - w / 2 - 3;
     c.fillStyle = C().PLATE; c.globalAlpha = o.plateAlpha == null ? .86 : o.plateAlpha;
     c.fillRect(x0, y - h / 2, w + 6, h);
@@ -1889,5 +1889,5 @@ window.IB = { trackPos: trackPos, runState: runState, TRACK: TRACK,
               compassWord: compassWord, resolveV: resolveV, composeV: composeV,
               composeRounded: composeRounded, boltSections: boltSections,
               EX_TT: EX_TT, EX_VS: EX_VS, RAD: RAD, DEG: DEG };
-D.boot();
+/* kin1b.js starts the figures */
 })();

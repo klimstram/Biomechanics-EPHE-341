@@ -83,6 +83,51 @@ function clearScale(el) {
   el.style.transformOrigin = '';
   el.style.width = '';
   el.style.height = '';
+  el.style.maxHeight = '';
+}
+
+/* ------------------------------------------------------------
+   PHONES: SCROLL, DO NOT SHRINK
+
+   On a phone held upright a slide that does not fit keeps its size. The part
+   under the heading scrolls instead, and a round arrow above the toolbar says
+   there is more below. Shrinking it, which is what a desktop does, left text
+   of 5 px and sliders of 8 px on the glass.
+   ------------------------------------------------------------ */
+var PHONE_TEXT = 25;                 /* slide px: about 13.5 px on the glass */
+
+function phoneText(root) {
+  /* nothing to read may be smaller than PHONE_TEXT */
+  var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, e;
+  while ((n = w.nextNode())) {
+    e = n.parentElement;
+    if (!n.data.trim() || !e || e.closest('sup,sub,svg,aside,.katex')) continue;
+    if (parseFloat(getComputedStyle(e).fontSize) < PHONE_TEXT - 0.5) e.style.fontSize = PHONE_TEXT + 'px';
+  }
+}
+function phoneMore(sec, body) {
+  var more = sec.querySelector(':scope > .phone-more');
+  if (!more) {
+    more = document.createElement('button');
+    more.type = 'button'; more.className = 'phone-more';
+    more.setAttribute('aria-label', 'Scroll down this slide');
+    more.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+    sec.appendChild(more);
+  }
+  more.style.top = Math.round(body.offsetTop + body.offsetHeight - 92) + 'px';
+  more.onclick = function () { body.scrollBy({ top: body.clientHeight * 0.75, behavior: 'smooth' }); };
+  function mark() {
+    sec.classList.toggle('has-more', body.scrollHeight - body.clientHeight - body.scrollTop > 24);
+  }
+  body.onscroll = mark; mark();
+}
+function fitPhone(sec, body) {
+  phoneText(body);
+  var sr = sec.getBoundingClientRect(), br = body.getBoundingClientRect();
+  var budget = Math.max(300, fitLimit(sec) - (br.top - sr.top) / revealScale());
+  body.style.maxHeight = Math.round(budget) + 'px';
+  phoneMore(sec, body);
 }
 
 function setScale(el, s) {
@@ -285,6 +330,7 @@ function fitSlide(sec) {
 
   sec.style.zoom = '';
   clearScale(body);
+  if (window.DECK_PORTRAIT) { fitPhone(sec, body); return; }
   var sr = sec.getBoundingClientRect(), br = body.getBoundingClientRect();
   var headH = (br.top - sr.top) / scale;
   var bodyH = br.height / scale;
@@ -353,7 +399,8 @@ window.addEventListener('ephe341-layout', function () {
   Array.prototype.forEach.call(document.querySelectorAll('[data-warmed]'), function (e) {
     e.removeAttribute('data-warmed');
   });
-  setTimeout(function () { prewarmAll(); fitAll(); }, 120);
+  /* and again once reveal has rebuilt its pages for the way the phone is held */
+  [120, 700, 1500, 2600].forEach(function (ms) { setTimeout(function () { prewarmAll(); fitAll(); }, ms); });
 });
 /* A slider no longer re-fits the slide: the room it needs is already reserved,
    and re-fitting on every input was itself a source of the jumping. A button

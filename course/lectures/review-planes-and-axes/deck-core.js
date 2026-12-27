@@ -45,7 +45,7 @@ readTheme();
    A widget that draws in raw pixels rather than through X()/Y() cannot be
    rescaled this way and should pass `fluid: false` and lay itself out from
    ax.W / ax.H instead.                                                     */
-var MOBILE_W = 470;
+var MOBILE_W = 400;
 
 function card() { return getComputedStyle(document.documentElement).getPropertyValue('--card').trim(); }
 function Axes(cv, o) {

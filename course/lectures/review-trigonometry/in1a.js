@@ -1,31 +1,7 @@
-/* ======================================================================
-   EPHE 341 — Introduction and Review (lecture 1a)
-
-   The first lecture of the course, and the last one to be converted — which
-   turns out to be the right order, because its last act is a map of the
-   nineteen decks that now exist, and that could not have been drawn before.
-
-   Three things happen here. The lecture says what biomechanics is and how
-   this course will do it; it reviews the mathematics the rest of the term
-   assumes — real numbers, exponents, solving equations, trigonometry; and
-   it sets up the anatomical planes and axes that every later lecture uses
-   without re-explaining.
-
-   The review content is evaluated rather than asserted: sixteen theorems,
-   eight laws of exponents, the special-angle table, the sine and cosine
-   laws, three equation examples and two trigonometry examples, each drawn
-   so that the answer can be checked against the picture.
-
-   The figures here mostly measure rather than assert. The triangle is
-   draggable and reports its own sides and angles; the exponent laws are
-   evaluated on both sides; the quadratic's roots are read off the curve.
-   And the anatomical planes are drawn on a measured walking body rather
-   than a diagram, because source slides 39 to 58 are twenty pictures of one
-   figure being turned by hand.
-
-   parts/selftest.js checks every number in the worked examples against
-   the figures that draw them.
-   ====================================================================== */
+/* ============================================================
+   EPHE 341: Trigonometry
+   Interactive figures. Needs deck-core.js and ../../hub/people.js.
+   ============================================================ */
 (function () {
 'use strict';
 
@@ -33,8 +9,9 @@ var D = window.DECK;
 var Axes = D.Axes, el = D.el, slider = D.slider, playBtn = D.playBtn,
     readout = D.readout, build = D.build, axisTicks = D.axisTicks;
 function C() { return D.colors(); }
+var G = 9.81;
 
-/* ---------------- shared UI, same vocabulary as the other decks --------- */
+/* ---------------- shared UI ---------------- */
 function seg(host, items, current, onPick) {
   var s = el('div', 'iseg');
   items.forEach(function (it) {
@@ -61,2815 +38,433 @@ function chips(host, items, current, onPick) {
   });
   host.appendChild(row); return row;
 }
-/* fit.js's prewarm presses every .iseg-b and .icalc-chip it is not told to
-   leave alone. A control that chooses WHAT IS SHOWN has to opt out or the
-   handout page is whatever the sweep happened to press last. */
+function ctlRow(host) { var r = el('div', 'ictl-row'); host.appendChild(r); return r; }
+function fmt(v, n) { n = n == null ? 2 : n; return v.toFixed(n); }
+function minus(s) { return String(s).replace(/-/g, '−'); }
+function num(v, n) { return minus(fmt(v, n)); }
+function label(c, s, x, y, o) {
+  o = o || {};
+  c.save();
+  c.font = (o.weight || '700') + ' ' + (o.size || 13) + 'px ui-sans-serif,system-ui,sans-serif';
+  c.textAlign = o.align || 'left'; c.textBaseline = o.base || 'middle';
+  if (o.plate) {
+    var w = c.measureText(s).width, p = 4;
+    var ox = o.align === 'right' ? -w - p : (o.align === 'center' ? -w / 2 - p : -p);
+    c.fillStyle = C().PLATE; c.globalAlpha = 0.86;
+    c.fillRect(x + ox, y - (o.size || 13) * 0.75, w + p * 2, (o.size || 13) * 1.5);
+    c.globalAlpha = 1;
+  }
+  c.fillStyle = o.color || C().INK;
+  c.fillText(s, x, y); c.restore();
+}
+
+
+/* fit.js's prewarm sweep selects `.iseg-b:not([data-unsafe])` — the BUTTONS,
+   not the container — and restores only ONE "on" control per figure. Mark the
+   buttons themselves, or a second segmented control is left wherever the sweep
+   finished and that frame becomes the printed handout page. */
 function keepOut(row) {
   Array.prototype.forEach.call(row.querySelectorAll('.iseg-b, .icalc-chip'),
     function (b) { b.setAttribute('data-unsafe', '1'); });
   return row;
 }
-function ctlRow(host) { var r = el('div', 'ictl-row'); host.appendChild(r); return r; }
-function fmt(v, n) { n = n == null ? 2 : n; return v.toFixed(n); }
-function minus(s) { return String(s).replace(/-/g, '−'); }
-function num(v, n) { return minus(fmt(v, n)); }
 
-function label(c, s, x, y, o) {
-  o = o || {};
-  c.save();
-  c.font = (o.weight || 600) + ' ' + (o.size || 13) + 'px ui-sans-serif,system-ui,sans-serif';
-  c.textAlign = o.align || 'center';
-  c.textBaseline = o.baseline || 'middle';
-  if (o.plate) {
-    var w = c.measureText(s).width, h = (o.size || 13) * 1.25;
-    var x0 = o.align === 'left' ? x - 3 : o.align === 'right' ? x - w - 3 : x - w / 2 - 3;
-    c.fillStyle = C().PLATE; c.globalAlpha = o.plateAlpha == null ? .86 : o.plateAlpha;
-    c.fillRect(x0, y - h / 2, w + 6, h);
-    c.globalAlpha = 1;
-  }
-  c.fillStyle = o.color || C().INK;
-  /* A safety net, not a layout tool: condense rather than let a caption run
-     off the canvas.  Canvas clips silently at the edge, which on a phone
-     chopped the ends off several footer lines.  Anything that overruns badly
-     should still be wrapped with wrapLabel. */
-  if (o.fit === false) {
-    c.fillText(s, x, y);
-  } else {
-    var al = o.align || 'center';
-    /* the context is scaled by the device pixel ratio, so recover the width
-       in drawing units from the current transform */
-    var k = (c.getTransform ? c.getTransform().a : 1) || 1;
-    var CW = c.canvas.width / k;
-    var room = al === 'left' ? CW - x - 4
-             : al === 'right' ? x - 4
-             : 2 * Math.min(x, CW - x) - 6;
-    if (room > 20) c.fillText(s, x, y, room); else c.fillText(s, x, y);
-  }
-  c.restore();
+
+function light() { return document.documentElement.getAttribute('data-theme') === 'light'; }
+function still() { return /print-pdf/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+/* a figure that lays itself out: w × h on a screen, pw × ph on a phone.
+   ctl: false for a figure without controls, 'read' for one with a line of text */
+function fig(node, w, h, pw, ph, ctl) {
+  var u = build(node), port = D.portrait();
+  var ax = new Axes(u.cv, { w: port ? pw : w, h: port ? ph : h, padl: 0, padr: 0, padt: 0, padb: 0, xmin: 0, xmax: 1, ymin: 0, ymax: 1, fluid: false });
+  if (port) u.cv.style.maxWidth = '680px';
+  if (ctl === false) u.ctl.parentNode.removeChild(u.ctl);
+  return { ax: ax, port: port, ctl: u.ctl, W: ax.W, H: ax.H, cv: u.cv, out: ctl === 'read' ? readout(u.ctl) : null };
 }
-function arrow(c, x1, y1, x2, y2, o) {
-  o = o || {};
-  var dx = x2 - x1, dy = y2 - y1, m = Math.hypot(dx, dy);
-  if (m < 0.6) return;
-  var head = Math.min(o.head || 10, m * 0.55);
-  var ux = dx / m, uy = dy / m;
-  c.save();
-  c.strokeStyle = o.color || C().INK; c.fillStyle = o.color || C().INK;
-  c.lineWidth = o.width || 2.2; c.lineCap = 'round';
-  if (o.dash) c.setLineDash(o.dash);
-  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - ux * head * 0.82, y2 - uy * head * 0.82); c.stroke();
-  c.setLineDash([]);
-  c.beginPath();
-  c.moveTo(x2, y2);
-  c.lineTo(x2 - ux * head - uy * head * 0.42, y2 - uy * head + ux * head * 0.42);
-  c.lineTo(x2 - ux * head + uy * head * 0.42, y2 - uy * head - ux * head * 0.42);
-  c.closePath(); c.fill();
-  c.restore();
+/* use one part of the canvas for a graph */
+function part(ax, x0, y0, x1, y1, a, b, lo, hi) { ax.pl = x0; ax.pt = y0; ax.pr = ax.W - x1; ax.pb = ax.H - y1; ax.setRange(a, b, lo, hi); }
+/* a figure that plays by itself and starts over; step(seconds). Standing still
+   (on paper, or with reduced motion) it shows step(rest) */
+function plays(node, step, rest) {
+  var raf = null, t0 = 0, now = rest;
+  function loop(ts) { if (!t0) t0 = ts; now = (ts - t0) / 1000; step(now); raf = requestAnimationFrame(loop); }
+  node._start = function () { cancelAnimationFrame(raf); if (still()) return; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { cancelAnimationFrame(raf); now = rest; step(rest); };
+  node._draw = function () { step(now); };
+  step(rest);
 }
-function key(c, x, y, rows, o) {
-  o = o || {};
-  var size = o.size || 11.5, lh = size * 1.55, pad = 7;
-  c.save();
-  c.font = '600 ' + size + 'px ui-sans-serif,system-ui,sans-serif';
-  var w = 0;
-  rows.forEach(function (r) { w = Math.max(w, c.measureText(r[1]).width); });
-  w += 26 + pad * 2;
-  var h = rows.length * lh + pad * 2;
-  c.fillStyle = C().PLATE; c.globalAlpha = .92; c.fillRect(x, y, w, h);
-  c.globalAlpha = 1; c.strokeStyle = C().GRID; c.lineWidth = 1;
-  c.strokeRect(x + .5, y + .5, w - 1, h - 1);
-  rows.forEach(function (r, i) {
-    var yy = y + pad + lh * i + lh / 2;
-    c.strokeStyle = r[0]; c.lineWidth = 3; c.beginPath();
-    c.moveTo(x + pad, yy); c.lineTo(x + pad + 17, yy); c.stroke();
-    c.fillStyle = C().INK; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.fillText(r[1], x + pad + 24, yy);
-  });
-  c.restore();
-  return { w: w, h: h };
+/* a slider that is moved by the figure until somebody takes hold of it.
+   at(seconds) gives the value, 0 to max */
+function selfslide(node, host, name, max, rest, show, set, at) {
+  var on = false, raf, t0 = 0, v = rest;
+  var s = slider(host, name, 0, max, 1, rest, show, function (x) { if (!on) { v = x; set(v, 9); } });
+  function loop(ts) { if (!on) return; if (!t0) t0 = ts; var q = (ts - t0) / 1000; v = at(q); s.quiet(Math.round(v)); set(v, q); raf = requestAnimationFrame(loop); }
+  function stop() { on = false; cancelAnimationFrame(raf); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { s.input.addEventListener(e, stop, { passive: true }); });
+  node._start = function () { stop(); if (still()) return; on = true; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { stop(); v = rest; s.quiet(rest); set(rest, 0); };
+  return s;
 }
-
-/* ======================================================================
-   Shared geometry.
-
-   Scene: a plain world-to-pixel map with y pointing UP, so a free body
-   diagram can be written in the units of the problem (metres, centimetres)
-   and nothing in a widget has to think about canvas y running downwards.
-
-   The moment helpers are the heart of the lecture and are used by every
-   figure that quotes a number.  perp() returns the SIGNED perpendicular
-   distance from a point to a line of action, positive when the line passes
-   on the counter-clockwise side, so moment = F * perp with no further
-   bookkeeping.
-   ====================================================================== */
-
-function Scene(ctx, box) {
-  this.c = ctx;
-  this.bx = box;                 /* {x, y, w, h} in pixels */
-  this.k = 1; this.ox = 0; this.oy = 0;
+function arrow(c, x0, y0, x1, y1, o) {
+  var L = Math.hypot(x1 - x0, y1 - y0), w = o.width || 3, h = Math.min(L, 5 + w * 2.6), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+  if (!(L > 1)) return;
+  c.save(); c.strokeStyle = c.fillStyle = o.color; c.lineWidth = w; c.lineCap = 'butt';
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - ux * h * .8, y1 - uy * h * .8); c.stroke();
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - ux * h - uy * h * .5, y1 - uy * h + ux * h * .5); c.lineTo(x1 - ux * h + uy * h * .5, y1 - uy * h - ux * h * .5); c.closePath(); c.fill(); c.restore();
 }
-/* fit a world rectangle into the pixel box, preserving aspect */
-Scene.prototype.fit = function (x0, y0, x1, y1, pad) {
-  pad = pad == null ? 8 : pad;
-  var b = this.bx;
-  var kx = (b.w - 2 * pad) / (x1 - x0), ky = (b.h - 2 * pad) / (y1 - y0);
-  this.k = Math.min(kx, ky);
-  this.ox = b.x + b.w / 2 - (x0 + x1) / 2 * this.k;
-  this.oy = b.y + b.h / 2 + (y0 + y1) / 2 * this.k;
-  return this;
-};
-Scene.prototype.X = function (v) { return this.ox + v * this.k; };
-Scene.prototype.Y = function (v) { return this.oy - v * this.k; };
-Scene.prototype.L = function (v) { return v * this.k; };          /* world length -> px */
-
-/* signed perpendicular distance from point p to the line through a with
-   direction u (need not be a unit vector).  Positive = p is clockwise of
-   the line, i.e. the force about p turns counter-clockwise. */
-function perp(px, py, ax, ay, ux, uy) {
-  var m = Math.hypot(ux, uy);
-  if (m < 1e-12) return 0;
-  return ((ax - px) * uy - (ay - py) * ux) / m;
+function line(c, a, col, w, dash) { c.save(); c.strokeStyle = col; c.lineWidth = w || 1.5; if (dash) c.setLineDash(dash); c.beginPath(); a.forEach(function (p, i) { i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); c.restore(); }
+function ease(q) { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }
+function d0(v) { return minus(v.toFixed(0)); }
+function wtext(c, s, size) { c.save(); c.font = '700 ' + size + 'px ui-sans-serif,system-ui,sans-serif'; var w = c.measureText(s).width; c.restore(); return w; }
+/* text with a small letter under the line: sub(c, ['ΣF', 'x', ' = 0 N'], …) */
+function sub(c, parts, x, y, o) { parts.forEach(function (p, i) { var s = i % 2 ? o.size * .75 : o.size; label(c, p, x, i % 2 ? y + o.size * .3 : y, { color: o.color, size: s }); x += wtext(c, p, s) + 1; }); return x; }
+function shade(col, k) { var n = parseInt(col.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
+/* a ball with light on it */
+var BA = '#2f66a8', BB = '#d97a1e';
+function sphere(c, x, y, r, col, txt, al) {
+  c.save(); if (al != null) c.globalAlpha = al; var g = c.createRadialGradient(x - r * .38, y - r * .42, r * .06, x, y, r * 1.04); g.addColorStop(0, shade(col, .72)); g.addColorStop(.35, shade(col, .16)); g.addColorStop(1, shade(col, -.38));
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (txt) label(c, txt, x, y + 1, { color: '#fff', size: Math.max(14, r * .72), align: 'center' }); c.restore();
 }
-/* moment of force (fx, fy) applied at (ax, ay) about the point (px, py) */
-function moment(px, py, ax, ay, fx, fy) {
-  return (ax - px) * fy - (ay - py) * fx;
+function shadow(c, x, y, w) { c.save(); c.globalAlpha = light() ? .16 : .4; c.fillStyle = '#0b1b30'; c.beginPath(); c.ellipse(x, y, w, Math.max(2, w * .16), 0, 0, 7); c.fill(); c.restore(); }
+
+/* ---------------- people: a measured body drawn with simple limbs ----------------
+   J(name) gives a joint on the canvas as [x, y, depth]; S is pixels in a metre */
+
+
+
+function dot(c, x, y, r, col) { c.save(); c.fillStyle = '#fff'; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.restore(); }
+function tint(col, a) { var n = parseInt(col.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function flat(col) { return light() ? { g: '#e4e8e2', f: '#dfe9d8' }[col] : { g: '#24364f', f: '#21402f' }[col]; }
+/* a measuring line with arrows at both ends */
+function span(c, x0, y0, x1, y1, col) { var mx = (x0 + x1) / 2, my = (y0 + y1) / 2; arrow(c, mx, my, x0, y0, { color: col, width: 2.4 }); arrow(c, mx, my, x1, y1, { color: col, width: 2.4 }); }
+function ground(c, x0, x1, y, K, kind) { c.save(); c.fillStyle = flat(kind || 'g'); c.fillRect(x0, y, x1 - x0, 12); c.restore(); line(c, [[x0, y], [x1, y]], K.INK, 2.4); }
+
+
+/* ---------------- the people -----------------------------------------------
+   Drawn live in 3D by ../../hub/people.js (MakeHuman body, CC0). Walking, running,
+   the squat and the jumps are measured; the other movements are solved from the
+   positions of the hands and the feet. Where 3D cannot be drawn a simple body of
+   round limbs takes its place. */
+window.CAST = {};
+var PON = false, PALL = /print-pdf/i.test(location.search);
+function pnear() { var all = window.Reveal && Reveal.getSlides ? Reveal.getSlides() : [], i = all.indexOf(window.Reveal && Reveal.getCurrentSlide ? Reveal.getCurrentSlide() : null), q = PALL || i < 0 ? all : all.slice(Math.max(0, i - 1), i + 3), o = []; q.forEach(function (s) { Array.prototype.push.apply(o, s.querySelectorAll('.iplot')); }); return o; }
+function pdraw() { pnear().forEach(function (n) { if (n._draw) { try { n._draw(); } catch (e) {} } }); }
+function pslide() { PON = true; pdraw(); }
+if (window.Reveal) { Reveal.on('ready', pslide); Reveal.on('slidechanged', pslide); if (Reveal.isReady && Reveal.isReady()) setTimeout(pslide, 0); } window.addEventListener('load', function () { setTimeout(pslide, 60); });
+document.addEventListener('people-ready', function () { setTimeout(pdraw, 30); });
+/* the body without 3D */
+function plain(c, B, S) {
+  var J = B.j, q = function (k) { return [J[k][0] * S, -J[k][1] * S]; }, L = function (a, b, w, col) { a = q(a); b = q(b); c.strokeStyle = col; c.lineWidth = w * S; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }, sk = '#a9714b', sh = '#334155', st = '#1f8a8f'; c.save(); c.lineCap = 'round';
+  L('shL', 'elL', .085, sk); L('elL', 'wrL', .07, sk); L('wrL', 'tipL', .06, sk); L('hipL', 'kneeL', .14, sh); L('kneeL', 'ankL', .10, sk); L('heelL', 'toeL', .07, '#475569'); L('neck', 'top', .11, sk); var h = q('head'); c.fillStyle = sk; c.beginPath(); c.arc(h[0], h[1], .10 * S, 0, 7); c.fill(); L('neck', 'hips', .26, st); L('hipR', 'kneeR', .15, sh); L('kneeR', 'ankR', .11, sk); L('heelR', 'toeR', .075, '#475569'); L('shR', 'elR', .09, sk); L('elR', 'wrR', .075, sk); L('wrR', 'tipR', .06, sk); c.restore();
 }
-
-/* draw a line of action as a long dashed line through a point */
-function loa(c, s, ax, ay, ux, uy, o) {
-  o = o || {};
-  var m = Math.hypot(ux, uy); if (m < 1e-9) return;
-  var ex = ux / m, ey = uy / m, R = o.len || 400;
-  c.save();
-  c.strokeStyle = o.color || C().MUT;
-  c.lineWidth = o.width || 1.3;
-  c.setLineDash(o.dash || [6, 5]);
-  c.globalAlpha = o.alpha == null ? .78 : o.alpha;
-  c.beginPath();
-  c.moveTo(s.X(ax) - ex * R, s.Y(ay) + ey * R);
-  c.lineTo(s.X(ax) + ex * R, s.Y(ay) - ey * R);
-  c.stroke();
-  c.restore();
+/* draw a person: u is the part of the cycle or of the clip, x and gy the place of the origin, S pixels per metre.
+   o: flip, alpha, who, add (turned joints), az (seen from another side), tl, floor (y of the ground, for a shadow), rot and about (the whole picture turned about a point), box (only this part of the picture plane, in metres).
+   Gives back a function: name of a joint -> [x, y]; .com is the centre of gravity and .B the whole body */
+function guy(c, name, u, x, gy, S, o) {
+  o = o || {}; var none = function () { return [x, gy]; }, B, f = o.flip ? -1 : 1, k, x0 = 9, x1 = -9, z0 = 9, z1 = -9, rot = o.rot || 0, ab = o.about || [0, 0]; none.com = [x, gy]; none.B = null; if (!window.P3 || !P3.body) return none; if (o.az != null || o.tl) { var v = viewOf(name, o); o.ri = v[0]; o.up = v[1]; }
+  B = P3.body(name, u, o); if (!B) return none; for (k in B.j) { x0 = Math.min(x0, B.j[k][0]); x1 = Math.max(x1, B.j[k][0]); z0 = Math.min(z0, B.j[k][1]); z1 = Math.max(z1, B.j[k][1]); } x0 -= .24; x1 += .24; z0 -= .16; z1 += .18; if (o.box) { x0 = o.box[0]; z0 = o.box[1]; x1 = o.box[2]; z1 = o.box[3]; }
+  if (o.floor != null) { var q = Math.max(0, Math.min(1, 1 - (o.floor - gy + z0 * S * -1 - S * .1) / S / 3)); c.save(); c.fillStyle = light() ? '#0f172a' : '#000'; c.globalAlpha = (light() ? .10 : .35) * q * (o.alpha || 1); c.beginPath(); c.ellipse(x + f * B.com[0] * S, o.floor + .012 * S, .30 * S * (o.wide || 1), .035 * S, 0, 0, 7); c.fill(); c.restore(); }
+  c.save(); c.imageSmoothingQuality = 'high'; if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(x, gy); c.scale(f, 1); if (rot) { c.translate(ab[0] * S, -ab[1] * S); c.rotate(-rot); c.translate(-ab[0] * S, ab[1] * S); }
+  if (PON && !P3.wait && !P3.blit(c, name, u, x0 * S, -z1 * S, (x1 - x0) * S, (z1 - z0) * S, x0, z1, S, o)) plain(c, B, S); c.restore();
+  var at = function (p) { var X = p[0] - ab[0], Y = p[1] - ab[1], C_ = Math.cos(rot), S_ = Math.sin(rot); return [x + f * S * (ab[0] + X * C_ - Y * S_), gy - S * (ab[1] + X * S_ + Y * C_)]; }, P = function (n) { return B.j[n] ? at(B.j[n]) : [x, gy]; }; P.com = at(B.com); P.B = B; P.at = at; P.again = function (k, part) { var z = {}, q; for (q in o) z[q] = o[q]; z.part = part; z.alpha = null; z.floor = null; guy(k, name, u, x, gy, S, z); }; return P;
 }
+/* the picture plane of a clip turned by az about the vertical and tilted by tl */
+function viewOf(name, o) { var q = P3.clip(name), m = q && (q.m || q.f), r = m ? m.v[0] : [1, 0, 0], a = o.az || 0, t = o.tl || 0, R = [r[0] * Math.cos(a) - r[1] * Math.sin(a), r[0] * Math.sin(a) + r[1] * Math.cos(a), 0], l = Math.hypot(R[0], R[1]) || 1; R = [R[0] / l, R[1] / l, 0]; var E = [R[1], -R[0], 0]; return [R, [-E[0] * Math.sin(t), -E[1] * Math.sin(t), Math.cos(t)]]; }
 
-/* the perpendicular from a point onto a line, with a right-angle tick and a
-   label.  Returns the signed distance it drew. */
-function dropPerp(c, s, px, py, ax, ay, ux, uy, o) {
-  o = o || {};
-  var m = Math.hypot(ux, uy); if (m < 1e-9) return 0;
-  var ex = ux / m, ey = uy / m;
-  var t = (px - ax) * ex + (py - ay) * ey;        /* projection along the line */
-  var fx = ax + ex * t, fy = ay + ey * t;         /* foot of the perpendicular */
-  var d = Math.hypot(px - fx, py - fy);
-  c.save();
-  c.strokeStyle = o.color || C().ORG;
-  c.lineWidth = o.width || 2.2;
-  if (o.dash) c.setLineDash(o.dash);
-  c.beginPath(); c.moveTo(s.X(px), s.Y(py)); c.lineTo(s.X(fx), s.Y(fy)); c.stroke();
-  c.setLineDash([]);
-  /* right-angle tick at the foot */
-  if (d * s.k > 16) {
-    var g = 9 / s.k;
-    var nx = (px - fx) / (d || 1), ny = (py - fy) / (d || 1);
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.moveTo(s.X(fx + nx * g), s.Y(fy + ny * g));
-    c.lineTo(s.X(fx + nx * g - ex * g), s.Y(fy + ny * g - ey * g));
-    c.lineTo(s.X(fx - ex * g), s.Y(fy - ey * g));
-    c.stroke();
-  }
-  c.restore();
-  if (o.label && d * s.k > 14) {
-    label(c, o.label, (s.X(px) + s.X(fx)) / 2, (s.Y(py) + s.Y(fy)) / 2,
-          { color: o.color || C().ORG, size: o.size || 13, plate: true });
-  }
-  return d;
+/* ---------------- small tools of this lecture ---------------------------- */
+var DEG = Math.PI / 180, TAU = 2 * Math.PI;
+function on(x, y, r, a) { return [x + r * Math.cos(a), y - r * Math.sin(a)]; }
+/* a picture turned about one of its own points: px pz in metres of the picture, th counterclockwise */
+function turned(c, name, i, px, pz, x, y, S, th, al) {
+  var m = PM[name], k = S / m.s; c.save(); c.imageSmoothingQuality = 'high'; if (al != null) c.globalAlpha *= al; c.translate(x, y); c.rotate(-th); pblit(c, name, PCYC[name] ? i / m.n : m.n > 1 ? i / (m.n - 1) : 0, (m.x0 - px) * S, (pz - m.z1) * S, m.w * k, m.h * k); c.restore();
 }
-
-/* a curved arrow showing the sense of a moment, centred on (x, y) in pixels */
-function spin(c, x, y, r, ccw, o) {
-  o = o || {};
-  var a0 = ccw ? -0.55 : 0.55, a1 = ccw ? -2.5 : 2.5;
-  c.save();
-  c.strokeStyle = o.color || C().ACC; c.fillStyle = o.color || C().ACC;
-  c.lineWidth = o.width || 2.4; c.lineCap = 'round';
-  c.beginPath(); c.arc(x, y, r, a0, a1, !ccw); c.stroke();
-  var ax = x + r * Math.cos(a1), ay = y + r * Math.sin(a1);
-  var tx = (ccw ? 1 : -1) * Math.sin(a1), ty = (ccw ? -1 : 1) * Math.cos(a1);
-  var h = o.head || 8;
-  c.beginPath();
-  c.moveTo(ax + tx * h, ay + ty * h);
-  c.lineTo(ax - tx * h * 0.35 - Math.cos(a1) * h * 0.9, ay - ty * h * 0.35 - Math.sin(a1) * h * 0.9);
-  c.lineTo(ax - tx * h * 0.35 + Math.cos(a1) * h * 0.9, ay - ty * h * 0.35 + Math.sin(a1) * h * 0.9);
-  c.closePath(); c.fill();
-  c.restore();
+/* somebody seen from above who turns about the point x, y with a bat or with a hammer */
+var HAND = .42;
+function above(c, x, y, S, th, R, bat, o) {
+  o = o || {}; var g = on(x, y, HAND * S, th), e = on(x, y, R * S, th); c.save(); c.fillStyle = light() ? 'rgba(15,23,42,.10)' : 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(x + 6, y + 9, .33 * S, .33 * S, 0, 0, 7); c.fill(); c.restore();
+  if (bat) { c.save(); c.translate(x, y); c.rotate(-th); var a = (HAND - .06) * S, b = R * S, q = c.createLinearGradient(0, -.035 * S, 0, .035 * S); q.addColorStop(0, '#e2b77c'); q.addColorStop(.5, '#c8924f'); q.addColorStop(1, '#8a5c2c'); c.fillStyle = q; c.beginPath(); c.moveTo(a, -.022 * S); c.lineTo(a + .03 * S, -.012 * S); c.lineTo(a + .30 * S, -.014 * S); c.quadraticCurveTo(a + .5 * S, -.034 * S, b - .05 * S, -.036 * S); c.quadraticCurveTo(b, -.036 * S, b, 0); c.quadraticCurveTo(b, .036 * S, b - .05 * S, .036 * S); c.quadraticCurveTo(a + .5 * S, .034 * S, a + .30 * S, .014 * S); c.lineTo(a + .03 * S, .012 * S); c.lineTo(a, .022 * S); c.closePath(); c.fill(); c.restore(); }
+  else if (!o.free) line(c, [g, e], light() ? '#475569' : '#cbd5e1', 2.4); turned(c, 'top', 0, 0, 0, x, y, S, th); if (!bat && !o.free) sphere(c, e[0], e[1], Math.max(8, .062 * S), '#59626f'); return { g: g, e: e };
 }
+function deg(v) { return d0(Math.round(v) || 0) + '°'; }
 
-/* a joint marker */
-function pin(c, x, y, r, o) {
-  o = o || {};
-  c.save();
-  c.fillStyle = o.fill || C().PLATE; c.strokeStyle = o.color || C().INK;
-  c.lineWidth = o.width || 2;
-  c.beginPath(); c.arc(x, y, r || 5, 0, 7); c.fill(); c.stroke();
-  c.restore();
+/* ============================================================
+   THE MUSCLE MODEL: one place for every curve of the lecture
+   ============================================================ */
+function MC() { var K = C(); return { l: K.BLUE, v: K.ACC, t: K.GRN, a: K.ORG, p: K.VIO, m: light() ? '#a63d33' : '#d9695d' }; }
+function curve(ax, f, a, b, o) { var L = [], i; for (i = 0; i <= 120; i++) { var x = a + (b - a) * i / 120; L.push([x, f(x)]); } ax.poly(L, o); }
+function txt(c, s, x, y, w, o) { var a = s.split(' '), l = '', n = 0; a.forEach(function (q) { if (l && wtext(c, l + ' ' + q, o.size) > w) { label(c, l, x, y + n * o.size * 1.35, o); l = q; n++; } else l = l ? l + ' ' + q : q; }); label(c, l, x, y + n * o.size * 1.35, o); return n + 1; }
+
+/* ---------------- pictures: a sarcomere, a muscle belly, the arm ---------- */
+/* a muscle belly between two points, with tendons. w is the half width at rest, L0 the rest length: it gets thicker when it gets shorter */
+function belly(c, a, b, w, o) {
+  o = o || {}; var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), t0 = o.t0 == null ? .10 : o.t0, t1 = o.t1 == null ? .22 : o.t1, l = L * (1 - t0 - t1), W = w * Math.sqrt(Math.max(.4, (o.rest || l) / l)), Q = MC(), i; c.save(); if (o.alpha != null) c.globalAlpha = o.alpha; c.translate(a[0], a[1]); c.rotate(Math.atan2(dy, dx)); c.strokeStyle = light() ? '#e9e2d2' : '#d8d2c4'; c.lineCap = 'round'; c.lineWidth = o.tw || 7; c.beginPath(); c.moveTo(0, 0); c.lineTo(L * t0 + 6, 0); c.moveTo(L * (1 - t1) - 6, 0); c.lineTo(L, 0); c.stroke(); c.strokeStyle = 'rgba(90,80,60,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, (o.tw || 7) / 2); c.lineTo(L * t0, (o.tw || 7) / 2); c.moveTo(L * (1 - t1), (o.tw || 7) / 2); c.lineTo(L, (o.tw || 7) / 2); c.stroke();
+  var g = c.createLinearGradient(0, -W, 0, W); g.addColorStop(0, shade('#b5483c', .18)); g.addColorStop(.4, '#b5483c'); g.addColorStop(1, shade('#b5483c', -.35)); var x0 = L * t0, x1 = L * (1 - t1), path = function (k) { c.beginPath(); c.moveTo(x0, 0); c.bezierCurveTo(x0 + l * .22, -W * 1.33 * k, x1 - l * .22, -W * 1.33 * k, x1, 0); c.bezierCurveTo(x1 - l * .22, W * 1.33 * k, x0 + l * .22, W * 1.33 * k, x0, 0); }; c.fillStyle = g; path(1); c.fill(); c.strokeStyle = 'rgba(255,235,225,' + (W < 18 ? .22 : .35) + ')'; c.lineWidth = Math.min(1.4, Math.max(.6, W * .04)); for (i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(x0, 0); c.bezierCurveTo(x0 + l * .22, W * 1.33 * i / 5, x1 - l * .22, W * 1.33 * i / 5, x1, 0); c.stroke(); } c.restore();
 }
+/* the arm: f is the bend of the elbow in degrees (0 straight). Gives the points and the geometry of the muscle, in metres and in pixels */
 
-/* A second set of plot axes sharing one canvas.  Constructing another Axes
-   on the same element resets cv.width, which blanks everything already
-   drawn and re-scales the context -- so build a view that borrows the
-   context instead of taking the canvas over. */
-function sub(ax, pl, pt, pr, pb) {
-  var v = Object.create(Axes.prototype);
-  v.cv = ax.cv; v.c = ax.c; v.o = {};
-  v.W = ax.W; v.H = ax.H; v.portrait = ax.portrait;
-  v.pl = pl; v.pt = pt; v.pr = pr; v.pb = pb;
-  v.setRange(0, 1, 0, 1);
-  return v;
+
+
+
+/* ---------------- for the bodies in space ------------------------------- */
+/* a value that goes from one to the next: K is [[seconds, value], …], still in between when two values are the same */
+function keyE(s, K) { if (s <= K[0][0]) return K[0][1]; for (var i = 1; i < K.length; i++) if (s <= K[i][0]) return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * ease((s - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; }
+/* rows of numbers: [[text, text, …], …], xs the right edges (the first column is at the left edge) */
+function rows(c, R, xs, y, h, o) { var K = C(); R.forEach(function (r, i) { var Y = y + i * h; if (o.hl === i) { c.save(); c.fillStyle = tint(o.col || K.ACC, light() ? .14 : .26); c.beginPath(); c.roundRect(xs[0] - 8, Y - h / 2 + 1, xs[xs.length - 1] - xs[0] + 18, h - 2, 6); c.fill(); c.restore(); } r.forEach(function (t, j) { label(c, t, xs[j], Y, { size: o.size, align: j ? 'right' : 'left', color: i === 0 && o.head ? K.MUT : o.cols && o.cols[j] && i ? o.cols[j] : K.INK, weight: i === 0 && o.head || j === 0 || o.hl === i ? '700' : '600' }); }); if (i === 0 && o.head) line(c, [[xs[0], Y + h / 2], [xs[xs.length - 1], Y + h / 2]], K.GRID, 1.6); }); }
+/* moment of inertia of a drawn body about the axis n through its centre of gravity (or through the point p): Winter's masses and
+   radii of gyration. M in kilograms, k makes the body larger; the turning about a segment's own long axis comes from its density */
+var SEGK = { thigh: [.323, 1.05], leg: [.302, 1.09], foot: [.475, 1.10], upperarm: [.322, 1.07], forearm: [.303, 1.13], hand: [.297, 1.16], trunk: [.5, 1.03], headneck: [.495, 1.11] };
+/* a round weight with its mass written on it */
+function weight(c, x, y, r, col, s, sz) { c.save(); var g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, shade(col, .45)); g.addColorStop(.6, col); g.addColorStop(1, shade(col, -.25)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore(); if (s) label(c, s, x, y + 1, { size: sz, align: 'center', color: '#fff' }); }
+
+/* ============================================================
+   THE ROOM: x to the front, y to the body's left, z up. A view is
+   an angle about the vertical (0: from the right side, 90°: from the
+   front) and a tilt; everything below is drawn through it.
+   ============================================================ */
+var SIDE = [0, 0], FRONT = [Math.PI / 2, 0], ABOVE = [-Math.PI / 2, Math.PI / 2 - .001];
+/* somebody in the room; V the view, (x, y) the place of the room's origin, win = [x0, y0, x1, y1] the part of the canvas to fill */
+function man(c, name, u, V, x, y, S, win, o) {
+  if (!window.P3 || !P3.body) return null; var q = { who: o.who, add: o.add, ri: V.ri, up: V.up }, B = P3.body(name, u, q); if (!B) return null;
+  c.save(); c.beginPath(); c.rect(win[0], win[1], win[2] - win[0], win[3] - win[1]); c.clip(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.imageSmoothingQuality = 'high';
+  var x0 = 9, x1 = -9, z0 = 9, z1 = -9, k; for (k in B.j) { x0 = Math.min(x0, B.j[k][0]); x1 = Math.max(x1, B.j[k][0]); z0 = Math.min(z0, B.j[k][1]); z1 = Math.max(z1, B.j[k][1]); }
+  x0 = Math.max(x0 - .22, (win[0] - x) / S); x1 = Math.min(x1 + .22, (win[2] - x) / S); z1 = Math.min(z1 + .20, (y - win[1]) / S); z0 = Math.max(z0 - .16, (y - win[3]) / S);
+  if (PON && !P3.wait && x1 > x0 && z1 > z0 && !P3.blit(c, name, u, x + x0 * S, y - z1 * S, (x1 - x0) * S, (z1 - z0) * S, x0, z1, S, q)) { c.translate(x, y); plain(c, B, S); } c.restore(); return B;
 }
+var X_ = [1, 0, 0], Y_ = [0, 1, 0], Z_ = [0, 0, 1], Xm = [-1, 0, 0], Ym = [0, -1, 0], Zm = [0, 0, -1];
+function tn(b, ax, a) { return { b: b, ax: ax, a: a }; }
 
-/* A centred caption that wraps to the canvas width instead of running off
-   both edges, which is what every long footer line did in portrait.  Draws
-   upwards from `y` so the last line sits where a single line would have,
-   and returns the y of the topmost line it drew. */
-function wrapLabel(c, txt, x, y, maxW, o) {
-  o = o || {};
-  var size = o.size || 11, lh = o.lh || size * 1.45;
-  c.save();
-  c.font = (o.weight || 600) + ' ' + size + 'px ui-sans-serif,system-ui,sans-serif';
-  var words = String(txt).split(' '), lines = [], cur = '';
-  for (var i = 0; i < words.length; i++) {
-    var t = cur ? cur + ' ' + words[i] : words[i];
-    if (c.measureText(t).width > maxW && cur) { lines.push(cur); cur = words[i]; }
-    else cur = t;
-  }
-  if (cur) lines.push(cur);
-  c.restore();
-  var y0 = y - (lines.length - 1) * lh;
-  lines.forEach(function (ln, k) {
-    label(c, ln, x, y0 + k * lh, { size: size, color: o.color, weight: o.weight || 600,
-                                   align: o.align || 'center', plate: o.plate });
-  });
-  return y0;
+/* ---------------- lines, angles and triangles ----------------------------
+   angles in degrees, anticlockwise from the x-axis */
+function pol(x, y, r, a) { return [x + r * Math.cos(a * DEG), y - r * Math.sin(a * DEG)]; }
+function wedge(c, x, y, r, a0, a1, col, s, o) {
+  o = o || {}; c.save(); c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, -a0 * DEG, -a1 * DEG, true); c.closePath(); c.fillStyle = tint(col, o.al || (light() ? .20 : .34)); c.fill(); c.beginPath(); c.arc(x, y, r, -a0 * DEG, -a1 * DEG, true); c.strokeStyle = col; c.lineWidth = o.w || 3; c.stroke(); c.restore();
+  if (s) { var q = pol(x, y, o.rl || r * 1.45, (a0 + a1) / 2); label(c, s, q[0], q[1], { size: o.sz || 20, align: 'center', color: col, plate: o.plate }); }
 }
+function sqr(c, x, y, a, s, col) { var p = pol(x, y, s, a), q = pol(x, y, s * Math.SQRT2, a + 45), r = pol(x, y, s, a + 90); line(c, [p, q, r], col, 2.6); }
+function shape(c, P, fill, col, w) { c.save(); c.beginPath(); P.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (col) { c.strokeStyle = col; c.lineWidth = w || 4; c.lineJoin = 'round'; c.stroke(); } c.restore(); }
+/* a label beside the middle of a side, away from the point o */
+function beside(c, s, p, q, o, d, op) { var x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, nx = -(q[1] - p[1]), ny = q[0] - p[0], L = Math.hypot(nx, ny) || 1, k = ((x - o[0]) * nx + (y - o[1]) * ny) < 0 ? -1 : 1, w = wtext(c, s, op.size); nx *= k / L; ny *= k / L; d = d * .6 + Math.abs(nx) * w / 2 + Math.abs(ny) * op.size * .55; label(c, s, x + nx * d, y + ny * d, { size: op.size, color: op.color, align: 'center', plate: op.plate }); }
+/* text in lines of width w; gives back the y of the next line */
+function wrapT(c, s, x, y, w, o) { var l = '', h = o.size * 1.36; s.split(' ').forEach(function (q) { if (l && wtext(c, l + ' ' + q, o.size) > w) { label(c, l, x, y, o); l = q; y += h; } else l = l ? l + ' ' + q : q; }); label(c, l, x, y, o); return y + h; }
+function osc(t, a, b, T) { return (a + b) / 2 - (b - a) / 2 * Math.cos(t / T * TAU); }
+function dir(p, q) { return Math.atan2(p[1] - q[1], q[0] - p[0]) / DEG; }
+/* the angle of the corner p between q and r, as [from, to] */
+function corner(p, q, r) { var a = dir(p, q), b = dir(p, r), d = ((b - a) % 360 + 360) % 360; return d > 180 ? [b, b + 360 - d] : [a, a + d]; }
 
-/* ======================================================================
-   The mathematics, and the body.
 
-   Everything the figures compute lives here, so that the self-test runs the
-   same arithmetic the slides draw rather than a second copy of it.
-
-   `tri` is the only triangle solver in the deck. Give it any sufficient
-   combination — two sides and the angle between them, two angles and a side,
-   three sides — and it returns all six parts plus which law it used, which is
-   the thing source slides 34 to 36 are actually teaching: the law you reach for
-   is decided by what you were given, not by what you want.
-   ====================================================================== */
-var DA = window.IN1A || null;
-var RAD = Math.PI / 180, DEG = 180 / Math.PI;
-
-/* ---------------------------------------------------------------------
-   A triangle, from whatever is known.  Sides a, b, c face angles A, B, C.
-   --------------------------------------------------------------------- */
-function triFromSAS(b, C, a) {               /* two sides, the angle between */
-  var c = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(C * RAD));
-  return triFromSSS(a, b, c, 'the cosine law');
-}
-function triFromSSS(a, b, c, why) {
-  var A = Math.acos(clamp((b * b + c * c - a * a) / (2 * b * c))) * DEG;
-  var B = Math.acos(clamp((a * a + c * c - b * b) / (2 * a * c))) * DEG;
-  var C = 180 - A - B;
-  return { a: a, b: b, c: c, A: A, B: B, C: C, law: why || 'the cosine law' };
-}
-function triFromAAS(A, B, c) {               /* two angles and a side */
-  var C = 180 - A - B;
-  var k = c / Math.sin(C * RAD);
-  return { a: k * Math.sin(A * RAD), b: k * Math.sin(B * RAD), c: c,
-           A: A, B: B, C: C, law: 'the sine law' };
-}
-function clamp(v) { return v < -1 ? -1 : v > 1 ? 1 : v; }
-
-/* the right-angle shortcuts, which are the sine and cosine laws with one
-   angle set to 90 degrees and nothing else different */
-function triRight(hyp, ang) {
-  return { hyp: hyp, ang: ang, opp: hyp * Math.sin(ang * RAD),
-           adj: hyp * Math.cos(ang * RAD), third: 90 - ang };
-}
-
-/* the three vertices of a triangle with side c along the x axis */
-function triPoints(t) {
-  var A = [0, 0], B = [t.c, 0];
-  var Cx = t.b * Math.cos(t.A * RAD), Cy = t.b * Math.sin(t.A * RAD);
-  return { A: A, B: B, C: [Cx, Cy] };
-}
-
-/* ---------------------------------------------------------------------
-   The eight laws of exponents, each evaluated on both sides.
-   --------------------------------------------------------------------- */
-function expoCheck(e) {
-  var c = e.c, d = e.d, a = e.a, b = e.b, L, R;
-  switch (e.kind) {
-    case 'mul':  L = Math.pow(c, a) * Math.pow(c, b); R = Math.pow(c, a + b); break;
-    case 'zero': L = Math.pow(c, 0); R = 1; break;
-    case 'neg':  L = Math.pow(c, -a); R = 1 / Math.pow(c, a); break;
-    case 'div':  L = Math.pow(c, a) / Math.pow(c, b); R = Math.pow(c, a - b); break;
-    case 'pow':  L = Math.pow(Math.pow(c, a), b); R = Math.pow(c, a * b); break;
-    case 'prod': L = Math.pow(c * d, a); R = Math.pow(c, a) * Math.pow(d, a); break;
-    case 'quot': L = Math.pow(c / d, a); R = Math.pow(c, a) / Math.pow(d, a); break;
-    case 'root': L = Math.pow(c, a / b); R = Math.pow(Math.pow(c, a), 1 / b); break;
-  }
-  return { L: L, R: R, ok: Math.abs(L - R) < 1e-9 * Math.max(1, Math.abs(L)) };
-}
-
-/* ---------------------------------------------------------------------
-   The three equation examples.
-   --------------------------------------------------------------------- */
-function eqSolve(e) {
-  if (e.kind === 'one') return { x: (2 * 11 - 7) / 3 };
-  if (e.kind === 'two') return { x: 1, y: 2 };
-  var d = e.b * e.b - 4 * e.a * e.c;
-  var r1 = (-e.b + Math.sqrt(d)) / (2 * e.a), r2 = (-e.b - Math.sqrt(d)) / (2 * e.a);
-  return { roots: [Math.min(r1, r2), Math.max(r1, r2)], disc: d };
-}
-
-/* ======================================================================
-   The measured body, in three dimensions.
-
-   x is the direction of travel, y is to the subject's left, z is up, which
-   is the axis system source slides 41 to 46 define -- so the figure can label
-   the axes with the lecture's own sentences rather than a translation of them.
-   ====================================================================== */
-function bodyAt(p) {
-  var B = DA && DA.body; if (!B) return null;
-  var f = Math.max(0, Math.min(B.n - 1, Math.round(p * (B.n - 1))));
-  var nj = B.j.length, o = {}, i;
-  for (i = 0; i < nj; i++) {
-    var k = (f * nj + i) * 3;
-    o[B.j[i]] = [B.P[k] / 1000, B.P[k + 1] / 1000, B.P[k + 2] / 1000];
-  }
-  return o;
-}
-/* the mid-point of the two hips, which is where the three planes meet */
-function bodyOrigin(P) {
-  return [(P.hipL[0] + P.hipR[0]) / 2, (P.hipL[1] + P.hipR[1]) / 2,
-          (P.hipL[2] + P.hipR[2]) / 2];
-}
-
-/* An orthographic camera. `az` turns about the vertical, `el` lifts the eye.
-   Returns screen x, screen y (up positive) and a depth for sorting. */
-function proj(p, cam) {
-  var ca = Math.cos(cam.az), sa = Math.sin(cam.az);
-  var ce = Math.cos(cam.el), se = Math.sin(cam.el);
-  var into = p[0] * ca + p[1] * sa;
-  return [-p[0] * sa + p[1] * ca, p[2] * ce - into * se, into * ce + p[2] * se];
-}
-
-/* the three anatomical planes as quads through a point, each a list of four
-   corners in world coordinates */
-function planeQuad(which, o, r) {
-  var h = r, v = r * 2.05;
-  if (which === 'sagittal')                     /* x-z, divides left from right */
-    return [[o[0] - h, o[1], o[2] - v], [o[0] + h, o[1], o[2] - v],
-            [o[0] + h, o[1], o[2] + v], [o[0] - h, o[1], o[2] + v]];
-  if (which === 'frontal')                      /* y-z, divides front from back */
-    return [[o[0], o[1] - h, o[2] - v], [o[0], o[1] + h, o[2] - v],
-            [o[0], o[1] + h, o[2] + v], [o[0], o[1] - h, o[2] + v]];
-  return [[o[0] - h, o[1] - h, o[2]], [o[0] + h, o[1] - h, o[2]],   /* x-y */
-          [o[0] + h, o[1] + h, o[2]], [o[0] - h, o[1] + h, o[2]]];
-}
-
-/* drag to turn, without the drag also changing slide */
-function dragTurn(cv, cam, redraw) {
-  var down = false, lx = 0, ly = 0;
-  cv.setAttribute('data-prevent-swipe', '');
-  cv.style.touchAction = 'none';
-  cv.style.cursor = 'grab';
-  function start(e) {
-    down = true; lx = e.clientX; ly = e.clientY;
-    cv.style.cursor = 'grabbing';
-    if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
-    e.preventDefault();
-  }
-  function move(e) {
-    if (!down) return;
-    cam.az -= (e.clientX - lx) * 0.012;
-    cam.el = Math.max(-0.5, Math.min(1.1, cam.el + (e.clientY - ly) * 0.008));
-    lx = e.clientX; ly = e.clientY; redraw(); e.preventDefault();
-  }
-  function up() { down = false; cv.style.cursor = 'grab'; }
-  cv.addEventListener('pointerdown', start);
-  cv.addEventListener('pointermove', move);
-  cv.addEventListener('pointerup', up);
-  cv.addEventListener('pointercancel', up);
-  cv.addEventListener('pointerleave', up);
-}
-
-/* ======================================================================
-   1. TRIANGLE — every trigonometry rule on source slides, on one figure
-                                                            (anchor figure)
-
-   Source slides 34 to 36 give three separate boxes: the right-angle functions,
-   the sine law, and the cosine law.  Students learn them as three unrelated
-   things and then cannot tell which to reach for.
-
-   They are not three things.  They are one triangle, and which law you use
-   is decided entirely by WHAT YOU WERE GIVEN.  So this figure is one
-   triangle with its corners draggable, measuring its own six parts, and
-   showing all three relations holding at once — the sine law's three ratios
-   equal, the cosine law reproducing each side, and, whenever a corner
-   happens to be square, the right-angle functions appearing as the special
-   case they are.
-
-   Drag a corner until one angle reads 90° and watch the cosine law lose its
-   last term and turn into Pythagoras.
-   ====================================================================== */
-D.register('triangle', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  /* world coordinates in metres, a triangle roughly the size of the worked examples */
-  var S = { P: [[0.02, 0.03], [0.46, 0.05], [0.30, 0.34]], show: 'laws' };
-  var drag = -1;
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1040, h: port ? 700 : 362,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-  var sc = null;
-
-  function geom() {
-    var P = S.P;
-    var a = dist(P[1], P[2]);          /* side a faces corner A */
-    var b = dist(P[0], P[2]);
-    var cc = dist(P[0], P[1]);
-    var t = triFromSSS(a, b, cc);
-    t.pts = P;
-    return t;
-  }
-  function dist(p, q) { return Math.hypot(q[0] - p[0], q[1] - p[1]); }
-
-  function draw() {
-    var K = C(), t = geom();
-    ax.clear();
-    var fw = port ? ax.W : ax.W * 0.52;
-
-    var box = { x: 10, y: 26, w: fw - 20, h: port ? ax.H * 0.36 : ax.H - 92 };
-    sc = new Scene(c, box).fit(-0.04, -0.06, 0.52, 0.42, 14);
-
-    /* the triangle */
-    c.save();
-    c.fillStyle = K.FILL; c.globalAlpha = 0.5;
-    c.beginPath();
-    c.moveTo(sc.X(t.pts[0][0]), sc.Y(t.pts[0][1]));
-    c.lineTo(sc.X(t.pts[1][0]), sc.Y(t.pts[1][1]));
-    c.lineTo(sc.X(t.pts[2][0]), sc.Y(t.pts[2][1]));
-    c.closePath(); c.fill(); c.restore();
-    c.save(); c.strokeStyle = K.INK; c.lineWidth = 3; c.lineJoin = 'round';
-    c.beginPath();
-    c.moveTo(sc.X(t.pts[0][0]), sc.Y(t.pts[0][1]));
-    c.lineTo(sc.X(t.pts[1][0]), sc.Y(t.pts[1][1]));
-    c.lineTo(sc.X(t.pts[2][0]), sc.Y(t.pts[2][1]));
-    c.closePath(); c.stroke(); c.restore();
-
-    /* the three sides, each labelled at its own midpoint */
-    var SIDE = [['a', t.a, 1, 2, K.ACC], ['b', t.b, 0, 2, K.GRN],
-                ['c', t.c, 0, 1, K.BLUE]];
-    SIDE.forEach(function (z) {
-      var p = t.pts[z[2]], q = t.pts[z[3]];
-      var mx = (sc.X(p[0]) + sc.X(q[0])) / 2, my = (sc.Y(p[1]) + sc.Y(q[1])) / 2;
-      /* push the label outward, away from the opposite corner */
-      var o = t.pts[3 - z[2] - z[3]];
-      var dx = mx - sc.X(o[0]), dy = my - sc.Y(o[1]), m = Math.hypot(dx, dy) || 1;
-      label(c, z[0] + ' = ' + fmt(z[1], 3), mx + dx / m * 24, my + dy / m * 24,
-            { size: port ? 12.5 : 17, color: z[4], weight: 700, plate: true });
-    });
-
-    /* the three angles, with a right-angle tick where one is square */
-    var ANG = [['A', t.A, 0, K.ACC], ['B', t.B, 1, K.GRN], ['C', t.C, 2, K.BLUE]];
-    ANG.forEach(function (z) {
-      var P = t.pts[z[2]];
-      var o1 = t.pts[(z[2] + 1) % 3], o2 = t.pts[(z[2] + 2) % 3];
-      var a1 = Math.atan2(sc.Y(o1[1]) - sc.Y(P[1]), sc.X(o1[0]) - sc.X(P[0]));
-      var a2 = Math.atan2(sc.Y(o2[1]) - sc.Y(P[1]), sc.X(o2[0]) - sc.X(P[0]));
-      var square = Math.abs(z[1] - 90) < 0.6;
-      c.save();
-      c.strokeStyle = square ? K.VIO : z[3]; c.lineWidth = square ? 2.4 : 1.8;
-      var d = Math.abs(((a2 - a1) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI));
-      var ccw = d > Math.PI;
-      c.beginPath(); c.arc(sc.X(P[0]), sc.Y(P[1]), 22, a1, a2, ccw); c.stroke();
-      c.restore();
-      var am = (a1 + a2) / 2 + (ccw ? Math.PI : 0);
-      label(c, z[0] + ' = ' + fmt(z[1], 1) + '°',
-            sc.X(P[0]) + Math.cos(am) * 52, sc.Y(P[1]) + Math.sin(am) * 52,
-            { size: port ? 12 : 16, color: square ? K.VIO : z[3], weight: 700, plate: true });
-      /* the handle */
-      c.save();
-      c.fillStyle = K.PLATE; c.strokeStyle = z[3]; c.lineWidth = 2.4;
-      c.beginPath(); c.arc(sc.X(P[0]), sc.Y(P[1]), 7, 0, 7); c.fill(); c.stroke();
-      c.restore();
-    });
-    label(c, 'drag any corner', box.x + box.w / 2, box.y + box.h - 6,
-          { size: port ? 11 : 14, color: K.MUT, weight: 650 });
-
-    /* ------------------------- the three laws ------------------------ */
-    var px = port ? 16 : fw + 14, pw = port ? ax.W - 32 : ax.W - fw - 30;
-    var py = port ? box.y + box.h + 34 : 44;
-    var sq = [t.A, t.B, t.C].filter(function (v) { return Math.abs(v - 90) < 0.6; }).length;
-
-    var rows;
-    if (S.show === 'laws') {
-      var r1 = t.a / Math.sin(t.A * RAD), r2 = t.b / Math.sin(t.B * RAD),
-          r3 = t.c / Math.sin(t.C * RAD);
-      var cc = Math.sqrt(t.a * t.a + t.b * t.b - 2 * t.a * t.b * Math.cos(t.C * RAD));
-      rows = [
-        ['the angles always sum to 180°',
-         fmt(t.A, 1) + '° + ' + fmt(t.B, 1) + '° + ' + fmt(t.C, 1) + '° = ' +
-         fmt(t.A + t.B + t.C, 1) + '°', K.INK],
-        ['the sine law — a/sinA = b/sinB = c/sinC',
-         fmt(r1, 3) + '   ' + fmt(r2, 3) + '   ' + fmt(r3, 3) + '   (all one number)',
-         K.GRN],
-        ['the cosine law — c² = a² + b² − 2ab·cosC',
-         fmt(t.a, 3) + '² + ' + fmt(t.b, 3) + '² − 2(' + fmt(t.a, 3) + ')(' +
-         fmt(t.b, 3) + ')cos' + fmt(t.C, 1) + '° → c = ' + fmt(cc, 3) +
-         ', and c measures ' + fmt(t.c, 3), K.BLUE]
-      ];
-    } else {
-      /* the right-angle case, which is what source slide 34 draws */
-      var hyp = Math.max(t.a, t.b, t.c);
-      var o, ad, th;
-      if (Math.abs(t.C - 90) < 0.6) { o = t.a; ad = t.b; th = t.A; }
-      else if (Math.abs(t.B - 90) < 0.6) { o = t.a; ad = t.c; th = t.A; }
-      else { o = t.b; ad = t.c; th = t.B; }
-      rows = sq ? [
-        ['sin θ = opposite / hypotenuse',
-         'sin ' + fmt(th, 1) + '° = ' + fmt(o, 3) + ' / ' + fmt(hyp, 3) + ' = ' +
-         fmt(o / hyp, 4) + '   (and sin ' + fmt(th, 1) + '° = ' +
-         fmt(Math.sin(th * RAD), 4) + ')', K.ACC],
-        ['cos θ = adjacent / hypotenuse',
-         'cos ' + fmt(th, 1) + '° = ' + fmt(ad, 3) + ' / ' + fmt(hyp, 3) + ' = ' +
-         fmt(ad / hyp, 4), K.GRN],
-        ['tan θ = opposite / adjacent',
-         'tan ' + fmt(th, 1) + '° = ' + fmt(o, 3) + ' / ' + fmt(ad, 3) + ' = ' +
-         fmt(o / ad, 4), K.BLUE],
-        ['Pythagoras — hypotenuse² = adjacent² + opposite²',
-         fmt(hyp * hyp, 5) + ' = ' + fmt(ad * ad + o * o, 5), K.VIO]
-      ] : [['none of the three angles is 90° yet',
-            'drag a corner until one angle reads 90.0° and the right-angle ' +
-            'functions appear', K.MUT]];
+/* ============================================================
+   THE EIGHT GEOMETRIC LAWS, one small moving figure each
+   ============================================================ */
+D.register('law', function (node) {
+  var n = +node.getAttribute('data-n'), big = n > 5, b = fig(node, big ? 360 : 216, big ? 262 : 212, 400, 230, false), c = b.ax.c, p = b.port, W = b.W, H = b.H, x = W / 2, y = (H - 26) / 2, sz = p ? 21 : big ? 22 : 18, cap = function (s, col) { label(c, s, x, H - 14, { size: p ? 18 : big ? 18 : 15.5, align: 'center', color: col || C().INK }); };
+  plays(node, function (t) {
+    b.ax.clear(); var K = C(), L = Math.min(W * .44, big ? 160 : 92), a, q, r, o = still() ? 3 : t;
+    var ln = function (X, Y, l, a, col) { line(c, [pol(X, Y, l, a), pol(X, Y, l, a + 180)], col, 4.5); };
+    if (n === 1) { a = 18 * Math.sin(o * .8); wedge(c, x, y, 34, a, a + 90, K.ACC, '', { al: .16, w: .1 }); ln(x, y, L * .82, a, K.INK); ln(x, y, L * .82, a + 90, K.BLUE); sqr(c, x, y, a, 20, K.ACC); q = pol(x, y, 56, a + 45); label(c, '90°', q[0], q[1], { size: sz + 1, align: 'center', color: K.ACC }); cap('perpendicular'); }
+    if (n === 2) { a = 16 * Math.sin(o * .7); var g = 26, u = pol(x, y, g, a + 90), v = pol(x, y, g, a - 90), k; ln(u[0], u[1], L * 1.05, a, K.INK); ln(v[0], v[1], L * 1.05, a, K.BLUE); var s = still() ? 0 : ((o * .5) % 1) * 1.7 - .85, m0 = pol(u[0], u[1], s * L, a), m1 = pol(v[0], v[1], s * L, a); line(c, [m0, m1], K.ACC, 3); dot(c, m0[0], m0[1], 4, K.ACC); dot(c, m1[0], m1[1], 4, K.ACC); cap('they never meet'); }
+    if (n === 3 || n === 4) {
+      a = osc(o, 24, 58, 7); wedge(c, x, y, 40, -a, a, K.ACC, 'ϕ', { sz: sz, rl: 58 }); wedge(c, x, y, 40, 180 - a, 180 + a, K.ACC, 'ϕ', { sz: sz, rl: 58 }); if (n === 4) { wedge(c, x, y, 40, a, 180 - a, K.VIO, 'θ', { sz: sz, rl: 58 }); wedge(c, x, y, 40, 180 + a, 360 - a, K.VIO, 'θ', { sz: sz, rl: 58 }); }
+      ln(x, y, L * .92, a, K.INK); ln(x, y, L * .92, -a, K.BLUE); if (n === 4 && !still()) { var f = (o * 72) % 360; line(c, [[x, y], pol(x, y, 40, f)], K.INK, 2.5); }
+      if (n === 3) cap('opposite angles match'); else cap('θ + θ + ϕ + ϕ = 360°', K.INK);
     }
-    rows.forEach(function (r, i) {
-      var yy = py + i * (port ? 68 : 98);
-      label(c, r[0], px, yy, { size: port ? 12 : 17, align: 'left', weight: 750, color: r[2] });
-      wrapLabel(c, r[1], px, yy + (port ? 42 : 56), pw - 6,
-                { size: port ? 12 : 16, align: 'left', color: K.INK });
-    });
-
-    var msg = sq
-      ? 'One angle is square, so the cosine law’s last term is 2ab·cos 90° = 0 ' +
-        'and it has turned into Pythagoras. The right-angle functions are not a ' +
-        'separate rule; they are this triangle with one corner at 90°.'
-      : 'Which law you use is decided by what you were given, not by what you ' +
-        'want: two angles and a side → the sine law; two sides and the angle ' +
-        'between them → the cosine law; a right angle → either, or sin, cos and tan.';
-    wrapLabel(c, msg, ax.W / 2, ax.H - 10, ax.W - 30,
-              { size: port ? 11.5 : 14.5, color: sq ? K.VIO : K.MUT });
-  }
-
-  /* ----------------------------- dragging --------------------------- */
-  function local(e) {
-    var r = u.cv.getBoundingClientRect();
-    return [(e.clientX - r.left) / r.width * ax.W,
-            (e.clientY - r.top) / r.height * ax.H];
-  }
-  u.cv.setAttribute('data-prevent-swipe', '');
-  u.cv.style.touchAction = 'none';
-  u.cv.addEventListener('pointerdown', function (e) {
-    if (!sc) return;
-    var p = local(e), best = -1, bd = 24;
-    S.P.forEach(function (q, i) {
-      var d = Math.hypot(p[0] - sc.X(q[0]), p[1] - sc.Y(q[1]));
-      if (d < bd) { bd = d; best = i; }
-    });
-    if (best >= 0) {
-      drag = best;
-      if (u.cv.setPointerCapture) { try { u.cv.setPointerCapture(e.pointerId); } catch (x) {} }
-      e.preventDefault();
+    if (n === 5) { var y0 = y; a = osc(o, 32, 136, 8); y += 22; wedge(c, x, y, 40, 0, a, K.VIO, 'θ', { sz: sz, rl: 58 }); wedge(c, x, y, 40, a, 180, K.ACC, 'ϕ', { sz: sz, rl: 58 }); ln(x, y, L, 0, K.INK); line(c, [[x, y], pol(x, y, L * .95, a)], K.BLUE, 4.5); cap(d0(a) + '° + ' + d0(180 - Math.round(a)) + '° = 180°'); y = y0; }
+    if (n === 6) {
+      a = osc(o, 38, 74, 8); var G = p ? 48 : 58, dx = G / Math.tan(a * DEG); wedge(c, x + dx, y - G, 42, 180, 180 + a, K.ACC, 'θ', { sz: sz, rl: 62 }); wedge(c, x - dx, y + G, 42, 0, a, K.ACC, 'θ', { sz: sz, rl: 62 }); line(c, [[x - 160, y - G], [x + 160, y - G]], tint(K.INK, .4), 3); line(c, [[x - 160, y + G], [x + 160, y + G]], tint(K.INK, .4), 3); q = pol(x, y, G / Math.sin(a * DEG) + 34, a); r = pol(x, y, G / Math.sin(a * DEG) + 34, a + 180); line(c, [q, r], tint(K.BLUE, .45), 3);
+      line(c, [[x - 120 + dx * .3, y - G], [x + dx, y - G], [x - dx, y + G], [x + 120 - dx * .3, y + G]], K.BLUE, 6); cap('a Z, and the two angles match');
     }
-  });
-  u.cv.addEventListener('pointermove', function (e) {
-    if (drag < 0 || !sc) return;
-    var p = local(e);
-    var nx = (p[0] - sc.ox) / sc.k, ny = (sc.oy - p[1]) / sc.k;
-    /* keep it inside the drawn box and keep the triangle non-degenerate */
-    nx = Math.max(-0.02, Math.min(0.50, nx));
-    ny = Math.max(-0.04, Math.min(0.40, ny));
-    var old = S.P[drag];
-    S.P[drag] = [nx, ny];
-    var t = geom();
-    if (!(t.a > 0.02 && t.b > 0.02 && t.c > 0.02) || !isFinite(t.A)) S.P[drag] = old;
-    draw(); e.preventDefault();
-  });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) {
-    u.cv.addEventListener(k, function () { drag = -1; });
-  });
-
-  u.ctl.className = 'ictls';
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['laws', 'The sine and cosine laws'],
-                    ['right', 'The right-angle functions']], 'laws',
-              function (v) { S.show = v; draw(); }));
-  var row2 = row;
-  var b1 = el('button', 'ibtn', 'Make it right-angled');
-  b1.setAttribute('data-unsafe', '1');
-  b1.addEventListener('click', function () {
-    S.P = [[0.04, 0.04], [0.44, 0.04], [0.04, 0.32]]; draw();
-  });
-  var b2 = el('button', 'ibtn', 'Make it equilateral');
-  b2.setAttribute('data-unsafe', '1');
-  b2.addEventListener('click', function () {
-    S.P = [[0.06, 0.05], [0.42, 0.05], [0.24, 0.362]]; draw();
-  });
-  row2.appendChild(b1); row2.appendChild(b2);
-
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'One triangle, three laws, all true at once. Drag a corner: the ' +
-    'three sine-law ratios stay equal to each other while every one of them ' +
-    'changes, and the cosine law reproduces the side you can measure.';
-
-  node._draw = draw;
-  draw();
+    if (n === 7 || n === 8) {
+      var A = [x - 112, y + 70], B = [x + 112, y + 70], T = [x + 74 * Math.sin(o * .7), y - (p ? 62 : 82)], P = [A, B, T];
+      if (n === 7) { shape(c, P, tint(K.ACC, light() ? .20 : .32)); var ext = function (u, v, col) { var d = Math.hypot(v[0] - u[0], v[1] - u[1]), e = 34 / d; line(c, [[u[0] - (v[0] - u[0]) * e, u[1] - (v[1] - u[1]) * e], [v[0] + (v[0] - u[0]) * e, v[1] + (v[1] - u[1]) * e]], col, 4.5); }; ext(A, B, K.INK); ext(B, T, K.BLUE); ext(A, T, K.GRN); cap('three lines, one triangle'); }
+      else { var N = [], CL = [K.VIO, K.ACC, K.GRN], S_ = ['θ', 'ϕ', 'χ']; P.forEach(function (z, i) { var w = corner(z, P[(i + 1) % 3], P[(i + 2) % 3]); N.push(w[1] - w[0]); wedge(c, z[0], z[1], 34, w[0], w[1], CL[i], S_[i], { sz: sz, rl: 54 }); }); shape(c, P, null, K.INK, 4.5); var n0 = Math.round(N[0]), n1 = Math.round(N[1]); cap(n0 + '° + ' + n1 + '° + ' + (180 - n0 - n1) + '° = 180°'); }
+    }
+  }, 0);
 });
 
-/* ======================================================================
-   2. TRIGEX — the two worked trigonometry examples, drawn to scale
-
-   Example 1 is the right-angle triangle: 90° and 30° given, hypotenuse
-   1 m, so the third angle is 60°, the opposite side 0.5 m and the
-   adjacent side 0.87 m.  It is also the 30-60-90 special triangle.
-
-   Example 2 is the cosine law: angle C = 22°, a = 0.30 m, b = 0.15 m,
-   so c = 0.1705 m.
-
-   Both triangles are drawn TO SCALE from the givens, because the drawing
-   is the check: with only 22° between the two given sides, c has to come
-   out shorter than the 0.30 m side, and the picture shows it before the
-   arithmetic does.
-   ====================================================================== */
-D.register('trigex', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!DA) return;
-  var EX = DA.lec.trig, S = { i: 1 };
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1040, h: port ? 660 : 440,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  function solve(e) {
-    if (e.kind === 'right') {
-      var r = triRight(e.hyp, e.ang);
-      return { right: r, got: r.opp, t: null };
-    }
-    var t = triFromSAS(e.b, e.C, e.a);
-    return { right: null, t: t, got: t.c };
-  }
-
-  function draw() {
-    var K = C(), e = EX[S.i], q = solve(e);
-    ax.clear();
-    var fw = port ? ax.W : ax.W * 0.42;
-
-    var box = { x: 10, y: 30, w: fw - 20, h: port ? ax.H * 0.28 : ax.H - 118 };
-
-    if (e.kind === 'right') {
-      var r = q.right;
-      var sc = new Scene(c, box).fit(-0.08, -0.12, r.adj + 0.08, r.opp + 0.14, 10);
-      var A = [0, 0], B = [r.adj, 0], Cp = [r.adj, r.opp];
-      poly3(c, sc, [A, B, Cp], K);
-      /* the square corner */
-      c.save(); c.strokeStyle = K.VIO; c.lineWidth = 2;
-      var g = 0.03;
-      c.beginPath();
-      c.moveTo(sc.X(r.adj - g), sc.Y(0)); c.lineTo(sc.X(r.adj - g), sc.Y(g));
-      c.lineTo(sc.X(r.adj), sc.Y(g)); c.stroke(); c.restore();
-      sideLab(c, sc, A, Cp, 'hypotenuse ' + fmt(r.hyp, 2) + ' m', K.INK, B);
-      sideLab(c, sc, B, Cp, fmt(r.opp, 3) + ' m', K.ACC, A);
-      sideLab(c, sc, A, B, fmt(r.adj, 3) + ' m', K.GRN, Cp);
-      label(c, fmt(e.ang, 0) + '°', sc.X(0.07), sc.Y(0.022),
-            { size: 16, color: K.BLUE, weight: 700 });
-      label(c, fmt(r.third, 0) + '°', sc.X(r.adj - 0.05), sc.Y(r.opp - 0.06),
-            { size: 16, color: K.BLUE, weight: 700 });
-    } else {
-      var t = q.t, P = triPoints(t);
-      /* fit the box to the triangle this case actually makes, not to the
-         widest of them -- a 22 degree triangle is a sliver and gets lost in
-         a box sized for an equilateral one */
-      var xs = [P.A[0], P.B[0], P.C[0]];
-      var ys = [P.A[1], P.B[1], P.C[1]];
-      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
-      var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-      var pad = Math.max(x1 - x0, y1 - y0) * 0.22;
-      var sc2 = new Scene(c, box).fit(x0 - pad, y0 - pad * 1.9, x1 + pad,
-                                      y1 + pad, 10);
-      poly3(c, sc2, [P.A, P.B, P.C], K);
-      sideLab(c, sc2, P.B, P.C, 'a = ' + fmt(t.a, 2) + ' m', K.ACC, P.A);
-      sideLab(c, sc2, P.A, P.C, 'b = ' + fmt(t.b, 2) + ' m', K.GRN, P.B);
-      sideLab(c, sc2, P.A, P.B, 'c = ' + fmt(t.c, 4) + ' m', K.BLUE, P.C);
-      label(c, 'C = ' + fmt(t.C, 0) + '°', sc2.X(P.C[0]), sc2.Y(P.C[1]) - 24,
-            { size: 16, color: K.VIO, weight: 700, plate: true });
-    }
-    label(c, e.name, box.x + box.w / 2, box.y - 14,
-          { size: 17, weight: 700, color: K.INK });
-
-    /* ---------------------------- the working ------------------------ */
-    var px = port ? 16 : fw + 14, pw = port ? ax.W - 32 : ax.W - fw - 30;
-    var py = port ? box.y + box.h + 36 : 40;
-    /* wrapLabel hangs its block upward from the y it is given, so the y we
-       pass is the bottom of the question however many lines it takes */
-    var qBot = py + (port ? 40 : 62);
-    wrapLabel(c, e.q, px, qBot, pw,
-              { size: 17, align: 'left', weight: 650, color: K.INK });
-    py = qBot + 14;
-
-    var lines, chk;
-    if (e.kind === 'right') {
-      var r2 = q.right;
-      lines = [
-        'the interior angles sum to 180°, so the third is 180 − 90 − ' +
-        fmt(e.ang, 0) + ' = ' + fmt(r2.third, 0) + '°',
-        'opposite = hypotenuse × sin θ = ' + fmt(e.hyp, 0) + ' × sin ' +
-        fmt(e.ang, 0) + '° = ' + fmt(r2.opp, 3) + ' m',
-        'adjacent = hypotenuse × cos θ = ' + fmt(e.hyp, 0) + ' × cos ' +
-        fmt(e.ang, 0) + '° = ' + fmt(r2.adj, 4) + ' m'];
-      chk = 'the 30-60-90 special triangle: opposite ½, adjacent √3/2';
-    } else {
-      var t2 = q.t;
-      lines = [
-        'two sides and the angle between them, so this is the cosine law',
-        'c² = a² + b² − 2ab·cos C',
-        'c² = ' + fmt(e.a, 2) + '² + ' + fmt(e.b, 2) + '² − 2(' + fmt(e.a, 2) +
-        ')(' + fmt(e.b, 2) + ')cos ' + fmt(e.C, 0) + '°',
-        'c² = ' + fmt(e.a * e.a + e.b * e.b, 4) + ' − ' +
-        fmt(2 * e.a * e.b * Math.cos(e.C * RAD), 4) + ' = ' +
-        fmt(t2.c * t2.c, 6),
-        'c = ' + fmt(t2.c, 4) + ' m'];
-      chk = 'check: c is shorter than a, as a 22° angle between a and b requires';
-    }
-    lines.forEach(function (ln, i) {
-      wrapLabel(c, ln, px, py + 24 + i * (port ? 30 : 40), pw - 6,
-                { size: i === lines.length - 1 ? 18.5 : 16.5, align: 'left',
-                  weight: i === lines.length - 1 ? 700 : 600,
-                  color: i === lines.length - 1 ? K.ACC : K.MUT });
+/* ============================================================
+   THE THREE SIDES OF A RIGHT ANGLE TRIANGLE, and which two of them
+   each function uses
+   ============================================================ */
+function TC() { var K = C(); return { adj: K.GRN, opp: K.ACC, hyp: K.BLUE, th: K.VIO }; }
+function rtri(c, x, y, L, th, o) { /* the corner of the angle at x, y; L the hypotenuse */
+  var T = TC(), K = C(), B = [x + L * Math.cos(th * DEG), y], A = [x, y], E = [B[0], y - L * Math.sin(th * DEG)], on = o.on || ['adj', 'opp', 'hyp'], w = function (k) { return on.indexOf(k) < 0 ? 3 : o.w || 7; }, cl = function (k) { return on.indexOf(k) < 0 ? tint(K.INK, .35) : T[k]; };
+  shape(c, [A, B, E], tint(K.BLUE, light() ? .10 : .20)); wedge(c, x, y, o.r || 46, 0, th, T.th, o.ts === undefined ? 'θ' : o.ts, { sz: (o.sz || 20) + 2, rl: o.rl || (o.r || 46) * 1.45 }); sqr(c, B[0], B[1], 90, 17, K.INK); line(c, [A, B], cl('adj'), w('adj')); line(c, [B, E], cl('opp'), w('opp')); line(c, [A, E], cl('hyp'), w('hyp'));
+  if (o.adj) label(c, o.adj, (A[0] + B[0]) / 2, y + (o.sz || 20) * 1.15, { size: o.sz || 20, align: 'center', color: T.adj }); if (o.opp) label(c, o.opp, B[0] + 14, (B[1] + E[1]) / 2, { size: o.sz || 20, color: T.opp }); if (o.hyp) beside(c, o.hyp, A, E, B, 18, { size: o.sz || 20, color: T.hyp }); return { A: A, B: B, E: E };
+}
+D.register('rtri', function (node) {
+  var b = fig(node, 700, 250, 430, 376, false), c = b.ax.c, p = b.port;
+  plays(node, function (t) {
+    b.ax.clear(); var K = C(), T = TC(), one = still(), k = one ? 0 : Math.floor(t / 3) % 3, th = one ? 34 : osc(t, 24, 46, 9), R = [['cosθ', ' = ', 'adj', ' / ', 'hyp', K.GRN], ['sinθ', ' = ', 'opp', ' / ', 'hyp', K.ACC], ['tanθ', ' = ', 'opp', ' / ', 'adj', K.BLUE]], L = p ? 270 : 268, xy = p ? [54, 196] : [54, 206];
+    rtri(c, xy[0], xy[1], L, th, { on: one ? null : [R[k][2], R[k][4]], adj: 'adjacent', opp: 'opposite', hyp: 'hypotenuse', sz: 20 });
+    R.forEach(function (r, i) { var X = p ? 130 : 470, Y = p ? 272 + i * 40 : 70 + i * 58, s = p ? 22 : 24, hot = one || i === k; c.save(); c.globalAlpha = hot ? 1 : .45; if (!one && hot) { c.fillStyle = tint(K.VIO, light() ? .10 : .24); c.beginPath(); c.roundRect(X - 8, Y - s, wtext(c, r[0] + r[1] + 'adj / hyp', s) + 20, s * 2, 8); c.fill(); } [r[0], r[1], r[2], r[3], r[4]].forEach(function (z, j) { label(c, z, X, Y, { size: s, color: T[z] || K.INK }); X += wtext(c, z, s); }); c.restore(); });
+  }, 0);
+});
+var GF = [['sin', Math.sin, 'opp', 1.25], ['cos', Math.cos, 'adj', 1.25], ['tan', Math.tan, 'hyp', 3.4]];
+D.register('graphs3', function (node) {
+  var b = fig(node, 1160, 216, 430, 560, false), ax = b.ax, c = ax.c, p = b.port;
+  plays(node, function (t) {
+    ax.clear(); var K = C(), T = TC(), one = still(), x = one ? null : (t / 9 % 1) * TAU;
+    GF.forEach(function (g, i) {
+      var X0 = p ? 54 : 50 + i * 385, X1 = X0 + (p ? 340 : 320), Y0 = p ? 10 + i * 186 : 10, Y1 = Y0 + (p ? 130 : 154), col = T[g[2]]; part(ax, X0, Y0, X1, Y1, 0, TAU, -g[3], g[3]);
+      line(c, [[X0, ax.Y(0)], [X1 + 8, ax.Y(0)]], K.INK, 2); line(c, [[X0, Y0], [X0, Y1]], K.INK, 2); if (i < 2) [1, -1].forEach(function (v) { line(c, [[X0, ax.Y(v)], [X1, ax.Y(v)]], K.GRID, 1.4, [5, 5]); label(c, d0(v), X0 - 9, ax.Y(v), { size: 16, align: 'right' }); }); else [.25, .75].forEach(function (v) { line(c, [[ax.X(v * TAU), Y0], [ax.X(v * TAU), Y1]], K.MUT, 1.4, [6, 5]); });
+      [[Math.PI, 'π'], [TAU, '2π']].forEach(function (v) { line(c, [[ax.X(v[0]), ax.Y(0) - 5], [ax.X(v[0]), ax.Y(0) + 5]], K.INK, 2); label(c, v[1], ax.X(v[0]) - 2, ax.Y(0) + 17, { size: 16, align: 'center', plate: true }); });
+      c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, Y1 - Y0); c.clip(); (i < 2 ? [[0, TAU]] : [[0, 1.5], [1.65, 4.64], [4.79, TAU]]).forEach(function (r) { var L = [], j; for (j = 0; j <= 120; j++) { var v = r[0] + (r[1] - r[0]) * j / 120; L.push([ax.X(v), ax.Y(g[1](v))]); } line(c, L, col, 4.5); }); c.restore();
+      if (x != null) { var v = g[1](x); if (Math.abs(v) < g[3]) { line(c, [[ax.X(x), ax.Y(0)], [ax.X(x), ax.Y(v)]], col, 2.4); dot(c, ax.X(x), ax.Y(v), 7, col); } } label(c, 'y = ' + g[0] + ' x', (X0 + X1) / 2, Y1 + (p ? 24 : 30), { size: 20, align: 'center', color: col });
     });
-    var ay = py + 24 + lines.length * (port ? 30 : 40) + 14;
-    wrapLabel(c, chk, px, ay, pw - 6, { size: 17, align: 'left', weight: 700,
-                                        color: K.GRN });
-
-    var foot = e.n === 2
-      ? 'Look at the picture as well as the arithmetic. Drawn to the givens, c comes ' +
-        'out clearly shorter than the 0.30 m side, which is what the cosine law says.'
-      : 'Both sides come straight off the definitions of sine and cosine, and this ' +
-        'is also one of the two special triangles: hypotenuse 1, opposite ½, ' +
-        'adjacent √3/2.';
-    wrapLabel(c, foot, ax.W / 2, ax.H - 10, ax.W - 30, { size: 15.5, color: K.MUT });
-  }
-
-  u.ctl.className = 'ictls';
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [[0, 'Example 1'], [1, 'Example 2']], 1,
-              function (v) { S.i = +v; draw(); }));
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Both examples, drawn to scale. Example 1 is the 30-60-90 special ' +
-    'triangle, so the answers can be read straight off it. Example 2 uses the ' +
-    '<b>cosine law</b> and gives <b>c = 0.1705 m</b>. The ninth step of problem ' +
-    'solving is <i>"check to see if the answer makes sense"</i>, and a drawing to ' +
-    'scale is the quickest way to do it: with only 22° between the 0.30 m and ' +
-    '0.15 m sides, c must be shorter than 0.30 m.';
-
-  node._draw = draw;
-  draw();
+  }, 0);
 });
 
-/* the triangle itself, shared by the cases above */
-function poly3(c, sc, P, K) {
-  c.save(); c.fillStyle = K.FILL; c.globalAlpha = 0.55;
-  c.beginPath(); c.moveTo(sc.X(P[0][0]), sc.Y(P[0][1]));
-  c.lineTo(sc.X(P[1][0]), sc.Y(P[1][1]));
-  c.lineTo(sc.X(P[2][0]), sc.Y(P[2][1]));
-  c.closePath(); c.fill(); c.restore();
-  c.save(); c.strokeStyle = K.INK; c.lineWidth = 3; c.lineJoin = 'round';
-  c.beginPath(); c.moveTo(sc.X(P[0][0]), sc.Y(P[0][1]));
-  c.lineTo(sc.X(P[1][0]), sc.Y(P[1][1]));
-  c.lineTo(sc.X(P[2][0]), sc.Y(P[2][1]));
-  c.closePath(); c.stroke(); c.restore();
-}
-function sideLab(c, sc, p, q, txt, col, away) {
-  var mx = (sc.X(p[0]) + sc.X(q[0])) / 2, my = (sc.Y(p[1]) + sc.Y(q[1])) / 2;
-  var dx = mx - sc.X(away[0]), dy = my - sc.Y(away[1]), m = Math.hypot(dx, dy) || 1;
-  label(c, txt, mx + dx / m * 26, my + dy / m * 26,
-        { size: 16, color: col, weight: 700, plate: true });
-}
-
-/* ======================================================================
-   3. UNITCIRCLE — where the graphs of sine, cosine and tangent come from
-
-   The lecture shows the graphs of sine, cosine and tangent and says they
-   "can be memorized and used to estimate when a calculator is not
-   available".  They are easier to memorise once you have seen that they
-   are one point going round one circle, with its height, its sideways
-   distance, and the ratio between them plotted against the angle.
-
-   The special-angle table is then five places on that circle, and the
-   figure lights up each row as the point reaches it.
-   ====================================================================== */
+/* ============================================================
+   ONE POINT GOING ROUND ONE CIRCLE
+   ============================================================ */
+var SP = [[0, '0', '1', '0'], [30, '1/2', '√3/2', '√3/3'], [45, '√2/2', '√2/2', '1'], [60, '√3/2', '1/2', '√3'], [90, '1', '0', '—']];
 D.register('unitcircle', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var S = { th: 30 }, timer = null;
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1040, h: port ? 700 : 392,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-  var SPECIAL = DA ? DA.lec.special : [];
-
+  var b = fig(node, 1160, 424, 430, 1040), ax = b.ax, c = ax.c, p = b.port, th = 30, on = false, raf = 0, t0 = 0, a0 = 0, goal = null;
   function draw() {
-    var K = C(), th = S.th, r = th * RAD;
-    var sn = Math.sin(r), cs = Math.cos(r), tn = Math.tan(r);
-    ax.clear();
-    var fw = port ? ax.W : ax.W * 0.42;
-
-    /* ------------------------- the unit circle ----------------------- */
-    var box = port ? { x: 6, y: 26, w: ax.W * 0.40, h: 178 }
-                   : { x: 10, y: 10, w: fw - 20, h: ax.H - 196 };
-    var sc = new Scene(c, box).fit(-1.25, -1.25, 1.25, 1.25, 8);
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(sc.X(-1.2), sc.Y(0)); c.lineTo(sc.X(1.2), sc.Y(0));
-    c.moveTo(sc.X(0), sc.Y(-1.2)); c.lineTo(sc.X(0), sc.Y(1.2)); c.stroke();
-    c.strokeStyle = K.MUT; c.lineWidth = 1.8;
-    c.beginPath(); c.arc(sc.X(0), sc.Y(0), sc.L(1), 0, 7); c.stroke(); c.restore();
-
-    /* the radius, and the two components it casts */
-    c.save(); c.strokeStyle = K.GRN; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(sc.X(0), sc.Y(0)); c.lineTo(sc.X(cs), sc.Y(0));
-    c.stroke(); c.restore();
-    c.save(); c.strokeStyle = K.ACC; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(sc.X(cs), sc.Y(0)); c.lineTo(sc.X(cs), sc.Y(sn));
-    c.stroke(); c.restore();
-    c.save(); c.strokeStyle = K.INK; c.lineWidth = 2.6;
-    c.beginPath(); c.moveTo(sc.X(0), sc.Y(0)); c.lineTo(sc.X(cs), sc.Y(sn));
-    c.stroke(); c.restore();
-    c.save(); c.strokeStyle = K.VIO; c.lineWidth = 1.8;
-    c.beginPath(); c.arc(sc.X(0), sc.Y(0), 26, 0, -r, true); c.stroke(); c.restore();
-    label(c, fmt(th, 0) + '°', port ? box.x + 24 : sc.X(0) + 46 * Math.cos(r / 2),
-          port ? box.y + 14 : sc.Y(0) - 46 * Math.sin(r / 2),
-          { size: port ? 12.5 : 16, color: K.VIO, weight: 700, plate: true });
-    c.save(); c.fillStyle = K.INK;
-    c.beginPath(); c.arc(sc.X(cs), sc.Y(sn), 5.5, 0, 7); c.fill(); c.restore();
-    label(c, 'cos = ' + fmt(cs, 3), sc.X(cs / 2), sc.Y(0) + 18,
-          { size: port ? 11 : 15, color: K.GRN, weight: 700, plate: true });
-    label(c, 'sin = ' + fmt(sn, 3), sc.X(cs) + (port ? -40 : 58), sc.Y(sn / 2),
-          { size: port ? 11 : 15, color: K.ACC, weight: 700, plate: true });
-    if (!port)
-      label(c, 'radius 1', sc.X(cs * 0.62) - 30 * sn - 10, sc.Y(sn * 0.62) - 30 * cs,
-            { size: 14, color: K.MUT, weight: 650, plate: true });
-
-    /* ---------------------------- the graphs ------------------------- */
-    var px = port ? 0 : fw;
-    var top = port ? box.y + box.h + 30 : 26;
-    var gh = port ? (ax.H - top - 176) / 3 : (ax.H - 26 - 48 - 66) / 3;
-    [['sin θ', Math.sin, K.ACC, -1.2, 1.2],
-     ['cos θ', Math.cos, K.GRN, -1.2, 1.2],
-     ['tan θ', Math.tan, K.BLUE, -3.2, 3.2]].forEach(function (z, gi) {
-      var gy = top + gi * (gh + 24);
-      var a2 = sub(ax, px + 62, gy, 20, ax.H - (gy + gh));
-      a2.setRange(0, 360, z[3], z[4]);
-      a2.frame({ grid: true, xticks: [0, 90, 180, 270, 360],
-                 yticks: gi === 2 ? [-3, 0, 3] : [-1, 0, 1] });
-      a2.fn(function (d) {
-        var v = z[1](d * RAD);
-        return (gi === 2 && Math.abs(v) > 3.4) ? NaN : v;
-      }, { color: z[2], width: 2.6, n: 900 });
-      c.save(); c.strokeStyle = K.INK; c.lineWidth = 1.2; c.globalAlpha = .6;
-      c.beginPath(); c.moveTo(a2.X(th), a2.Y(z[3])); c.lineTo(a2.X(th), a2.Y(z[4]));
-      c.stroke(); c.restore();
-      var v = z[1](r);
-      if (Math.abs(v) <= Math.abs(z[4])) a2.dots([[th, v]], { color: z[2], r: 5 });
-      label(c, z[0] + '  =  ' + (Math.abs(v) > 60 ? 'off the scale' : fmt(v, 3)),
-            a2.pl + 6, gy + 10,
-            { size: port ? 12 : 16, align: 'left', weight: 700, color: z[2], plate: true });
-      if (gi === 2)
-        label(c, 'the angle θ, in degrees', (a2.pl + ax.W - a2.pr) / 2,
-              ax.H - a2.pb + 30, { size: port ? 11.5 : 15, weight: 700 });
+    ax.clear(); var K = C(), T = TC(), r = th * DEG, s = Math.sin(r), q = Math.cos(r), R = p ? 128 : 142, x = p ? 215 : 178, y = p ? 158 : 196, e = [x + R * q, y - R * s], f = [x + R * q, y], sz = p ? 18 : 17.5;
+    line(c, [[x - R - 18, y], [x + R + 18, y]], K.GRID, 2); line(c, [[x, y - R - 18], [x, y + R + 18]], K.GRID, 2); c.save(); c.strokeStyle = K.INK; c.lineWidth = 2.6; c.beginPath(); c.arc(x, y, R, 0, 7); c.stroke(); c.restore();
+    shape(c, [[x, y], f, e], tint(K.BLUE, .10)); if (th > 1) wedge(c, x, y, 34, 0, Math.min(th, 359.9), T.th); line(c, [[x, y], f], T.adj, 7); line(c, [f, e], T.opp, 7); line(c, [[x, y], e], K.INK, 4); dot(c, e[0], e[1], 8, K.INK);
+    var y2 = p ? 316 : 376; label(c, 'θ = ' + deg(th), x - (p ? 128 : 122), y2, { size: sz, color: T.th, align: 'center' }); label(c, 'sin = ' + num(s, 3), x, y2, { size: sz, color: T.opp, align: 'center' }); label(c, 'cos = ' + num(q, 3), x + (p ? 134 : 128), y2, { size: sz, color: T.adj, align: 'center' }); if (!p) label(c, 'radius 1', x, y2 + 28, { size: 15, color: K.MUT, align: 'center' });
+    GF.forEach(function (g, i) {
+      var X0 = p ? 46 : 416, X1 = p ? 412 : 776, h = p ? 116 : 104, Y0 = (p ? 352 : 8) + i * (p ? 142 : 134), col = T[g[2]], v = g[1](r); part(ax, X0, Y0, X1, Y0 + h, 0, 360, -g[3], g[3]);
+      [0, 90, 180, 270, 360].forEach(function (d) { line(c, [[ax.X(d), Y0], [ax.X(d), Y0 + h]], K.GRID, 1.3); if (i === 2) label(c, deg(d), ax.X(d) - (d === 360 ? 8 : 0), Y0 + h + 15, { size: 15, align: 'center' }); }); line(c, [[X0, ax.Y(0)], [X1, ax.Y(0)]], K.INK, 1.8); (i < 2 ? [1, -1] : [3, -3]).forEach(function (z) { label(c, d0(z), X0 - 8, ax.Y(z), { size: 14.5, align: 'right' }); });
+      c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, h); c.clip(); (i < 2 ? [[0, 360]] : [[0, 88], [92, 268], [272, 360]]).forEach(function (z) { var L = [], j; for (j = 0; j <= 100; j++) { var d = z[0] + (z[1] - z[0]) * j / 100; L.push([ax.X(d), ax.Y(g[1](d * DEG))]); } line(c, L, tint(col, .45), 3.4); }); c.restore();
+      if (Math.abs(v) < g[3]) { line(c, [[ax.X(th), ax.Y(0)], [ax.X(th), ax.Y(v)]], col, 6); dot(c, ax.X(th), ax.Y(v), 7, col); } label(c, g[0] + ' θ = ' + (Math.abs(v) > 60 ? 'off the scale' : num(v, 3)), X0 + 8, Y0 + (i === 0 ? h - 13 : i === 1 ? h - 13 : 13), { size: 17, color: col, plate: true });
     });
-
-    /* ------------------- the special-angle table ------------------- */
-    /* Marc, 28 Oct: the table was too small to read.  It now has the lower
-       left of the figure to itself, at the size of the graph labels. */
-    var ty = port ? 44 : ax.H - 168;
-    var tx = port ? ax.W * 0.44 : 14, tw = port ? ax.W * 0.54 : fw - 24;
-    label(c, 'the special angles, on the circle', tx + tw / 2, ty,
-          { size: port ? 11.5 : 16, weight: 750, color: K.INK });
-    var cols = port ? [0, 32, 100, 172] : [0, 58, 182, 306];
-    var tsz = port ? 9 : 15, dsz = port ? 9.5 : 15.5;
-    SPECIAL.forEach(function (row, i) {
-      var yy = ty + (port ? 20 : 30) + i * (port ? 16 : 27);
-      var deg = row[0];
-      var live = Math.abs(((th - deg) % 360 + 360) % 360) < 1.5;
-      c.save(); c.globalAlpha = live ? 1 : 0.72;
-      label(c, deg + '°', tx + cols[0] + 16, yy,
-            { size: dsz, weight: live ? 700 : 650,
-              color: live ? K.VIO : K.MUT, align: 'right' });
-      [[1, Math.sin(deg * RAD), K.ACC], [2, Math.cos(deg * RAD), K.GRN],
-       [3, Math.tan(deg * RAD), K.BLUE]].forEach(function (z) {
-        var txt = row[z[0]] + (deg === 90 && z[0] === 3 ? '' :
-                  ' = ' + fmt(z[1], 3));
-        label(c, txt, tx + cols[z[0]], yy,
-              { size: tsz, align: 'left', weight: live ? 700 : 600,
-                color: live ? z[2] : K.MUT });
-      });
-      c.restore();
-    });
-
-    /* the old caption under the figure said what the readout says */
+    /* the table */
+    var tx = p ? 20 : 836, ty = p ? 822 : 40, cw = p ? [46, 150, 268, 384] : [44, 136, 226, 310], hh = p ? 34 : 58; label(c, 'the special angles, on the circle', p ? 215 : tx + 160, ty - 20, { size: 17, align: 'center' });
+    [['θ', T.th], ['sinθ', T.opp], ['cosθ', T.adj], ['tanθ', T.hyp]].forEach(function (z, i) { label(c, z[0], tx + cw[i], ty + 18, { size: 18, align: 'right', color: z[1] }); });
+    SP.forEach(function (z, i) { var Y = ty + (p ? 48 : 66) + i * hh, hot = Math.abs(th - z[0]) < (on ? 5 : 1.2); if (hot) { c.save(); c.fillStyle = tint(T.th, light() ? .13 : .3); c.beginPath(); c.roundRect(tx - 14, Y - hh / 2 + 2, p ? 416 : 336, hh - 4, 8); c.fill(); c.restore(); } [z[0] + '°', z[1], z[2], z[3]].forEach(function (q, j) { label(c, q, tx + cw[j], Y, { size: p ? 18 : 21, align: 'right', color: hot ? [T.th, T.opp, T.adj, T.hyp][j] : K.INK }); }); });
   }
-
-  u.ctl.className = 'ictls g2';
-  var sl = slider(u.ctl, 'The angle θ', 0, 360, 1, S.th,
-                  function (v) { return fmt(v, 0) + '°'; },
-                  function (v) { S.th = v; draw(); });
-  sl.quiet(S.th);
-  var row = ctlRow(u.ctl);
-  row.classList.add('half');
-  keepOut(seg(row, [[0, '0°'], [30, '30°'], [45, '45°'], [60, '60°'], [90, '90°']],
-              30, function (v) { S.th = +v; sl.quiet(S.th); draw(); }));
-  var pb = playBtn(row, '▶ Go round');
-  pb.setAttribute('data-unsafe', '1');
-  pb.addEventListener('click', function () {
-    if (timer) { clearInterval(timer); timer = null; pb.textContent = '▶ Go round'; return; }
-    pb.textContent = '❚❚ Pause';
-    timer = setInterval(function () {
-      S.th = (S.th + 2) % 361; sl.quiet(S.th); draw();
-    }, 55);
-  });
-  node._stop = function () { if (timer) { clearInterval(timer); timer = null; pb.textContent = '▶ Go round'; } };
-
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Sine, cosine and tangent are <b>one point going round one circle</b>: ' +
-    'its height is the sine, its sideways distance the cosine, and the tangent one ' +
-    'divided by the other. Press the special angles to light the table up a row at a time.';
-
-  node._draw = draw;
-  draw();
+  var r1 = ctlRow(b.ctl), sl = slider(r1, 'The angle θ', 0, 360, 1, th, deg, function (v) { if (on) return; th = v; draw(); }), sg = keepOut(seg(p ? ctlRow(b.ctl) : r1, SP.map(function (z) { return [z[0], z[0] + '°']; }), 30, function (v) { stop(); th = v; sl.quiet(v); draw(); })), g = el('button', 'ibtn'); g.setAttribute('data-unsafe', '1'); (p ? ctlRow(b.ctl) : r1).appendChild(g);
+  function tag() { g.innerHTML = on ? '❚❚ Stop' : '▶ Go round'; }
+  function stop() { on = false; cancelAnimationFrame(raf); tag(); }
+  function loop(ts) { if (!t0) t0 = ts; th = (a0 + (ts - t0) / 1000 * 26) % 360; sl.quiet(Math.round(th)); draw(); if (on) raf = requestAnimationFrame(loop); }
+  function go() { cancelAnimationFrame(raf); if (still()) { draw(); return; } on = true; tag(); Array.prototype.forEach.call(sg.children, function (q) { q.classList.remove('on'); }); a0 = th; t0 = 0; raf = requestAnimationFrame(loop); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { sl.input.addEventListener(e, function () { stop(); }, { passive: true }); }); g.addEventListener('click', function () { on ? stop() : go(); });
+  tag(); node._draw = draw; draw(); node._start = function () { th = 0; go(); }; node._stop = function () { stop(); th = 30; sl.quiet(30); draw(); };
 });
 
-/* ======================================================================
-   4. SOLVER — the three equation examples, with the answer drawn
+/* ============================================================
+   THE SPECIAL TRIANGLES
+   ============================================================ */
+D.register('gtri', function (node) {
+  var b = fig(node, 520, 290, 430, 250, false), c = b.ax.c, p = b.port;
+  plays(node, function (t) { b.ax.clear(); rtri(c, p ? 40 : 60, p ? 200 : 244, p ? 260 : 340, still() ? 32 : osc(t, 20, 42, 9), { adj: 'h cosθ', opp: 'h sinθ', hyp: 'h', sz: 22 }); }, 0);
+});
+D.register('special', function (node) {
+  var b = fig(node, 600, 236, 430, 500, false), c = b.ax.c, p = b.port, L = p ? 200 : 206;
+  node._draw = function () { b.ax.clear(); var K = C();
+    [[30, '√3/2', '1/2', '30 · 60 · 90'], [45, '√2/2', '√2/2', '45 · 45 · 90']].forEach(function (z, i) { var x = p ? 110 : 34 + i * 312, y = (p ? 180 + i * 250 : 178), r = rtri(c, x, y, L, z[0], { adj: z[1], opp: z[2], hyp: '1', sz: 20, r: 40, rl: i ? 66 : 74, ts: z[0] + '°' }), w = corner(r.E, r.A, r.B); wedge(c, r.E[0], r.E[1], 32, w[0], w[1], K.VIO, (90 - z[0]) + '°', { sz: 17, rl: 50 }); label(c, z[3], (r.A[0] + r.B[0]) / 2, y + 48, { size: 17, align: 'center' }); }); };
+  node._draw();
+});
 
-   One unknown, two unknowns, and a quadratic, in the order the lecture
-   works them.  The quadratic is y = −2x² + 5x − 2, which crosses the
-   x-axis at x = ½ and x = 2, and the quadratic formula gives the same
-   two values.
-
-   So each case is drawn: the single value on a number line, the two
-   equations as two lines crossing at the answer, and the quadratic as the
-   parabola with its roots marked where it cuts the axis.
-   ====================================================================== */
-D.register('solver', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!DA) return;
-  var EQ = DA.lec.eqs, S = { i: 2, step: 99 };
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1040, h: port ? 660 : 410,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
+/* ============================================================
+   ONE FORCE AND ITS TWO PARTS. The second button moves the angle, not
+   the force: the arrow and both answers stay, sine and cosine change places
+   ============================================================ */
+D.register('parts', function (node) {
+  var b = fig(node, 1160, 400, 430, 610), c = b.ax.c, p = b.port, th = 30, from = 'h', F = 200, L = p ? 285 : 330;
   function draw() {
-    var K = C(), e = EQ[S.i], r = eqSolve(e);
-    ax.clear();
-    var fw = port ? ax.W : ax.W * 0.46;
-    var box = { x: 10, y: 34, w: fw - 20, h: port ? ax.H * 0.30 : ax.H - 118 };
-
-    if (e.kind === 'one') {
-      var a2 = sub(ax, box.x + 50, box.y + box.h / 2 - 30,
-                   ax.W - (box.x + box.w), ax.H - (box.y + box.h / 2 + 30));
-      a2.setRange(-1, 8, -1, 1);
-      c.save(); c.strokeStyle = K.INK; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(a2.X(-1), a2.Y(0)); c.lineTo(a2.X(8), a2.Y(0));
-      c.stroke();
-      for (var v = -1; v <= 8; v++) {
-        c.beginPath(); c.moveTo(a2.X(v), a2.Y(0) - 6); c.lineTo(a2.X(v), a2.Y(0) + 6);
-        c.stroke();
-        label(c, String(v), a2.X(v), a2.Y(0) + 20, { size: 10.5, color: K.MUT });
-      }
-      c.restore();
-      a2.dots([[r.x, 0]], { color: K.ACC, r: 8 });
-      label(c, 'x = ' + fmt(r.x, 0), a2.X(r.x), a2.Y(0) - 26,
-            { size: 15, color: K.ACC, weight: 700 });
-      label(c, 'one equation, one unknown, one answer',
-            box.x + box.w / 2, box.y + 10, { size: 12, weight: 700, color: K.INK });
-
-    } else if (e.kind === 'two') {
-      var b2 = sub(ax, box.x + 54, box.y + 8,
-                   ax.W - (box.x + box.w), ax.H - (box.y + box.h));
-      b2.setRange(-1, 4, -1, 5);
-      b2.frame({ grid: true, xticks: [-1, 0, 1, 2, 3, 4], yticks: [-1, 0, 2, 4] });
-      /* Axes.fn does not clip: drop each line where it leaves the frame so it
-         cannot run up over the heading */
-      function clipY(f) { return function (x) { var y = f(x); return (y < -1 || y > 5) ? NaN : y; }; }
-      b2.fn(clipY(function (x) { return 3 - x; }), { color: K.ACC, width: 2.6 });
-      b2.fn(clipY(function (x) { return 4 - 2 * x; }), { color: K.GRN, width: 2.6 });
-      b2.dots([[r.x, r.y]], { color: K.VIO, r: 7 });
-      label(c, 'x + y = 3', b2.X(2.5), b2.Y(0.5) - 2,
-            { size: 11.5, color: K.ACC, weight: 700, plate: true });
-      label(c, '2x + y = 4', b2.X(0.4), b2.Y(3.2),
-            { size: 11.5, color: K.GRN, weight: 700, plate: true });
-      label(c, 'x = ' + fmt(r.x, 0) + ', y = ' + fmt(r.y, 0),
-            b2.X(r.x) + 16, b2.Y(r.y) - 18,
-            { size: 13.5, align: 'left', color: K.VIO, weight: 700, plate: true });
-      label(c, 'two equations, two unknowns, one crossing',
-            box.x + box.w / 2, box.y - 12, { size: 12, weight: 700, color: K.INK });
-
-    } else {
-      var c2 = sub(ax, box.x + 54, box.y + 8,
-                   ax.W - (box.x + box.w), ax.H - (box.y + box.h));
-      c2.setRange(-0.4, 2.8, -1.6, 1.6);
-      c2.frame({ grid: true, xticks: [0, 0.5, 1, 1.5, 2, 2.5],
-                 yticks: [-1.5, 0, 1.5] });
-      /* Axes.fn does not clip, so drop the curve where it leaves the frame
-         rather than letting it run across the caption underneath */
-      c2.fn(function (x) {
-        var y = e.a * x * x + e.b * x + e.c;
-        return (y < -1.55 || y > 1.55) ? NaN : y;
-      }, { color: K.INK, width: 2.8, n: 600 });
-      c.save(); c.strokeStyle = K.GRID; c.lineWidth = 1.4;
-      c.beginPath(); c.moveTo(c2.X(-0.4), c2.Y(0)); c.lineTo(c2.X(2.8), c2.Y(0));
-      c.stroke(); c.restore();
-      r.roots.forEach(function (x) {
-        c2.dots([[x, 0]], { color: K.GRN, r: 7 });
-        label(c, 'x = ' + fmt(x, 1), c2.X(x), c2.Y(0) - 22,
-              { size: 12.5, color: K.GRN, weight: 700, plate: true });
-      });
-      label(c, 'y = −2x² + 5x − 2',
-            box.x + box.w / 2, box.y - 12, { size: 12, weight: 700, color: K.INK });
-    }
-
-    /* ---------------------------- the working ------------------------ */
-    var px = port ? 16 : fw + 14, pw = port ? ax.W - 32 : ax.W - fw - 30;
-    var py = port ? box.y + box.h + 40 : 40;
-    py = wrapLabel(c, e.q, px, py + 20, pw,
-                   { size: 13.5, align: 'left', weight: 700, color: K.INK }) + 16;
-    for (var i = 0; i < e.steps.length; i += 2) {
-      var yy = py + 24 + (i / 2) * (port ? 40 : 44);
-      label(c, e.steps[i], px, yy,
-            { size: 11, align: 'left', weight: 650, color: K.MUT });
-      label(c, e.steps[i + 1], px, yy + 18,
-            { size: 12.5, align: 'left', weight: 650, color: K.INK });
-    }
-    var ay = py + 24 + (e.steps.length / 2) * (port ? 40 : 44) + 6;
-    var got = e.kind === 'one' ? fmt(r.x, 0)
-            : e.kind === 'two' ? 'x = ' + fmt(r.x, 0) + ', y = ' + fmt(r.y, 0)
-            : 'x = ' + fmt(r.roots[0], 1) + ' and x = ' + fmt(r.roots[1], 1);
-    label(c, got, px, ay, { size: 16, align: 'left', weight: 700, color: K.ACC });
-
-    var quad = e.kind === 'quad';
-    wrapLabel(c, quad
-      ? 'The quadratic formula gives the two values, and the graph shows them: ' +
-        'the curve cuts the x-axis at ½ and at 2. Reading the answer off the ' +
-        'picture is step 9: check to see if the answer makes sense.'
-      : 'Every step is one of the properties of real numbers: whatever you do ' +
-        'to one side you do to the other, and the distributive property is what ' +
-        'lets you multiply a bracket out.',
-      ax.W / 2, ax.H - 10, ax.W - 30, { size: 11.5, color: K.MUT });
+    b.ax.clear(); var K = C(), T = TC(), x = p ? 74 : 130, y = p ? 330 : 356, a = th * DEG, tip = [x + L * Math.cos(a), y - L * Math.sin(a)], hs = from === 'h', A = hs ? th : 90 - th, foot = hs ? [tip[0], y] : [x, tip[1]], sz = p ? 18 : 21;
+    line(c, [[x - 30, y], [x + L + 34, y]], hs ? K.INK : K.GRID, 2, hs ? null : [6, 6]); line(c, [[x, y + 20], [x, y - L - 14]], hs ? K.GRID : K.INK, 2, hs ? [6, 6] : null);
+    shape(c, [[x, y], foot, tip], tint(K.BLUE, light() ? .09 : .2)); if (hs) wedge(c, x, y, 58, 0, th, T.th, A + '°', { sz: sz + 1, rl: 88, plate: true }); else wedge(c, x, y, 58, th, 90, T.th, A + '°', { sz: sz + 1, rl: 88, plate: true });
+    arrow(c, x, y, foot[0], foot[1], { color: T.adj, width: 7 }); arrow(c, foot[0], foot[1], tip[0], tip[1], { color: T.opp, width: 7 }); arrow(c, x, y, tip[0], tip[1], { color: T.hyp, width: 10 }); sqr(c, foot[0], foot[1], hs ? 90 : -90, 16, K.INK);
+    beside(c, F + ' N', [x, y], tip, foot, 22, { size: sz + 3, color: T.hyp, plate: true }); if (hs) { label(c, 'next to the angle', (x + foot[0]) / 2, y + 24, { size: sz - 1, align: 'center', color: T.adj }); label(c, 'opposite', foot[0] + 14, (y + tip[1]) / 2, { size: sz - 1, color: T.opp, plate: true }); } else { c.save(); c.translate(x - 22, (y + foot[1]) / 2); c.rotate(-Math.PI / 2); label(c, 'next to the angle', 0, 0, { size: sz - 1, align: 'center', color: T.adj }); c.restore(); label(c, 'opposite', (x + tip[0]) / 2, tip[1] - 22, { size: sz - 1, align: 'center', color: T.opp }); }
+    var X = p ? 16 : 610, Y = p ? 402 : 76, G = p ? 104 : 142; [['horizontal part', hs ? 'cos' : 'sin', F * Math.cos(a), hs ? T.adj : T.opp], ['vertical part', hs ? 'sin' : 'cos', F * Math.sin(a), hs ? T.opp : T.adj]].forEach(function (z, i) { var yy = Y + i * G; label(c, z[0], X, yy, { size: p ? 17 : 20 }); label(c, 'F ' + z[1] + ' θ = ' + F + ' ' + z[1] + ' ' + A + '°', X, yy + (p ? 30 : 38), { size: p ? 20 : 27, color: z[3] }); label(c, '= ' + z[2].toFixed(1) + ' N', p ? X + 262 : X + 352, yy + (p ? 30 : 38), { size: p ? 21 : 29 }); c.save(); c.fillStyle = z[3]; c.beginPath(); c.roundRect(X, yy + (p ? 50 : 62), Math.max(2, z[2] / F * (p ? 390 : 500)), p ? 10 : 14, 5); c.fill(); c.restore(); });
   }
-
-  u.ctl.className = 'ictls';
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [[0, 'One unknown'], [1, 'Two unknowns'], [2, 'A quadratic']],
-              2, function (v) { S.i = +v; draw(); }));
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Three equations, three shapes of answer: a point on a line, a ' +
-    'crossing of two lines, and the two places a curve cuts the axis. Drawing the ' +
-    'answer is not decoration, it is the check: the quadratic formula gives ' +
-    '<b>x = ½ and x = 2</b>, and the parabola crosses the axis at exactly those two ' +
-    'places.';
-
-  node._draw = draw;
-  draw();
+  keepOut(seg(ctlRow(b.ctl), [['h', 'Angle from the horizontal'], ['v', 'Angle from the vertical']], 'h', function (v) { from = v; draw(); }));
+  selfslide(node, b.ctl, 'Tilt of the force', 90, 30, deg, function (v) { th = Math.round(v); draw(); }, function (q) { return keyE(q % 13, [[0, 30], [1.5, 30], [4, 60], [5.5, 60], [8, 80], [11, 10], [13, 30]]); });
+  node._draw = draw; draw();
 });
 
-/* ======================================================================
-   5. EXPONENTS — the review content, evaluated rather than asserted
+/* ============================================================
+   THE ANGLE OF THE SHANK: ankle, knee, and the two distances
+   ============================================================ */
+D.register('shank', function (node) {
+  var b = fig(node, 600, 520, 430, 470, false), c = b.ax.c, p = b.port, who = 'emma', T0 = null;
+  plays(node, function (t) {
+    b.ax.clear(); var K = C(), T = TC(), W = b.W, one = still(), q = one ? 9 : t % 9, S = p ? 680 : 760, x = W / 2 - (p ? 86 : 96), y = b.H - (p ? 90 : 96); if (!window.P3 || !P3.body) return; var Z = P3.body('front', 0, { who: who, ri: X_, up: Z_ }); if (!Z) return;
+    var an = Z.v.ankR, kn = Z.v.kneeR, sh = Math.atan2(kn[2] - an[2], kn[0] - an[0]), want = Math.atan2(.4, .1), dl = sh - want, L = Math.hypot(kn[2] - an[2], kn[0] - an[0]), k = Math.hypot(.4, .1) / L, add = [tn('thigh_r', Y_, -dl * 1.9), tn('calf_r', Y_, dl * 2.9), tn('foot_r', Y_, -dl), tn('thigh_l', Y_, dl * 1.2), tn('calf_l', Y_, -dl * .6), tn('foot_l', Y_, -dl * .6)], B = P3.body('front', 0, { who: who, add: add, ri: X_, up: Z_ }), a = B.v.ankR, V = { ri: X_, up: Z_, e: Ym }, SS = S * k;
+    var X = x - SS * a[0], Y = y + SS * a[2]; line(c, [[24, Y], [W - 24, Y]], K.INK, 3); man(c, 'front', 0, V, X, Y, SS, [0, 0, W, b.H], { who: who, add: add, alpha: .62 });
+    var A = [x, y], N = [x + .1 * S, y - .4 * S], F = [N[0], y], sz = p ? 19 : 23; if (q > .8) line(c, [A, F], T.adj, 7); if (q > 1.8) line(c, [F, N], T.opp, 7); line(c, [A, N], T.hyp, 6); sqr(c, F[0], F[1], 90, 16, K.INK); dot(c, A[0], A[1], 9, K.INK); dot(c, N[0], N[1], 9, K.INK); label(c, 'ankle', A[0] - 18, A[1] - 4, { size: sz, align: 'right', plate: true }); label(c, 'knee', N[0] - 20, N[1] - 6, { size: sz, align: 'right', plate: true });
+    if (q > .8) label(c, '0.10 m', F[0] + 16, y + 6, { size: sz, color: T.adj, plate: true }); if (q > 1.8) label(c, '0.40 m', N[0] + 16, (N[1] + y) / 2 - 20, { size: sz, color: T.opp, plate: true }); if (q > 3) { wedge(c, A[0], A[1], 48, 0, 76, T.th); label(c, q > 4.2 ? 'θ = 76°' : 'θ', F[0] + 16, y - (p ? 52 : 58), { size: sz + 3, color: T.th, plate: true }); }
+  }, 9);
+});
 
-   Two tabs, because the review is two lists: sixteen theorems about real
-   numbers and eight laws of exponents.  A list of identities is a hard
-   thing to read and an easy thing to check, so the figure checks them —
-   both sides of every one, with the example numbers from the lecture, and
-   with the base and the powers on sliders for the exponent laws so that
-   they can be watched holding for any values.
-   ====================================================================== */
-D.register('exponents', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!DA) return;
-  var EX = DA.lec.expo, TH = DA.lec.theorems;
-  var S = { tab: 'expo', base: 2, m: 3, n: 5 };
+/* ============================================================
+   ANY TRIANGLE: every side has the colour and the letter of the angle
+   that faces it
+   ============================================================ */
+function tcol() { var K = C(); return [K.ACC, K.GRN, K.BLUE]; }
+D.register('anytri', function (node) {
+  var b = fig(node, 600, 380, 430, 340, false), c = b.ax.c, p = b.port;
+  plays(node, function (t) {
+    b.ax.clear(); var K = C(), one = still(), k = one ? -1 : Math.floor(t / 2.6) % 3, o = one ? 0 : t, m = p ? .70 : 1, P = [[p ? 48 : 70, p ? 256 : 292], [p ? 374 : 520, p ? 232 : 256], [(p ? 210 : 290) + 70 * m * Math.sin(o * .6), p ? 66 : 62]], G = ['α', 'β', 'γ'], CL = tcol(), N = ['A', 'B', 'C'], sd = ['a', 'b', 'c'], cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cy = (P[0][1] + P[1][1] + P[2][1]) / 3;
+    shape(c, P, tint(K.VIO, light() ? .10 : .2)); P.forEach(function (z, i) { var u = P[(i + 1) % 3], v = P[(i + 2) % 3], w = corner(z, u, v), hot = one || i === k; c.save(); c.globalAlpha = hot ? 1 : .5; wedge(c, z[0], z[1], 46, w[0], w[1], CL[i], G[i], { sz: 24, rl: 70 }); line(c, [u, v], CL[i], hot && !one ? 10 : 6); beside(c, sd[i], u, v, z, 24, { size: 27, color: CL[i] }); c.restore(); if (hot && !one) { var mx = (u[0] + v[0]) / 2, my = (u[1] + v[1]) / 2; line(c, [[z[0] + (mx - z[0]) * .34, z[1] + (my - z[1]) * .34], [z[0] + (mx - z[0]) * .92, z[1] + (my - z[1]) * .92]], CL[i], 2.4, [7, 7]); } var d = Math.hypot(z[0] - cx, z[1] - cy); label(c, N[i], z[0] + (z[0] - cx) / d * 24, z[1] + (z[1] - cy) / d * 24, { size: 24, align: 'center' }); });
+    label(c, 'each side is named for the angle facing it', b.W / 2, b.H - 18, { size: p ? 18 : 20, align: 'center' });
+  }, 0);
+});
 
-  var ax = new Axes(u.cv, { w: port ? 460 : 1040, h: port ? 860 : 310,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  /* the eight laws, re-evaluated at whatever the sliders say */
-  function liveLaw(e) {
-    var q = { kind: e.kind, c: S.base, d: e.d == null ? 3 : e.d,
-              a: e.kind === 'zero' ? 0 : S.m, b: S.n };
-    if (e.kind === 'neg' || e.kind === 'prod' || e.kind === 'quot') q.a = S.m;
-    if (e.kind === 'root') { q.a = S.m; q.b = Math.max(1, S.n); }
-    return expoCheck(q);
-  }
-
-  /* Text sizes: Marc, 28 Oct, "the equations are very small".  The laws now
-     sit four across and two down so that each gets room to be read from the
-     back of the room. */
+/* ============================================================
+   ONE TRIANGLE, ALL THE LAWS. It changes by itself until somebody takes
+   hold of a corner. Sides in metres
+   ============================================================ */
+function sss(P) { var d = function (i, j) { return Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); }, a = d(1, 2), b = d(0, 2), c = d(0, 1), ang = function (x, y, z) { return Math.acos(Math.max(-1, Math.min(1, (y * y + z * z - x * x) / (2 * y * z)))) / DEG; }; return { s: [a, b, c], A: [ang(a, b, c), ang(b, a, c), ang(c, a, b)] }; }
+D.register('triangle', function (node) {
+  var b = fig(node, 1160, 410, 430, 790), c = b.ax.c, cv = b.cv, p = b.port, P = [[.02, .03], [.46, .05], [.30, .34]], show = 'laws', on = false, raf = 0, t0 = 0, drag = -1, S = p ? 740 : 890, ox = p ? 28 : 60, oy = p ? 318 : 352, X = function (q) { return [ox + q[0] * S, oy - q[1] * S]; };
   function draw() {
-    var K = C();
-    ax.clear();
-
-    if (S.tab === 'expo') {
-      var ncol = port ? 1 : 4, colw = port ? ax.W - 30 : (ax.W - 30) / 4;
-      var rowh = port ? 96 : 122;
-      EX.forEach(function (e, i) {
-        var col = i % ncol, row = Math.floor(i / ncol);
-        var x = 16 + col * colw;
-        var y = 30 + row * rowh;
-        var fixed = expoCheck(e), live = liveLaw(e);
-        label(c, String(e.n), x, y, { size: 16, align: 'left', weight: 700, color: K.MUT });
-        label(c, e.law, x + 24, y, { size: 21, align: 'left', weight: 750, color: K.INK });
-        label(c, e.eg, x + 24, y + 30, { size: 17, align: 'left', weight: 600, color: K.MUT });
-        var txt = fmtSmart(live.L) + ' = ' + fmtSmart(live.R);
-        label(c, live.ok ? '✓' : '✗', x + 2, y + 60,
-              { size: 19, align: 'left', weight: 750, color: live.ok ? K.GRN : K.ACC });
-        label(c, txt, x + 24, y + 60,
-              { size: 18, align: 'left', weight: 750, color: live.ok ? K.GRN : K.ACC });
-        if (!fixed.ok)
-          label(c, 'the example does not hold', x + 24, y + 86,
-                { size: 14, align: 'left', color: K.ACC, weight: 650 });
-      });
-      var all = EX.every(function (e) { return expoCheck(e).ok && liveLaw(e).ok; });
-      label(c, all ? 'all eight hold, with the worked examples and with these'
-                   : 'one of the eight does not hold',
-            ax.W / 2, ax.H - 42, { size: 17, weight: 750, color: all ? K.GRN : K.ACC });
-      label(c, 'law 2 has no power to change and law 8 needs a whole root, so those ' +
-        'two ignore the sliders', ax.W / 2, ax.H - 14, { size: 14, color: K.MUT });
-
-    } else {
-      var cw = port ? ax.W - 24 : (ax.W - 50) / 2;
-      var per = Math.ceil(TH.length / (port ? 1 : 2));
-      TH.forEach(function (t, i) {
-        var col = i < per ? 0 : 1;
-        var x = 16 + col * (cw + 18);
-        var y = 22 + (i - col * per) * (port ? 44 : 31);
-        var ok = Math.abs(t.lhs - t.rhs) < 1e-9;
-        label(c, (i + 1) + '.', x, y, { size: 15, align: 'left', weight: 650, color: K.MUT });
-        label(c, t.law, x + 30, y, { size: 17, align: 'left', weight: 700, color: K.INK });
-        label(c, t.eg, port ? x + 30 : x + cw * 0.5, port ? y + 20 : y,
-              { size: 16, align: 'left', weight: 600, color: K.MUT });
-        label(c, ok ? '✓' : '✗', x + cw - 6, y,
-              { size: 18, align: 'right', weight: 750, color: ok ? K.GRN : K.ACC });
-      });
-      var allT = TH.every(function (t) { return Math.abs(t.lhs - t.rhs) < 1e-9; });
-      label(c, allT ? 'all sixteen hold' : 'one of the sixteen does not',
-            ax.W / 2, ax.H - 36, { size: 17, weight: 750, color: allT ? K.GRN : K.ACC });
-      wrapLabel(c, 'Both sides of every identity, evaluated with the example numbers',
-        ax.W / 2, ax.H - 12, ax.W - 30, { size: 14, color: K.MUT });
-    }
+    b.ax.clear(); var K = C(), CL = tcol(), t = sss(P), Q = P.map(X), N = ['A', 'B', 'C'], sd = ['a', 'b', 'c'], sq = -1; t.A.forEach(function (v, i) { if (Math.abs(v - 90) < .6) sq = i; }); shape(c, Q, tint(K.BLUE, light() ? .09 : .2));
+    var ps = p ? 16 : 19, cx = (Q[0][0] + Q[1][0] + Q[2][0]) / 3, cy = (Q[0][1] + Q[1][1] + Q[2][1]) / 3; Q.forEach(function (z, i) { var u = Q[(i + 1) % 3], v = Q[(i + 2) % 3], w = corner(z, u, v); if (i === sq) sqr(c, z[0], z[1], w[0], 22, K.VIO); else wedge(c, z[0], z[1], 34, w[0], w[1], CL[i]); line(c, [u, v], CL[i], 6); });
+    Q.forEach(function (z, i) { var u = Q[(i + 1) % 3], v = Q[(i + 2) % 3], d = Math.hypot(z[0] - cx, z[1] - cy) || 1, s = N[i] + ' = ' + t.A[i].toFixed(1) + '°', w = wtext(c, s, ps), x = z[0] + (z[0] - cx) / d * (20 + w * .5 * Math.abs(z[0] - cx) / d), y = z[1] + (z[1] - cy) / d * 34 + (z[1] > cy ? 8 : 0); beside(c, sd[i] + ' = ' + t.s[i].toFixed(3), u, v, z, 20, { size: ps, color: CL[i], plate: true }); x = Math.max(w / 2 + 4, Math.min((p ? 426 : 600) - w / 2, x)); label(c, s, x, y, { size: ps, align: 'center', color: i === sq ? K.VIO : CL[i], plate: true }); c.save(); c.fillStyle = light() ? '#fff' : '#0f1a2c'; c.strokeStyle = CL[i]; c.lineWidth = 4; c.beginPath(); c.arc(z[0], z[1], 11, 0, 7); c.fill(); c.stroke(); c.restore(); });
+    label(c, 'drag any corner', p ? 215 : 300, p ? 382 : 402, { size: p ? 15 : 15, align: 'center', color: K.MUT });
+    var x = p ? 12 : 640, y = p ? 420 : 24, w = p ? 406 : 510, h1 = p ? 18 : 21, h2 = p ? 17 : 19, put = function (s, r, col) { y = wrapT(c, s, x, y, w, { size: h1, color: col }); y = wrapT(c, r, x, y + 2, w, { size: h2, color: K.INK }) + (p ? 12 : 16); }, a = t.s, A = t.A;
+    if (show === 'laws') {
+      put('the angles always sum to 180°', A.map(function (v) { return v.toFixed(1) + '°'; }).join(' + ') + ' = 180.0°', K.VIO);
+      put('the sine law: a/sinA = b/sinB = c/sinC', a.map(function (v, i) { return (v / Math.sin(A[i] * DEG)).toFixed(3); }).join('   ') + '   (all one number)', K.GRN);
+      put('the cosine law: c² = a² + b² − 2ab·cosC', a[0].toFixed(3) + '² + ' + a[1].toFixed(3) + '² − 2(' + a[0].toFixed(3) + ')(' + a[1].toFixed(3) + ')cos' + A[2].toFixed(1) + '° → c = ' + a[2].toFixed(3) + ', and c measures ' + a[2].toFixed(3), K.BLUE);
+    } else if (sq < 0) put('none of the three angles is 90° yet', 'drag a corner until one angle reads 90.0° and the right-angle functions appear', K.MUT);
+    else { var i = (sq + 1) % 3, j = (sq + 2) % 3, h = a[sq], o = a[i], ad = a[j], q = A[i].toFixed(1) + '°'; if (sq === 0) { i = 1; } put('sin θ = opposite / hypotenuse', 'sin ' + q + ' = ' + o.toFixed(3) + ' / ' + h.toFixed(3) + ' = ' + (o / h).toFixed(4), TC().opp); put('cos θ = adjacent / hypotenuse', 'cos ' + q + ' = ' + ad.toFixed(3) + ' / ' + h.toFixed(3) + ' = ' + (ad / h).toFixed(4), TC().adj); put('tan θ = opposite / adjacent', 'tan ' + q + ' = ' + o.toFixed(3) + ' / ' + ad.toFixed(3) + ' = ' + (o / ad).toFixed(4), TC().hyp); put('Pythagoras: hypotenuse² = adjacent² + opposite²', (h * h).toFixed(5) + ' = ' + (ad * ad + o * o).toFixed(5), K.VIO); }
+    if (show === 'laws' || sq < 0) wrapT(c, sq >= 0 ? 'One angle is square, so the cosine law’s last term is 2ab·cos 90° = 0 and it has turned into Pythagoras.' : 'Which law you use is decided by what you were given, not by what you want: two angles and a side → the sine law; two sides and the angle between them → the cosine law; a right angle → either, or sin, cos and tan.', x, y + 6, w, { size: p ? 16.5 : 17, color: sq >= 0 ? K.VIO : K.INK });
   }
-
-  function fmtSmart(v) {
-    if (!isFinite(v)) return '∞';
-    if (Math.abs(v) >= 1e7 || (Math.abs(v) < 1e-4 && v !== 0))
-      return v.toExponential(3);
-    return (Math.round(v * 1e6) / 1e6).toString();
-  }
-
-  u.ctl.className = 'ictls g3';
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['expo', 'The eight laws of exponents'],
-                    ['thm', 'The sixteen theorems']], 'expo',
-              function (v) { S.tab = v; draw(); }));
-  var sb = slider(u.ctl, 'The base', 2, 9, 1, S.base,
-                  function (v) { return fmt(v, 0); },
-                  function (v) { S.base = v; draw(); });
-  var sm = slider(u.ctl, 'The first power', 1, 6, 1, S.m,
-                  function (v) { return fmt(v, 0); },
-                  function (v) { S.m = v; draw(); });
-  var sn = slider(u.ctl, 'The second power', 1, 6, 1, S.n,
-                  function (v) { return fmt(v, 0); },
-                  function (v) { S.n = v; draw(); });
-  sb.quiet(S.base); sm.quiet(S.m); sn.quiet(S.n);
-
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Twenty-four identities, and every one of them holds, with the ' +
-    'worked examples and with any other numbers you slide to. A list of rules is ' +
-    'hard to read and easy to check: <b>evaluate both sides</b>, and the rule ' +
-    'stops being something to memorise.';
-
-  node._draw = draw;
-  draw();
+  function stop() { on = false; cancelAnimationFrame(raf); }
+  function loop(ts) { if (!t0) t0 = ts; var t = (ts - t0) / 1000; P = [[.02 + .03 * Math.sin(t * .5), .03], [.46, .05 + .03 * Math.sin(t * .37)], [.27 + .15 * Math.sin(t * .45 + .2), .31 + .03 * Math.cos(t * .6)]]; draw(); if (on) raf = requestAnimationFrame(loop); }
+  cv.setAttribute('data-prevent-swipe', ''); cv.style.touchAction = 'pan-y'; var loc = function (e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * b.W, (e.clientY - r.top) / r.height * b.H]; };
+  cv.addEventListener('pointerdown', function (e) { var q = loc(e), best = 44, i; P.forEach(function (z, k) { var u = X(z), d = Math.hypot(q[0] - u[0], q[1] - u[1]); if (d < best) { best = d; i = k; } }); if (i == null) return; stop(); drag = i; try { cv.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); e.stopPropagation(); });
+  cv.addEventListener('touchstart', function (e) { var r = cv.getBoundingClientRect(), f = e.touches[0], q = loc(f); if (P.some(function (z) { var u = X(z); return Math.hypot(q[0] - u[0], q[1] - u[1]) < 44; })) e.preventDefault(); }, { passive: false });
+  cv.addEventListener('pointermove', function (e) { if (drag < 0) return; var q = loc(e), n = [Math.max(-.02, Math.min(.5, (q[0] - ox) / S)), Math.max(-.02, Math.min(.36, (oy - q[1]) / S))], o = P[drag]; P[drag] = n; var t = sss(P); if (Math.min.apply(null, t.s) < .06 || Math.min.apply(null, t.A) < 4 || !isFinite(t.A[0])) P[drag] = o; draw(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { cv.addEventListener(k, function () { drag = -1; }); });
+  var r = ctlRow(b.ctl), sg = keepOut(seg(r, [['laws', 'The sine and cosine laws'], ['right', 'The right-angle functions']], 'laws', function (v) { show = v; draw(); })), mk = function (s, q) { var g = el('button', 'ibtn', s); g.setAttribute('data-unsafe', '1'); g.addEventListener('click', function () { stop(); P = q.map(function (z) { return z.slice(); }); draw(); }); r.appendChild(g); }; mk('Make it right-angled', [[.04, .04], [.44, .04], [.04, .32]]); mk('Make it equilateral', [[.06, .03], [.42, .03], [.24, .342]]);
+  node._draw = draw; draw(); node._start = function () { stop(); if (still()) return; on = true; t0 = 0; raf = requestAnimationFrame(loop); }; node._stop = function () { stop(); P = [[.02, .03], [.46, .05], [.30, .34]]; draw(); };
 });
 
-/* ======================================================================
-   6. AXES3 — the planes and the axes, on somebody who is actually moving
-
-   Source slides 39 to 58 are twenty slides of one figure being turned by hand:
-   here is the sagittal plane, here is the frontal plane, here is where they
-   intersect, here is what that axis measures.  Every one of those twenty
-   pictures is this figure at a different camera angle, so one figure you
-   can turn replaces all of them.
-
-   And the axis convention defined on slides 41 to 46 — z where the
-   sagittal and frontal planes meet, measuring up and down; y where the
-   frontal and transverse meet, measuring left and right; x where the
-   sagittal and transverse meet, measuring front and back — is EXACTLY the
-   convention the measured capture uses, so the labels here are the lecture's
-   sentences rather than a translation of them.
-
-   The body is a real walking stride (the same one the Forces deck shows),
-   so source slides 47 to 50 — "joint axes move when the limbs are in a
-   different anatomical location" — can be demonstrated rather than stated:
-   press Walk and watch the planes stay put while the limbs leave them.
-   ====================================================================== */
-D.register('axes3', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!DA) return;
-  var B = DA.body;
-  /* Marc, 7 Nov: the same figure on the three slides that build the planes
-     and axes up, each opening on what its own slide is about.  'full' is
-     slide 51, the one with the stride and the walk. */
-  var MODE = node.getAttribute('data-mode') || 'full';
-  var LEG = node.getAttribute('data-legend') || 'full';
-  var MEET = { z: ['sagittal', 'frontal'], y: ['frontal', 'transverse'],
-               x: ['sagittal', 'transverse'] };
-  var START = { full: 'all', planes: 'planes', meet: 'meet-z', axes: 'axes' };
-  var S = { p: 0.0, show: node.getAttribute('data-show') || START[MODE] || 'all' };
-
-  function planeOn(name) {
-    if (S.show === 'all' || S.show === 'planes') return true;
-    if (S.show === name) return true;
-    if (S.show.indexOf('meet-') === 0)
-      return MEET[S.show.slice(5)].indexOf(name) >= 0;
-    return false;
-  }
-  function axisOn(name) {
-    if (S.show === 'all' || S.show === 'axes') return true;
-    if (S.show === name) return true;
-    return S.show === 'meet-' + name;
-  }
-  var cam = { az: -0.95, el: 0.18 };
-  var timer = null;
-
-  /* phone: the copies with no legend (slides 49 and 50) are square, and are
-     asked for wider than the phone box so Axes stretches them to the column */
-  var ax = new Axes(u.cv, { w: port ? (LEG === 'none' ? 600 : 460)
-                                    : (+node.getAttribute('data-w') || 1040),
-                            h: port ? (LEG === 'none' ? 440 : 680)
-                                    : (+node.getAttribute('data-h') || 424),
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  var PLANES = [
-    ['sagittal', 'the sagittal plane', 'divides left from right', 'BLUE'],
-    ['frontal', 'the frontal plane', 'divides front from back', 'GRN'],
-    ['transverse', 'the transverse plane', 'divides top from bottom', 'ORG']
-  ];
-  var AXES = [
-    ['z', [0, 0, 1], 'the z axis', 'where the sagittal and frontal planes meet',
-     'distance along it is a measure of up and down', 'VIO'],
-    ['y', [0, 1, 0], 'the y axis', 'where the frontal and transverse planes meet',
-     'distance along it is a measure of left and right', 'ACC'],
-    ['x', [1, 0, 0], 'the x axis', 'where the sagittal and transverse planes meet',
-     'distance along it is a measure of front and back', 'BLUE']
-  ];
-
-  function draw() {
-    var K = C(), P = bodyAt(S.p);
-    if (!P) return;
-    ax.clear();
-    var fw = port ? ax.W
-             : ax.W * (LEG === 'none' ? 1 : MODE === 'full' ? 0.56 : 0.62);
-    var box = { x: 8, y: 6, w: fw - 16,
-                h: port && LEG !== 'none' ? ax.H * 0.46 : ax.H - 34 };
-    var o = bodyOrigin(P);
-
-    /* a fixed scale so the body does not breathe as it walks */
-    var SCALE = Math.min((box.w - 20) / 1.95, (box.h - 20) / 2.25);
-    var cx = box.x + box.w / 2, cy = box.y + box.h / 2 + SCALE * 0.18;
-    function sx(p) { var q = proj([p[0] - o[0], p[1] - o[1], p[2] - o[2]], cam); return cx + q[0] * SCALE; }
-    function sy(p) { var q = proj([p[0] - o[0], p[1] - o[1], p[2] - o[2]], cam); return cy - q[1] * SCALE; }
-    function dep(p) { return proj([p[0] - o[0], p[1] - o[1], p[2] - o[2]], cam)[2]; }
-
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    /* the floor, so "up" has a meaning */
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 1;
-    var fz = 0;
-    for (var g = -1; g <= 1; g += 0.5) {
-      c.beginPath();
-      c.moveTo(sx([o[0] - 1, o[1] + g, fz]), sy([o[0] - 1, o[1] + g, fz]));
-      c.lineTo(sx([o[0] + 1, o[1] + g, fz]), sy([o[0] + 1, o[1] + g, fz]));
-      c.moveTo(sx([o[0] + g, o[1] - 1, fz]), sy([o[0] + g, o[1] - 1, fz]));
-      c.lineTo(sx([o[0] + g, o[1] + 1, fz]), sy([o[0] + g, o[1] + 1, fz]));
-      c.stroke();
-    }
-    c.restore();
-
-    /* the planes, painted back to front */
-    var quads = [];
-    PLANES.forEach(function (pl) {
-      if (!planeOn(pl[0])) return;
-      var Q = planeQuad(pl[0], o, 0.46);
-      var d = Q.reduce(function (s, p) { return s + dep(p); }, 0) / 4;
-      quads.push({ Q: Q, col: K[pl[3]], d: d, name: pl[1], sub: pl[2] });
-    });
-    quads.sort(function (a, b) { return b.d - a.d; });
-    quads.forEach(function (z) {
-      c.save();
-      c.fillStyle = z.col; c.globalAlpha = 0.13;
-      c.beginPath();
-      z.Q.forEach(function (p, i) {
-        if (i) c.lineTo(sx(p), sy(p)); else c.moveTo(sx(p), sy(p));
-      });
-      c.closePath(); c.fill();
-      c.globalAlpha = 0.75; c.strokeStyle = z.col; c.lineWidth = 1.8;
-      c.stroke(); c.restore();
-    });
-
-    /* the body */
-    B.links.forEach(function (L) {
-      var p = P[L[0]], q = P[L[1]];
-      if (!p || !q) return;
-      var right = /R$/.test(L[0]) || /R$/.test(L[1]);
-      c.save();
-      c.strokeStyle = L[2] === 'c' ? K.INK : right ? K.INK : K.MUT;
-      c.globalAlpha = L[2] === 'c' || right ? 1 : 0.55;
-      c.lineWidth = L[2] === 'c' ? 7 : 5.5; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(sx(p), sy(p)); c.lineTo(sx(q), sy(q)); c.stroke();
-      c.restore();
-    });
-    ['hipR', 'kneeR', 'ankR', 'shR', 'elR'].forEach(function (j) {
-      if (P[j]) pin(c, sx(P[j]), sy(P[j]), 4);
-    });
-    /* a head, so the figure reads as a person rather than a stick */
-    if (P.head) {
-      c.save();
-      c.fillStyle = K.PLATE; c.strokeStyle = K.INK; c.lineWidth = 3;
-      c.beginPath(); c.arc(sx(P.head), sy(P.head), SCALE * 0.085, 0, 7);
-      c.fill(); c.stroke(); c.restore();
-    }
-
-    /* the three axes through the origin */
-    AXES.forEach(function (A) {
-      if (!axisOn(A[0])) return;
-      var L = 0.92;
-      var p0 = [o[0] - A[1][0] * L, o[1] - A[1][1] * L, o[2] - A[1][2] * L];
-      var p1 = [o[0] + A[1][0] * L, o[1] + A[1][1] * L, o[2] + A[1][2] * L];
-      arrow(c, sx(p0), sy(p0), sx(p1), sy(p1),
-            { color: K[A[5]], width: 3, head: 11 });
-      label(c, A[0], sx(p1) + 12, sy(p1) - 10,
-            { size: 15, color: K[A[5]], weight: 700, plate: true });
-    });
-    c.save(); c.fillStyle = K.INK;
-    c.beginPath(); c.arc(sx(o), sy(o), 5, 0, 7); c.fill(); c.restore();
-    c.restore();
-
-    label(c, MODE === 'full'
-             ? fmt(S.p * 100, 0) + ' % of the stride · drag to turn'
-             : 'drag to turn',
-          box.x + box.w / 2, box.y + box.h + 16,
-          { size: port ? 11 : 16, color: K.MUT, weight: 650 });
-
-    /* --------------------------- the legend -------------------------- */
-    var px = port ? 16 : fw + 10;
-    /* Marc, 28 Oct: larger, and the text beside it larger */
-    var F1 = port ? 12 : 21, F2 = port ? 10.5 : 17.5;
-    var py = port ? box.y + box.h + 30 : 22;
-    if (LEG === 'none') return;
-    var TITLE = { full: 'the planes and axes, in one figure',
-                  planes: 'the three planes',
-                  meet: 'an axis is where two planes meet',
-                  axes: 'the three axes' };
-    label(c, TITLE[MODE] || TITLE.full, px, py,
-          { size: port ? 12.5 : 21, align: 'left', weight: 750, color: K.INK });
-    var yy = py + (port ? 26 : 44);
-    function key(col, name, l1, l2) {
-      c.save(); c.strokeStyle = col; c.lineWidth = 4;
-      c.beginPath(); c.moveTo(px, yy); c.lineTo(px + 18, yy); c.stroke(); c.restore();
-      label(c, name, px + 26, yy, { size: F1, align: 'left', weight: 700, color: col });
-      label(c, l1, px + 26, yy + (port ? 15 : 24),
-            { size: F2, align: 'left', color: K.MUT, weight: 600 });
-      if (l2) label(c, l2, px + 26, yy + (port ? 29 : 47),
-                    { size: F2, align: 'left', color: K.MUT, weight: 600 });
-      yy += (port ? (l2 ? 48 : 34) : (l2 ? 70 : 50));
-    }
-    if (LEG !== 'none') {
-      PLANES.forEach(function (pl) {
-        if (planeOn(pl[0])) key(K[pl[3]], pl[1], pl[2], LEG === 'short' ? null : null);
-      });
-      AXES.forEach(function (A) {
-        if (axisOn(A[0]))
-          key(K[A[5]], A[2], LEG === 'short' ? '' : A[3],
-              LEG === 'short' ? null : A[4]);
-      });
-    }
-
-    if (port)
-      wrapLabel(c, 'A measured walking stride · the planes are fixed in the room ' +
-        'and the body moves through them: the joint ' +
-        'axes go with the limbs, not with the diagram',
-        ax.W / 2, ax.H - 10, ax.W - 30, { size: 11, color: K.MUT });
-  }
-
-  dragTurn(u.cv, cam, draw);
-
-  u.ctl.className = 'ictls g2';
-  var SEGS = {
-    full: [['all', 'Everything'], ['sagittal', 'Sagittal'], ['frontal', 'Frontal'],
-           ['transverse', 'Transverse'], ['z', 'z'], ['y', 'y'], ['x', 'x']],
-    planes: [['planes', 'All three'], ['sagittal', 'Sagittal'],
-             ['frontal', 'Frontal'], ['transverse', 'Transverse']],
-    meet: [['meet-z', 'z'], ['meet-y', 'y'], ['meet-x', 'x']],
-    axes: [['axes', 'All three'], ['z', 'z'], ['y', 'y'], ['x', 'x']]
-  };
-  var sp = null;
-  if (MODE === 'full') {
-    sp = slider(u.ctl, 'The stride', 0, 1, 1 / (B.n - 1), S.p,
-                function (v) { return fmt(v * 100, 0) + ' %'; },
-                function (v) { S.p = v; draw(); });
-    sp.quiet(S.p);
-  }
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, SEGS[MODE] || SEGS.full, S.show,
-              function (v) { S.show = v; draw(); }));
-  if (MODE === 'full') {
-    var pb = playBtn(row, '▶ Walk');
-    pb.setAttribute('data-unsafe', '1');
-    pb.addEventListener('click', function () {
-      if (timer) { clearInterval(timer); timer = null; pb.textContent = '▶ Walk'; return; }
-      pb.textContent = '❚❚ Pause';
-      timer = setInterval(function () {
-        S.p = (S.p + 1 / (B.n - 1)) % 1.0001; if (S.p > 1) S.p = 0;
-        sp.quiet(S.p); draw();
-      }, 70);
-    });
-    node._stop = function () { if (timer) { clearInterval(timer); timer = null; pb.textContent = '▶ Walk'; } };
-  }
-
-  /* no readout under this one (Marc, 28 Oct: a larger figure); the legend
-     beside it says what it shows, and the speaker notes the rest */
-
-  node._draw = draw;
-  draw();
+/* ============================================================
+   THE TWO EXAMPLES, to scale; the lines come one after another
+   ============================================================ */
+function ex1(c, x, y, L, n, sz, val) { var K = C(), r = rtri(c, x, y, L, 30, { adj: n > 2 && val ? '√3/2 m = 0.87 m' : 'adjacent side', opp: n > 1 && val ? '0.5 m' : 'opposite side', hyp: val ? '1 m' : '1', sz: sz, r: 56, rl: 92, ts: '30°' }), w = corner(r.E, r.A, r.B); wedge(c, r.E[0], r.E[1], 44, w[0], w[1], K.VIO, n > 0 ? '60°' : 'ϕ', { sz: sz, rl: 66 }); }
+function ex2(c, x, y, S, n, sz) { /* C at x, y; the angle opens downwards */
+  var K = C(), CL = tcol(), Cc = [x, y], a1 = -18, a2 = -40, B = pol(x, y, .30 * S, a1), A = pol(x, y, .15 * S, a2); shape(c, [Cc, B, A], tint(K.VIO, light() ? .10 : .2)); wedge(c, x, y, 62, a2, a1, K.VIO); line(c, [Cc, B], CL[0], 7); line(c, [Cc, A], CL[1], 7); line(c, [A, B], n > 3 ? CL[2] : tint(CL[2], .5), n > 3 ? 8 : 5, n > 3 ? null : [10, 8]);
+  label(c, '22°', x + 88, y + 47, { size: sz, align: 'center', color: K.VIO }); label(c, 'C', x - 16, y - 12, { size: sz + 2, align: 'center' }); label(c, 'B', B[0] + 18, B[1] + 2, { size: sz + 2, align: 'center' }); label(c, 'A', A[0] - 14, A[1] + 18, { size: sz + 2, align: 'center' }); beside(c, 'a = 0.30 m', Cc, B, A, 20, { size: sz, color: CL[0] }); beside(c, 'b = 0.15 m', Cc, A, B, 14, { size: sz, color: CL[1] }); beside(c, n > 3 ? 'c = 0.1705 m' : 'c', A, B, Cc, 22, { size: sz, color: CL[2] });
+}
+D.register('ex', function (node) {
+  var k = node.getAttribute('data-ex'), b = fig(node, 600, k === '1' ? 284 : 360, 430, k === '1' ? 270 : 300, false), c = b.ax.c, p = b.port;
+  plays(node, function (t) { b.ax.clear(); var n = still() ? 0 : Math.floor(t / 2.4) % 5; if (k === '1') ex1(c, p ? 22 : 50, p ? 220 : 244, p ? 320 : 420, n, p ? 18 : 22, true); else ex2(c, p ? 50 : 60, p ? 70 : 90, p ? 1130 : 1560, still() ? 0 : n * 1.2, p ? 18 : 22); }, 0);
 });
-
-/* ======================================================================
-   7. TOPICS — source slide 11, as a map of the course that now exists
-
-   Source slide 11 is two columns of topic names: the mechanics on the left,
-   the special topics on the right.  Until this term that was a promise.
-   Every one of those topics is now a deck, so the list can be the thing it
-   was always trying to be — a way in.
-
-   Clicking a topic opens its lecture.  That is the one thing this slide
-   could not do in PowerPoint and the reason the introduction was worth
-   converting last rather than first.
-   ====================================================================== */
-D.register('topics', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!DA) return;
-  var T = DA.topics;
-
-  /* Marc, 7 Nov: the same links, read as a map of the term rather than a
-     flat list.  The blocks are the course's own vocabulary -- the two the
-     slides just defined, kinematics and kinetics, then the analysis that
-     uses both, the tools that measure it, and the muscle underneath. */
-  var GROUPS = [
-    ['Kinematics', 'describing movement', 'BLUE',
-     ['Linear Kinematics', 'Basic Calculus', 'Angular Kinematics',
-      'General Kinematics', 'Projectile motion']],
-    ['Linear kinetics', 'what causes movement in a line', 'ACC',
-     ['Force', 'Friction', 'Impulse Momentum', 'Work / Energy', 'Power']],
-    ['Angular kinetics', 'what causes turning', 'VIO',
-     ['Moment of Force / Torque', 'Anthropometry', 'Moment of Inertia']],
-    ['Analysis', 'the whole body at once', 'GRN',
-     ['Static Equilibrium', 'Dynamic Equilibrium', '3D Forces and Moments',
-      'Gait analysis']],
-    ['Measurement', 'the instruments and their signals', 'ORG',
-     ['Current measurement tools', 'Signals', 'Force measurement',
-      '3D motion analysis']],
-    ['Muscle', 'where the force comes from', 'GRN',
-     ['Electromyography', 'Mechanical properties of muscle']]
-  ];
-
-  var deckOf = {};
-  T.forEach(function (t) { deckOf[t[0]] = t[1]; });
-
-  /* every topic in the data is on the map, and nothing on the map is
-     invented: the self-test reads these two counts */
-  var placed = 0;
-  GROUPS.forEach(function (g) { placed += g[3].length; });
-  node._topicCount = placed;
-  node._topicTotal = T.length;
-
-  /* links rather than a canvas: these are navigation, and navigation
-     should be real anchors that a keyboard can reach */
-  var wrap = el('div', 'topicmap');
-  var seen = {};
-  GROUPS.forEach(function (g) {
-    var box = el('div', 'tgroup');
-    box.style.setProperty('--tg', C()[g[2]]);
-    var h = el('div', 'tghead');
-    h.innerHTML = '<span class="tgn">' + g[0] + '</span>' +
-                  '<span class="tgs">' + g[1] + '</span>';
-    box.appendChild(h);
-    g[3].forEach(function (name) {
-      var deck = deckOf[name];
-      if (!deck) return;
-      var a = document.createElement('a');
-      a.className = 'topiclink';
-      a.href = '../' + deck + '/index.html';
-      a.innerHTML = '<span class="tname">' + name + '</span>' +
-                    '<span class="tdeck">' + deck.replace(/^\d+-/, '').replace(/-/g, ' ') +
-                    '</span>';
-      if (seen[deck]) a.classList.add('dup');
-      seen[deck] = 1;
-      box.appendChild(a);
-    });
-    wrap.appendChild(box);
-  });
-  u.stage.innerHTML = '';
-  u.stage.appendChild(wrap);
-  u.stage.classList.add('topicstage');
-
-  /* no caption under the grid (Marc, 28 Oct): the links say it */
-
-  node._draw = function () {};
-});
-/* ======================================================================
-   8. JOINTS — pick an action, move the body through it
-
-   Marc: "you could create a widget that moves this manequin in the
-   positions that you set with buttons."  And on 28 Oct: "This should
-   relate to the previous slides and show the relevant movements of each
-   joint."
-
-   So the widget has exactly the twenty actions of the six plate slides
-   before it, in the same order, under the same names, seen from the same
-   side.  Choose a plane, choose a joint, and drag the figure through its
-   whole range; the bar under the figure is the plate's arc unrolled, with
-   the anatomical position marked where the two names meet.
-
-   The figure is a rigged character posed from the joint angles, rendered
-   ahead of time into one horizontal strip per action, with the anatomical
-   position always one of the frames.  Every direction on the strips was
-   checked against a measured displacement before it was drawn.
-
-   The ranges are normal active range of motion, so the ends of the slider
-   are the ends of the joint.
-   ====================================================================== */
-D.register('joints', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!DA || !DA.joints || !DA.joints.length) return;
-  var J = DA.joints;
-  node.querySelector('.iwrap').classList.add('ijoints');
-
-  var cur = J[0], frame = 0, playing = false, dir = 1, raf = 0;
-  var imgs = {}, ready = {};
-  /* Marc, 7 Nov: Table 6.2 is on this slide, and pressing an action in it
-     moves the figure into that action.  The table is written in the slide
-     so it stays ordinary editable text; the widget only adopts it. */
-  var tbl = node.querySelector('table.actions');
-  var PC = function () {
-    return { sagittal: C().BLUE, frontal: C().GRN, transverse: C().VIO }[cur.plane];
-  };
-
-  function load(m, then) {
-    if (imgs[m.key]) { then && then(); return; }
-    var im = new Image();
-    im.onload = function () { ready[m.key] = 1; then && then(); draw(); };
-    im.src = m.file;
-    imgs[m.key] = im;
+D.register('trigex', function (node) {
+  var b = fig(node, 1160, 440, 430, 660), c = b.ax.c, p = b.port, ex = 2, now = 0, T0 = 0;
+  var Q = { 1: 'Two of the angles of a triangle are 90° and 30° and the length of the hypotenuse is 1 m. What is the value of the other angle and what are the lengths of the other two sides?', 2: 'What is the value of side c, given angle C = 22°, side a = 0.30 m and side b = 0.15 m?' };
+  var LN = { 1: ['the interior angles sum to 180°, so the third is 180 − 90 − 30 = 60°', 'opposite = hypotenuse × sin θ = 1 × sin 30° = 0.500 m', 'adjacent = hypotenuse × cos θ = 1 × cos 30° = 0.8660 m', 'the 30-60-90 special triangle: opposite ½, adjacent √3/2'], 2: ['two sides and the angle between them, so this is the cosine law', 'c² = a² + b² − 2ab·cos C', 'c² = 0.30² + 0.15² − 2(0.30)(0.15)cos 22°', 'c² = 0.1125 − 0.0834 = 0.0291', 'c = 0.1705 m', 'check: c is shorter than a, as a 22° angle between a and b requires'] };
+  function draw(t) {
+    now = t; b.ax.clear(); var K = C(), one = still(), L = LN[ex], n = one ? 9 : Math.floor(((t - T0) % (L.length * 2 + 5)) / 2), sz = p ? 17 : 21, x = p ? 12 : 640, y = p ? 330 : 30, w = p ? 406 : 505;
+    if (ex === 1) { ex1(c, p ? 22 : 40, p ? 226 : 300, p ? 320 : 470, n, sz, true); } else ex2(c, p ? 50 : 62, p ? 60 : 78, p ? 1130 : 1560, n >= 4 ? 5 : 0, sz);
+    /* one tenth of a metre, to scale */
+    var u = (ex === 1 ? (p ? 320 : 470) : (p ? 1130 : 1560)) * .1, yy = p ? 284 : 404, xx = p ? 30 : 60; span(c, xx, yy, xx + u, yy, K.INK); label(c, '0.10 m', xx + u + 12, yy, { size: p ? 15 : 17 }); label(c, 'drawn to scale', xx + u + 84, yy, { size: p ? 15 : 17, color: K.MUT });
+    y = wrapT(c, Q[ex], x, y, w, { size: p ? 16 : 19, color: K.INK }) + (p ? 10 : 14); L.forEach(function (s, i) { var last = i === L.length - 1, ans = ex === 1 ? i < 3 && i >= 0 : i === 4; c.save(); c.globalAlpha = one || i <= n ? 1 : .16; y = wrapT(c, s, x, y, w, { size: ans && ex === 2 ? (p ? 21 : 26) : p ? 16 : 19, color: last ? K.GRN : ans && ex === 2 ? K.ACC : K.INK }) + (p ? 6 : 10); c.restore(); });
   }
-
-  var cv = u.cv, ctx = cv.getContext('2d');
-
-  /* one box for every action, so the figure cannot change size when the
-     action or the frame changes: the strips are all the same frame size,
-     and taking the largest keeps that true if one ever is not */
-  var MW = 0, MH = 0;
-  J.forEach(function (m) { MW = Math.max(MW, m.w); MH = Math.max(MH, m.h); });
-
-  function draw() {
-    /* reveal paints the whole deck through a transform, so a canvas sized
-       by devicePixelRatio alone is resampled a second time on a large
-       screen and goes soft.  Size the backing store by what the figure
-       actually occupies in device pixels. */
-    var rs = (window.Reveal && Reveal.getScale) ? (Reveal.getScale() || 1) : 1;
-    var dpr = Math.min(4, (window.devicePixelRatio || 1) * rs);
-    /* capped on a phone, where fit.js's widening would otherwise feed back
-       into the canvas height */
-    var W = Math.min(u.stage.clientWidth || 520, port ? 690 : 1e5);
-    /* the stage has the left half of the slide to itself; the height is
-       what is left under the heading once the credit line has its row */
-    var H = port ? Math.round(W * (tbl ? 0.62 : 0.92)) : (tbl ? 452 : 476);
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.clearRect(0, 0, W, H);
-
-    var bar = 86;
-    var im = imgs[cur.key];
-    if (!im || !ready[cur.key]) {
-      label(ctx, 'drawing…', W / 2, (H - bar) / 2, { color: C().MUT, size: 15 });
-    } else {
-      var k = Math.min(W * 0.96 / MW, (H - bar - 4) / MH);
-      var dw = cur.w * k, dh = cur.h * k;
-      ctx.drawImage(im, cur.w * frame, 0, cur.w, cur.h, (W - dw) / 2, 0, dw, dh);
-    }
-
-    /* the range as a bar: the lo name at the left end, the hi name at the
-       right, and a tick where the anatomical position is */
-    var a = cur.angles[frame], col = PC();
-    var x0 = Math.max(20, W * 0.08), x1 = W - x0, yb = H - bar + 26;
-    var X = function (v) { return x0 + (x1 - x0) * (v - cur.lo) / (cur.hi - cur.lo); };
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = C().GRID; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(x0, yb); ctx.lineTo(x1, yb); ctx.stroke();
-    ctx.strokeStyle = col; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(X(0), yb); ctx.lineTo(X(a), yb); ctx.stroke();
-    ctx.fillStyle = C().INK;
-    ctx.fillRect(X(0) - 1.5, yb - 14, 3, 28);
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(X(a), yb, 10, 0, 2 * Math.PI); ctx.fill();
-    ctx.restore();
-    var fs = port ? 14 : 17;
-    if (cur.lo < 0)
-      label(ctx, cur.names[0], x0, yb + 30, { size: fs, align: 'left', weight: 700,
-                                              color: a < 0 ? col : C().MUT });
-    label(ctx, cur.names[1], x1, yb + 30, { size: fs, align: 'right', weight: 700,
-                                            color: a > 0 ? col : C().MUT });
-    label(ctx, '0°', X(0), yb - 26, { size: fs - 1, color: C().INK, weight: 700 });
-    show();
-  }
-
-  /* what the figure is doing, in the lecture's words */
-  function show() {
-    var a = cur.angles[frame];
-    var which = a < 0 ? cur.names[0] : a > 0 ? cur.names[1] : 'the anatomical position';
-    rd.innerHTML = '<span class="jname">' + cur.joint + '</span>' +
-      '<span class="jact" style="color:' + (a ? PC() : '') + '">' + which +
-      (a ? ' &nbsp;' + minus(String(Math.abs(a))) + '°' : '') + '</span>' +
-      '<span class="hint">' + (cur.lo < 0 ? cur.names[0] + ' to ' + Math.abs(cur.lo) +
-      '°, ' : '') + cur.names[1] + ' to ' + cur.hi + '°; seen ' +
-      ({ right: 'from the side', front: 'from the front',
-         above: 'from above' }[cur.view]) + '</span>';
-  }
-
-  /* ------------------------------------------------------------ controls */
-  var planes = [['sagittal', 'Sagittal'], ['frontal', 'Frontal'],
-                ['transverse', 'Transverse']];
-  var plane = 'sagittal';
-  /* with the table on the slide the three plane rows ARE the plane
-     control, so the segmented one would say the same thing twice */
-  var segRow = null;
-  if (tbl) { u.ctl.appendChild(tbl); tbl.classList.add('pickable'); }
-  else segRow = keepOut(seg(u.ctl, planes, plane,
-                            function (p) { plane = p; fillChips(); }));
-  var chipHost = el('div', 'jchips');
-  u.ctl.appendChild(chipHost);
-  var rd = readout(u.ctl);
-  rd.classList.add('jread');
-  /* with the table in the control column, the range and the Move button
-     go under the figure instead: the column is already full, and the bar
-     they drive is drawn on the canvas */
-  var ctlHost = u.ctl;
-  if (tbl) { ctlHost = el('div', 'ictls jstagectl'); u.stage.appendChild(ctlHost); }
-  var r3 = ctlRow(ctlHost);
-  var sl = slider(r3, 'Range', 0, J[0].n - 1, 1, 0,
-                  function (v) { return Math.abs(cur.angles[v]) + '°'; },
-                  function (v) { frame = Math.round(v); draw(); });
-  var play = playBtn(r3, '▶ Move');
-
-  function fillChips(want) {
-    chipHost.innerHTML = '';
-    var items = J.filter(function (m) { return m.plane === plane; })
-                 .map(function (m) { return [m.key, m.chip || m.joint]; });
-    var start = want && items.some(function (it) { return it[0] === want; })
-              ? want : items[0][0];
-    keepOut(chips(chipHost, items, start, function (k) { pick(k); }));
-    pick(start);
-  }
-
-  function pick(k, end) {
-    for (var i = 0; i < J.length; i++) if (J[i].key === k) cur = J[i];
-    sl.input.max = cur.n - 1;
-    frame = end === 'lo' ? 0 : end === 'hi' ? cur.n - 1 : cur.zero;
-    /* an end with no range of its own (shoulder adduction, say) is the
-       anatomical position, so stop there rather than at the far end */
-    if (end === 'lo' && cur.lo === 0) frame = cur.zero;
-    if (end === 'hi' && cur.hi === 0) frame = cur.zero;
-    sl.quiet(frame);
-    load(cur, draw);
-    draw();
-  }
-
-  /* pressing an action in the table: set the plane, the joint and the end */
-  function fromTable(el2) {
-    var k = el2.getAttribute('data-j'), end = el2.getAttribute('data-e');
-    if (!k) return;
-    var m = null, i;
-    for (i = 0; i < J.length; i++) if (J[i].key === k) m = J[i];
-    if (!m) return;
-    plane = m.plane;
-    if (segRow) Array.prototype.forEach.call(segRow.children, function (b) {
-      b.classList.toggle('on', b.textContent.trim().toLowerCase() === plane);
-    });
-    fillChips(k);
-    pick(k, end);
-    if (tbl) Array.prototype.forEach.call(tbl.querySelectorAll('.act'),
-      function (x) { x.classList.toggle('on', x === el2); });
-  }
-  if (tbl) {
-    tbl.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('.act[data-j]') : null;
-      if (t) fromTable(t);
-    });
-    tbl.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      var t = e.target.closest ? e.target.closest('.act[data-j]') : null;
-      if (t) { e.preventDefault(); fromTable(t); }
-    });
-  }
-
-  play.addEventListener('click', function () {
-    playing = !playing;
-    play.innerHTML = playing ? '⏸ Pause' : '▶ Move';
-    if (playing) { last = 0; step(); }
-  });
-
-  var last = 0;
-  function step(t) {
-    if (!playing) return;
-    if (!last || t - last > 80) {
-      last = t || 0;
-      frame += dir;
-      if (frame >= cur.n - 1) { frame = cur.n - 1; dir = -1; }
-      else if (frame <= 0) { frame = 0; dir = 1; }
-      sl.quiet(frame);
-      draw();
-    }
-    raf = requestAnimationFrame(step);
-  }
-
-  window.addEventListener('resize', draw);
-  /* and again once reveal has settled on its new scale, so the backing
-     store matches the size the figure is actually painted at */
-  if (window.Reveal && Reveal.on) Reveal.on('resize', function () { draw(); });
-  node._draw = draw;          /* the theme toggle repaints through this */
-  fillChips();
-
-  /* preload the rest quietly once the first one is up, so pressing a chip
-     never shows "drawing..." in front of a room */
-  setTimeout(function () {
-    J.forEach(function (m) { load(m); });
-  }, 400);
-
-  return { stop: function () {
-    playing = false; cancelAnimationFrame(raf); play.innerHTML = '▶ Move';
-  } };
+  keepOut(seg(ctlRow(b.ctl), [[1, 'Example 1'], [2, 'Example 2']], 2, function (v) { ex = v; T0 = now; draw(now); })); plays(node, draw, 0); var s0 = node._start; node._start = function () { T0 = 0; s0(); };
 });
 
 
-/* ======================================================================
-   8b. JOINTAXIS — the elbow's axis going with the limb
 
-   Marc, 7 Nov: "Can we show a bit better how the joint axis moves when the
-   joint moves?"  The two static elbows this replaces could only show the
-   two ends.  Raise the shoulder here and the wheel -- the plane the elbow
-   moves in -- leaves the sagittal plane and arrives in the transverse one,
-   carrying its hub with it, and in between it is in neither, which is the
-   point the next slide makes in words.
-   ====================================================================== */
-D.register('jointaxis', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var S = { ab: 0, fl: 60 };
-  var cam = { az: -1.02, el: 0.22 };
-  var timer = null, dir = 1;
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1040, h: port ? 640 : 430,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  var L1 = 0.30, L2 = 0.28, R = 0.17;          /* upper arm, forearm, wheel */
-
-  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
-  function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
-  /* Rodrigues: turn v about the unit axis a by t radians */
-  function rot(v, a, t) {
-    var ct = Math.cos(t), st = Math.sin(t);
-    var dot = a[0] * v[0] + a[1] * v[1] + a[2] * v[2];
-    var cx = [a[1] * v[2] - a[2] * v[1], a[2] * v[0] - a[0] * v[2],
-              a[0] * v[1] - a[1] * v[0]];
-    return [v[0] * ct + cx[0] * st + a[0] * dot * (1 - ct),
-            v[1] * ct + cx[1] * st + a[1] * dot * (1 - ct),
-            v[2] * ct + cx[2] * st + a[2] * dot * (1 - ct)];
-  }
-
-  /* the arm, from the two angles */
-  function pose() {
-    var t = S.ab * RAD;
-    var up = [0, Math.sin(t), -Math.cos(t)];          /* the upper arm */
-    var axis = [0, Math.cos(t), Math.sin(t)];         /* the elbow's own axis */
-    var E = mul(up, L1);
-    var fo = rot(up, axis, -S.fl * RAD);              /* the forearm, flexed */
-    return { up: up, axis: axis, E: E, W: add(E, mul(fo, L2)), t: t };
-  }
-
-  function draw() {
-    var K = C(), P = pose();
-    ax.clear();
-    var fw = port ? ax.W : ax.W * 0.58;
-    var box = { x: 8, y: 6, w: fw - 16, h: port ? ax.H * 0.52 : ax.H - 30 };
-    var O = [0, 0.20, -0.16], SP = Math.min(box.w - 20, box.h - 20) / 0.98;
-    var cx = box.x + box.w / 2, cy = box.y + box.h / 2;
-    function sx(p) { return cx + proj([p[0] - O[0], p[1] - O[1], p[2] - O[2]], cam)[0] * SP; }
-    function sy(p) { return cy - proj([p[0] - O[0], p[1] - O[1], p[2] - O[2]], cam)[1] * SP; }
-
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    /* a trunk and a head, so the arm belongs to somebody */
-    var T0 = [0, -0.12, 0.06], T1 = [0, -0.12, -0.52];
-    c.save(); c.strokeStyle = K.MUT; c.globalAlpha = 0.5;
-    c.lineWidth = 16; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(sx(T0), sy(T0)); c.lineTo(sx(T1), sy(T1)); c.stroke();
-    c.restore();
-    var HD = [0, -0.12, 0.20];
-    c.save(); c.fillStyle = K.PLATE; c.strokeStyle = K.MUT; c.globalAlpha = 0.7;
-    c.lineWidth = 2.5;
-    c.beginPath(); c.arc(sx(HD), sy(HD), SP * 0.075, 0, 7); c.fill(); c.stroke();
-    c.restore();
-
-    /* the two cardinal planes through the elbow, so the wheel can be seen
-       to arrive in one of them */
-    var near = S.ab < 12 ? 'sagittal' : S.ab > 78 ? 'transverse' : '';
-    [['sagittal', K.BLUE], ['transverse', K.ORG]].forEach(function (pl) {
-      var Q = planeQuad(pl[0], P.E, 0.24), on = near === pl[0];
-      c.save();
-      c.fillStyle = pl[1]; c.globalAlpha = on ? 0.10 : 0.045;
-      c.beginPath();
-      Q.forEach(function (p, i) { if (i) c.lineTo(sx(p), sy(p)); else c.moveTo(sx(p), sy(p)); });
-      c.closePath(); c.fill();
-      c.globalAlpha = on ? 0.6 : 0.22; c.strokeStyle = pl[1];
-      c.lineWidth = on ? 2 : 1.1; c.stroke(); c.restore();
-    });
-
-    /* the wheel: the plane the elbow moves in, drawn at the elbow */
-    var e1 = rot([1, 0, 0], P.axis, 0), e2 = [0, 0, 0];
-    /* two unit vectors perpendicular to the axis */
-    e1 = [1, 0, 0];
-    var d = e1[0] * P.axis[0] + e1[1] * P.axis[1] + e1[2] * P.axis[2];
-    e1 = [e1[0] - P.axis[0] * d, e1[1] - P.axis[1] * d, e1[2] - P.axis[2] * d];
-    var m1 = Math.hypot(e1[0], e1[1], e1[2]); e1 = mul(e1, 1 / m1);
-    e2 = [P.axis[1] * e1[2] - P.axis[2] * e1[1],
-          P.axis[2] * e1[0] - P.axis[0] * e1[2],
-          P.axis[0] * e1[1] - P.axis[1] * e1[0]];
-    c.save();
-    c.strokeStyle = K.ACC; c.lineWidth = 3.4; c.globalAlpha = 0.95;
-    c.beginPath();
-    for (var k = 0; k <= 72; k++) {
-      var psi = k / 72 * 2 * Math.PI;
-      var p = add(P.E, add(mul(e1, R * Math.cos(psi)), mul(e2, R * Math.sin(psi))));
-      if (k) c.lineTo(sx(p), sy(p)); else c.moveTo(sx(p), sy(p));
-    }
-    c.stroke();
-    c.globalAlpha = 0.10; c.fillStyle = K.ACC; c.fill();
-    c.restore();
-
-    /* the limbs */
-    function bone(a, b, w, col) {
-      c.save(); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(sx(a), sy(a)); c.lineTo(sx(b), sy(b)); c.stroke();
-      c.restore();
-    }
-    bone([0, 0, 0], P.E, 12, K.INK);
-    bone(P.E, P.W, 10, K.INK);
-    pin(c, sx([0, 0, 0]), sy([0, 0, 0]), 5);
-    pin(c, sx(P.W), sy(P.W), 4);
-
-    /* the hub: the axis itself, through the elbow and out both sides */
-    var h0 = add(P.E, mul(P.axis, -R * 1.5)), h1 = add(P.E, mul(P.axis, R * 1.5));
-    arrow(c, sx(h0), sy(h0), sx(h1), sy(h1), { color: K.VIO, width: 3.2, head: 10 });
-    pin(c, sx(P.E), sy(P.E), 5, { fill: K.VIO, color: K.VIO });
-
-    c.restore();
-    label(c, 'drag to turn', box.x + box.w / 2, box.y + box.h - 2,
-          { size: port ? 11 : 14, color: K.MUT, weight: 650 });
-
-    /* ---------------------------- the key --------------------------- */
-    var px = port ? 16 : fw + 8, py = port ? box.y + box.h + 26 : 30;
-    var F1 = port ? 12 : 20.5, F2 = port ? 10.5 : 17;
-    label(c, 'one elbow, one action', px, py,
-          { size: port ? 12.5 : 21, align: 'left', weight: 750, color: K.INK });
-    py += port ? 24 : 40;
-    c.save(); c.strokeStyle = K.ACC; c.lineWidth = 4;
-    c.beginPath(); c.moveTo(px, py); c.lineTo(px + 18, py); c.stroke(); c.restore();
-    label(c, 'the wheel', px + 26, py, { size: F1, align: 'left', weight: 700, color: K.ACC });
-    label(c, 'the plane the elbow moves in', px + 26, py + (port ? 15 : 24),
-          { size: F2, align: 'left', color: K.MUT, weight: 600 });
-    py += port ? 40 : 64;
-    c.save(); c.strokeStyle = K.VIO; c.lineWidth = 4;
-    c.beginPath(); c.moveTo(px, py); c.lineTo(px + 18, py); c.stroke(); c.restore();
-    label(c, 'the hub', px + 26, py, { size: F1, align: 'left', weight: 700, color: K.VIO });
-    label(c, 'the axis it turns about', px + 26, py + (port ? 15 : 24),
-          { size: F2, align: 'left', color: K.MUT, weight: 600 });
-    py += port ? 44 : 70;
-
-    var say = S.ab < 12
-      ? ['arm at the side', 'the wheel is in the sagittal plane', K.BLUE]
-      : S.ab > 78
-      ? ['arm out to the side', 'the wheel is in the transverse plane', K.ORG]
-      : ['on the way up', 'the wheel is in neither cardinal plane', K.MUT];
-    label(c, say[0] + ' · ' + fmt(S.ab, 0) + '°', px, py,
-          { size: F1, align: 'left', weight: 750, color: K.INK });
-    label(c, say[1], px, py + (port ? 16 : 27),
-          { size: F2, align: 'left', weight: 700, color: say[2] });
-    label(c, 'Move the limb and the wheel moves with it. So does the hub.',
-          px, py + (port ? 34 : 56),
-          { size: F2, align: 'left', color: K.MUT, weight: 600 });
-  }
-
-  dragTurn(u.cv, cam, draw);
-
-  u.ctl.className = 'ictls g2';
-  var s1 = slider(u.ctl, 'Shoulder abduction', 0, 90, 1, S.ab,
-                  function (v) { return fmt(v, 0) + '°'; },
-                  function (v) { S.ab = v; draw(); });
-  var s2 = slider(u.ctl, 'Elbow flexion', 0, 130, 1, S.fl,
-                  function (v) { return fmt(v, 0) + '°'; },
-                  function (v) { S.fl = v; draw(); });
-  var row = ctlRow(u.ctl);
-  var pb = playBtn(row, '▶ Raise the arm');
-  pb.setAttribute('data-unsafe', '1');
-  pb.addEventListener('click', function () {
-    if (timer) { clearInterval(timer); timer = null; pb.textContent = '▶ Raise the arm'; return; }
-    pb.textContent = '❚❚ Pause';
-    timer = setInterval(function () {
-      S.ab += dir * 2;
-      if (S.ab >= 90) { S.ab = 90; dir = -1; } else if (S.ab <= 0) { S.ab = 0; dir = 1; }
-      s1.quiet(S.ab); draw();
-    }, 60);
-  });
-  node._stop = function () {
-    if (timer) { clearInterval(timer); timer = null; pb.textContent = '▶ Raise the arm'; }
-  };
-
-  node._draw = draw;
-  draw();
-});
-
-/* ======================================================================
-   9. METHOD — the ten problem-solving steps, on one problem, all the way down
-
-   The lecture lists ten steps for solving a biomechanics problem, with a
-   note under step 6.  As a list it reads like advice.  Run it once,
-   slowly, on a real problem and it turns into a procedure, and two of the
-   steps earn their place loudly:
-
-     step 6, select the formula that contains the givens and the unknown,
-       which is where the choice of equation actually happens;
-     step 9, check to see if the answer makes sense.
-
-   The problem is the Tutor's Basic Math question 1, because it is one the
-   students will meet that evening.
-   ====================================================================== */
-D.register('method', function (node) {
-  /* The steps themselves are text in the slide (an <ol class="msteps"> next
-     to this figure) so that they can be edited like any other text; this
-     draws the diagram, which is step 3, and moves the highlight down the
-     list.  Click a step, or use the slider. */
-  var port = D.portrait();
-  var u = build(node, {});
-  var S = { step: 10 };
-  var sec = node.closest('section');
-  var list = sec ? sec.querySelector('ol.msteps') : null;
-  var items = list ? Array.prototype.slice.call(list.children) : [];
-  var feet = sec ? Array.prototype.slice.call(sec.querySelectorAll('.mfoot')) : [];
-  var N = items.length || 11;
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 560, h: port ? 230 : 250,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-  var VF = 14, A = 2, D0 = 8;
-  var VI = Math.sqrt(VF * VF - 2 * A * D0);
-
-  function draw() {
-    var K = C();
-    ax.clear();
-    var box = { x: 12, y: 10, w: ax.W - 24, h: ax.H - 20 };
-    var sc = new Scene(c, box).fit(-1.6, -2.2, 9.6, 2.6, 10);
-    c.save(); c.strokeStyle = K.INK; c.lineWidth = 3.4; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(sc.X(0), sc.Y(0)); c.lineTo(sc.X(8), sc.Y(0)); c.stroke();
-    c.lineWidth = 1.8;
-    c.beginPath(); c.moveTo(sc.X(0), sc.Y(-0.5)); c.lineTo(sc.X(0), sc.Y(0.5));
-    c.moveTo(sc.X(8), sc.Y(-0.5)); c.lineTo(sc.X(8), sc.Y(0.5)); c.stroke();
-    c.restore();
-    label(c, 'd = 8 m', sc.X(4), sc.Y(0) - 20, { size: 19, weight: 700, plate: true });
-    arrow(c, sc.X(0.4), sc.Y(1.3), sc.X(2.4), sc.Y(1.3), { color: K.ACC, width: 3, head: 12 });
-    label(c, S.step >= 8 ? 'Vᵢ = ' + fmt(VI, 2) + ' m/s' : 'Vᵢ = ?', sc.X(1.4), sc.Y(1.3) - 22,
-          { size: 19, color: K.ACC, weight: 700 });
-    arrow(c, sc.X(5.0), sc.Y(1.3), sc.X(7.8), sc.Y(1.3), { color: K.GRN, width: 3.6, head: 13 });
-    label(c, 'Vƒ = 14 m/s', sc.X(6.4), sc.Y(1.3) - 22, { size: 19, color: K.GRN, weight: 700 });
-    label(c, 'a = 2 m/s²', sc.X(4), sc.Y(-1.4), { size: 18, color: K.MUT, weight: 650 });
-  }
-  function show() {
-    items.forEach(function (li, i) {
-      li.classList.toggle('cur', i === S.step);
-      li.classList.toggle('later', i > S.step);
-    });
-    /* the note under the figure: step 6 (index 5) and step 9 (index 9) have
-       their own; everything else gets the general one */
-    var key = S.step === 5 ? '5' : S.step === 9 ? '9' : '';
-    feet.forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-at') === key); });
-    draw();
-  }
-
-  u.ctl.className = 'ictls';
-  var ss = slider(u.ctl, 'Step', 0, N - 1, 1, S.step,
-                  function (v) { var li = items[v]; return li ? li.getAttribute('data-num') : String(v); },
-                  function (v) { S.step = Math.round(v); show(); });
-  ss.quiet(S.step);
-  items.forEach(function (li, i) {
-    li.addEventListener('click', function () {
-      S.step = i; ss.quiet(i); show();
-    });
-  });
-
-  node._draw = draw;
-  show();
-});
-/* ======================================================================
-   10 and 11.  ONE MEASURED JUMP, TWICE — source slides 7 and 8
-
-   Marc: "can't you use some motion capture and force data that we have and
-   make an animation that plays that shows either the kinematics on one
-   slide and the forces on the other?"
-
-   So: the same trial, the same clock, the same figure, on both slides.
-   Slide 7 plays it with the markers only — the path of the centre of mass,
-   its height, its velocity and its acceleration, and nothing else, because
-   the lecture's definition of kinematics is "without regard to force".  Slide 8 plays
-   the same two and a quarter seconds with the force plates switched on.
-
-   The centre of mass is computed from the markers with Winter's segment
-   table, NOT by integrating the plate.  That is the whole point: taking it
-   from the plate would make slide 7 a kinetics slide wearing a disguise,
-   and it would turn slide 8's agreement into a tautology.  Computed the
-   long way, the acceleration the markers give and the acceleration
-   (F − mg)/m the plates give agree at r = 0.998 over the push, and the
-   markers alone put gravity at 9.72 m/s² in flight.  Both numbers are
-   printed by mkjump.js and quoted on the slide.
-
-   SUSU-46, a single vertical jump: 83 markers at 90 Hz over two plates at
-   450 Hz, resampled to 40 Hz.  It is the trial lecture 20 solves, so the
-   first lecture and the last one are looking at the same jump.
-   ====================================================================== */
-
-/* ------------------------------------------------- the shared machinery */
-/* the phases are found in the data rather than guessed at as offsets: the
-   bottom of the countermovement is where the centre of mass is lowest, and
-   a chip called "dip" that lands on a figure still standing upright is
-   worse than no chip at all */
-function jumpPhases(J) {
-  var z = J.com[1], low = J.onset, i;
-  for (i = J.onset; i < J.takeoff; i++) if (z[i] < z[low]) low = i;
-  return [['stand', 0], ['dip', low],
-          ['push', Math.round((low + J.takeoff) / 2)],
-          ['take-off', J.takeoff], ['flight', J.takeoff + 8],
-          ['land', J.land + 3]];
-}
-
-/* position, velocity and acceleration of the centre of mass, in metres and
-   seconds, differenced from the measured positions rather than stored */
-function jumpCom(J) {
-  var n = J.n, dt = 1 / J.rate, S = (J.comScale || 1) * 1000;
-  var z = J.com[1], x = J.com[0];
-  var h = [], v = [], a = [], i;
-  for (i = 0; i < n; i++) h.push(z[i] / S);
-  for (i = 0; i < n; i++) {
-    var lo = Math.max(0, i - 1), hi = Math.min(n - 1, i + 1);
-    v.push((z[hi] - z[lo]) / S / ((hi - lo) * dt));
-  }
-  for (i = 0; i < n; i++) {
-    var p = z[Math.max(0, i - 1)], q = z[i], r = z[Math.min(n - 1, i + 1)];
-    a.push((p - 2 * q + r) / S / (dt * dt));
-  }
-  return { h: h, v: v, a: a, mm: function (c, i) { return J.com[c][i] / (J.comScale || 1); } };
-}
-
-/* one mapping from the laboratory to the canvas, fixed over the whole
-   trial: scaling each frame to its own bounding box would hold the figure
-   still and the point of the slide is that it goes up */
-function jumpView(J, x0, y0, w, h, anchor) {
-  var zmax = 0, i, NJ = J.j.length;
-  for (i = 0; i < J.P.length; i += 2) if (J.P[i + 1] > zmax) zmax = J.P[i + 1];
-  zmax = Math.max(zmax, Math.max.apply(null, J.com[1]) / (J.comScale || 1)) + 90;
-  var k = Math.min(w / 760, (h - 10) / zmax);
-  var fy = y0 + h - 4;
-  return {
-    k: k, NJ: NJ,
-    X: function (mm) { return x0 + w * (anchor == null ? 0.5 : anchor)
-                              + (mm - 110) * k; },
-    Y: function (mm) { return fy - (mm - J.floor) * k; },
-    floorY: fy
-  };
-}
-
-function jumpBody(c, J, V, f, o) {
-  o = o || {};
-  var NJ = V.NJ, K = C(), i;
-  function px(j) {
-    return [V.X(J.P[(f * NJ + j) * 2]), V.Y(J.P[(f * NJ + j) * 2 + 1])];
-  }
-  c.save();
-  c.globalAlpha = o.alpha == null ? 1 : o.alpha;
-  c.strokeStyle = o.color || K.INK;
-  c.lineWidth = o.width || 3.2;
-  c.lineCap = 'round';
-  c.beginPath();
-  for (i = 0; i < J.links.length; i++) {
-    var a = px(J.links[i][0]), b = px(J.links[i][1]);
-    c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]);
-  }
-  c.stroke();
-  /* the head marker sits on top of the skull, so the neck-to-marker
-     distance is most of a head rather than a radius */
-  var hd = px(0), nk = px(1);
-  var rr = Math.max(3, Math.hypot(hd[0] - nk[0], hd[1] - nk[1]) * 0.29);
-  c.fillStyle = o.color || K.INK;
-  c.beginPath(); c.arc(hd[0], hd[1], rr, 0, 7); c.fill();
-  c.restore();
-}
-
-function jumpFloor(c, V, x0, w) {
-  var K = C();
-  c.save();
-  c.strokeStyle = K.MUT; c.globalAlpha = .55; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(x0, V.floorY); c.lineTo(x0 + w, V.floorY); c.stroke();
-  c.restore();
-}
-
-/* a small time plot that every one of these slides shares, with the
-   playhead where the figure is */
-function jumpPlot(c, box, t, y, f, o) {
-  var K = C(), i;
-  var lo = o.lo, hi = o.hi, n = y.length;
-  var X = function (i) { return box.x + box.w * i / (n - 1); };
-  var Y = function (v) { return box.y + box.h * (1 - (v - lo) / (hi - lo)); };
-  c.save();
-  c.strokeStyle = K.GRID; c.lineWidth = 1;
-  c.strokeRect(box.x, box.y, box.w, box.h);
-  if (o.zero != null && o.zero > lo && o.zero < hi) {
-    c.strokeStyle = K.MUT; c.globalAlpha = .45; c.setLineDash([4, 4]);
-    c.beginPath(); c.moveTo(box.x, Y(o.zero)); c.lineTo(box.x + box.w, Y(o.zero));
-    c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-  }
-  if (o.fill) {
-    c.fillStyle = o.fill;
-    c.beginPath(); c.moveTo(X(0), Y(o.zero == null ? lo : o.zero));
-    for (i = 0; i < n; i++) c.lineTo(X(i), Y(y[i]));
-    c.lineTo(X(n - 1), Y(o.zero == null ? lo : o.zero));
-    c.closePath(); c.fill();
-  }
-  c.strokeStyle = o.color || K.INK; c.lineWidth = 2.2; c.lineJoin = 'round';
-  c.beginPath();
-  for (i = 0; i < n; i++) (i ? c.lineTo : c.moveTo).call(c, X(i), Y(y[i]));
-  c.stroke();
-  /* the playhead */
-  c.strokeStyle = K.ACC; c.lineWidth = 1.6; c.globalAlpha = .75;
-  c.beginPath(); c.moveTo(X(f), box.y); c.lineTo(X(f), box.y + box.h); c.stroke();
-  c.globalAlpha = 1;
-  c.fillStyle = o.color || K.INK;
-  c.beginPath(); c.arc(X(f), Y(y[f]), 4, 0, 7); c.fill();
-  c.restore();
-  /* a plot with no scale on it is a picture, not a measurement */
-  label(c, minus(fmt(hi, o.dp == null ? 2 : o.dp)), box.x - 6, box.y + 7,
-        { align: 'right', size: 11.5, color: K.MUT, weight: 600 });
-  label(c, minus(fmt(lo, o.dp == null ? 2 : o.dp)), box.x - 6,
-        box.y + box.h - 7,
-        { align: 'right', size: 11.5, color: K.MUT, weight: 600 });
-  if (o.time || o.xlab) {
-    var xl = o.xlab || ['0 s', fmt(t[t.length - 1], 2) + ' s'];
-    label(c, xl[0], box.x, box.y + box.h + 12,
-          { align: 'left', size: 11.5, color: K.MUT, weight: 600 });
-    label(c, xl[1], box.x + box.w, box.y + box.h + 12,
-          { align: 'right', size: 11.5, color: K.MUT, weight: 600 });
-  }
-  label(c, o.title, box.x, box.y - 9, { align: 'left', size: o.size || 13,
-                                        color: K.MUT, weight: 700 });
-  label(c, minus(fmt(y[f], o.dp == null ? 2 : o.dp)) + (o.unit || ''),
-        box.x + box.w, box.y - 9,
-        { align: 'right', size: o.size || 13, color: o.color || K.INK,
-          weight: 750 });
-}
-
-/* the play, scrub and phase controls, which are the same on both slides */
-function jumpControls(u, J, state, redraw) {
-  var ph = jumpPhases(J);
-  var r1 = ctlRow(u.ctl);
-  keepOut(chips(r1, ph.map(function (p) { return [String(p[1]), p[0]]; }),
-                '0', function (k) {
-                  state.f = +k; state.playing = false;
-                  state.play.innerHTML = '▶ Play';
-                  state.sl.set(state.f); redraw();
-                }));
-  var r2 = ctlRow(u.ctl);
-  state.sl = slider(r2, 'frame', 0, J.n - 1, 1, 0,
-                    function (v) {
-                      return fmt(v / J.rate, 2) + ' s';
-                    },
-                    function (v) { state.f = Math.round(v); redraw(); });
-  state.play = playBtn(r2, '▶ Play');
-  state.play.addEventListener('click', function () {
-    state.playing = !state.playing;
-    state.play.innerHTML = state.playing ? '⏸ Pause' : '▶ Play';
-    if (state.playing) {
-      if (state.f >= J.n - 1) state.f = 0;
-      state.last = 0;
-      state.raf = requestAnimationFrame(state.step);
-    }
-  });
-  state.step = function (t) {
-    if (!state.playing) return;
-    if (!state.last || t - state.last > 1000 / 22) {
-      state.last = t || 0;
-      state.f++;
-      if (state.f >= J.n - 1) {
-        state.f = J.n - 1; state.playing = false;
-        state.play.innerHTML = '▶ Play';
-      }
-      state.sl.quiet(state.f); redraw();
-    }
-    state.raf = requestAnimationFrame(state.step);
-  };
-}
-
-/* fit.js zooms the whole slide body AFTER the widgets have drawn, and
-   inside a zoomed element clientWidth is reported in the zoomed element's
-   own units -- so the stage is 1280 units wide when the widget first draws
-   and 1721 a moment later.  Drawing once left a canvas two thirds of the
-   width it was given, which is why the plots ran off the right of it.  So
-   redraw whenever the box actually changes width. */
-function jumpWatch(u, draw) {
-  var was = 0;
-  function check() {
-    var w = u.stage.clientWidth || 0;
-    if (Math.abs(w - was) > 1) { was = w; draw(); }
-  }
-  if (window.ResizeObserver) new ResizeObserver(check).observe(u.stage);
-  window.addEventListener('resize', check);
-  [60, 180, 420, 900].forEach(function (ms) { setTimeout(check, ms); });
-}
-
-function jumpStage(u, port) {
-  var cv = u.cv, ctx = cv.getContext('2d');
-  u.stage.innerHTML = '';
-  u.stage.appendChild(cv);
-  return function () {
-    var dpr = window.devicePixelRatio || 1;
-    /* capped on a phone: fit.js widens a shrunk body, and a canvas whose
-       height follows its width would otherwise grow with every shrink */
-    var CW = Math.min(u.stage.clientWidth || 640, port ? 680 : 1e5);
-    /* On a phone, draw into a narrow coordinate box and stretch it to the
-       column, the same trick Axes uses: the labels, ticks and line widths are
-       in drawing units, so they come out about 1.7 times larger and can be
-       read at arm's length. */
-    var W = port ? 400 : CW, k = CW / W;
-    var H = port ? Math.round(W * 1.02)
-                 : Math.max(290, Math.min(340, Math.round(W * 0.27)));
-    cv.width = Math.round(CW * dpr); cv.height = Math.round(H * k * dpr);
-    cv.style.width = CW + 'px'; cv.style.height = Math.round(H * k) + 'px';
-    ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    return { c: ctx, W: W, H: H };
-  };
-}
-
-/* On a wide screen the figure stands to the left of the traces; on a phone
-   it stands above them.  The traces are not decoration -- the point of both
-   slides is reading a number off one while the figure is at that instant --
-   so the phone keeps them and loses figure size instead. */
-function jumpLayout(S, port, nplots) {
-  var W = S.W, H = S.H;
-  if (!port) {
-    var figW = Math.min(440, W * 0.30);
-    var TOP = 24, GAP = 32, BOT = 24;
-    /* nplots is 2 on the kinetics slide, which is also the one that hangs
-       force labels off the figure, so it gets a little more room to the
-       right of the body */
-    return { fig: { x: 0, y: 0, w: figW, h: H - 16,
-                    anchor: nplots === 2 ? 0.34 : 0.5 },
-             px: figW + 72, pw: W - figW - 72 - 58, top: TOP, gap: GAP,
-             ph: Math.round((H - TOP - BOT - (nplots - 1) * GAP) / nplots),
-             foot: H - 7, footAlign: 'left', footX: 4, size: 13,
-             lx: figW - 6 };
-  }
-  var figH = Math.round(H * 0.38);
-  var TOPp = figH + 30, GAPp = 34, BOTp = 30;
-  return { fig: { x: 0, y: 0, w: W, h: figH,
-                  anchor: nplots === 2 ? 0.34 : 0.5 },
-           px: 74, pw: W - 74 - 20, top: TOPp, gap: GAPp,
-           ph: Math.round((H - TOPp - BOTp - (nplots - 1) * GAPp) / nplots),
-           foot: H - 8, footAlign: 'center', footX: W / 2, size: 13,
-           lx: Math.round(W * 0.62) };
-}
-
-
-/* ====================================================================== */
-/* 10.  KINEMATICS — source slide 7                                          */
-/* ====================================================================== */
-D.register('jumpkin', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var J = DA && DA.jump;
-  if (!J) return;
-  var CM = jumpCom(J), dt = 1 / J.rate;
-  var st = { f: 0, playing: false, raf: 0, last: 0 };
-  var size = jumpStage(u, port);
-
-  function draw() {
-    var S = size(), c = S.c, W = S.W, H = S.H, K = C(), i;
-    var L = jumpLayout(S, port, 3), figW = L.fig.w;
-    var V = jumpView(J, L.fig.x, L.fig.y, figW, L.fig.h, L.fig.anchor);
-    jumpFloor(c, V, L.fig.x, figW);
-
-    /* where the centre of mass has been, and where it still has to go */
-    function cx(i) { return V.X(CM.mm(0, i)); }
-    function cy(i) { return V.Y(CM.mm(1, i)); }
-    c.save();
-    c.strokeStyle = K.ACC; c.globalAlpha = .22; c.lineWidth = 2;
-    c.beginPath();
-    for (i = 0; i < J.n; i++) (i ? c.lineTo : c.moveTo).call(c, cx(i), cy(i));
-    c.stroke();
-    c.globalAlpha = 1; c.lineWidth = 3;
-    c.beginPath();
-    for (i = 0; i <= st.f; i++) (i ? c.lineTo : c.moveTo).call(c, cx(i), cy(i));
-    c.stroke();
-    c.restore();
-
-    jumpBody(c, J, V, st.f, { color: K.INK, width: port ? 3.6 : 3.2 });
-    c.save();
-    c.fillStyle = K.ACC;
-    c.beginPath(); c.arc(cx(st.f), cy(st.f), 6, 0, 7); c.fill();
-    c.restore();
-    label(c, 'centre of mass', cx(st.f) + 11, cy(st.f) - 13,
-          { align: 'left', size: port ? 12 : 13, color: K.ACC, weight: 700,
-            plate: true });
-
-    /* the velocity it has at this instant, drawn on the figure */
-    var v = CM.v[st.f];
-    if (Math.abs(v) > 0.12) {
-      arrow(c, cx(st.f), cy(st.f), cx(st.f), cy(st.f) - v * 34,
-            { color: K.BLUE, width: 3, head: 10 });
-    }
-
-    var t = [];
-    for (i = 0; i < J.n; i++) t.push(i * dt);
-    var row = function (k) { return L.top + k * (L.ph + L.gap); };
-    jumpPlot(c, { x: L.px, y: row(0), w: L.pw, h: L.ph }, t, CM.h, st.f,
-             { title: port ? 'height of the centre of mass'
-                           : 'height of the centre of mass',
-               unit: ' m', color: K.ACC, lo: 0.6, hi: 1.5, size: L.size });
-    jumpPlot(c, { x: L.px, y: row(1), w: L.pw, h: L.ph }, t, CM.v, st.f,
-             { title: 'its vertical velocity', unit: ' m/s', color: K.BLUE,
-               lo: -3.6, hi: 3.2, zero: 0, size: L.size });
-    jumpPlot(c, { x: L.px, y: row(2), w: L.pw, h: L.ph }, t, CM.a, st.f,
-             { title: 'its vertical acceleration', unit: ' m/s²',
-               color: K.GRN, lo: -14, hi: 22, zero: 0, dp: 1, time: true,
-               size: L.size });
-    label(c, 'markers only — not one force on this slide', L.footX, L.foot,
-          { align: L.footAlign, size: port ? 11 : 12, color: K.MUT,
-            weight: 600 });
-  }
-
-  jumpControls(u, J, st, function () { draw(); say(); });
-  var rd = readout(u.ctl);
-  function say() {
-    var f = st.f, K = C();
-    var v = CM.v[f], a = CM.a[f];
-    var what = f >= J.land ? 'landing'
-             : f >= J.takeoff ? 'in the air'
-             : f < J.onset ? 'standing still'
-             : v < -0.15 ? 'the countermovement — going down'
-             : v < 0.15 && a > 2
-               ? 'the bottom of the dip — stopped, and already being '
-                 + 'accelerated upward'
-             : 'the push — going up, still on the floor';
-    rd.innerHTML = '<strong>' + fmt(f / J.rate, 2) + ' s</strong> — ' + what
-      + '. Height <strong>' + fmt(CM.h[f], 2) + ' m</strong>, velocity <strong>'
-      + minus(fmt(CM.v[f], 2)) + ' m/s</strong>, acceleration <strong>'
-      + minus(fmt(CM.a[f], 1)) + ' m/s²</strong>. '
-      + 'Every one of those came from the markers.';
-  }
-
-  jumpWatch(u, function () { draw(); });
-  draw(); say();
-  return { stop: function () {
-    st.playing = false; cancelAnimationFrame(st.raf); } };
-});
-
-
-/* ====================================================================== */
-/* 11.  KINETICS — source slide 8                                            */
-/* ====================================================================== */
-D.register('jumpkic', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var J = DA && DA.jump;
-  if (!J) return;
-  var CM = jumpCom(J), dt = 1 / J.rate, g = 9.81;
-  var bw = [], i;
-  for (i = 0; i < J.n; i++) bw.push(J.grf.tot[i] / J.bw);
-  var st = { f: 0, playing: false, raf: 0, last: 0 };
-  var size = jumpStage(u, port);
-
-  /* the impulse the floor has delivered over and above holding the jumper up --
-     the thing that becomes the take-off velocity */
-  var imp = [0];
-  for (i = 1; i < J.n; i++)
-    imp.push(imp[i - 1]
-             + ((J.grf.tot[i] + J.grf.tot[i - 1]) / 2 - J.bw) * dt);
-
-  function draw() {
-    var S = size(), c = S.c, W = S.W, H = S.H, K = C();
-    var L = jumpLayout(S, port, 2), figW = L.fig.w;
-    var V = jumpView(J, L.fig.x, L.fig.y, figW, L.fig.h, L.fig.anchor);
-    jumpFloor(c, V, L.fig.x, figW);
-    jumpBody(c, J, V, st.f, { color: K.INK, width: port ? 3.6 : 3.2 });
-
-    var cxp = V.X(CM.mm(0, st.f)), cyp = V.Y(CM.mm(1, st.f));
-    /* 3.4 body weights is a little over the biggest force in the trial, so
-       the longest arrow of the jump just fits the figure */
-    var FSC = (L.fig.h - 36) / (3.4 * J.bw);
-
-    /* body weight: always there, always the same, and always at the centre
-       of mass, which is why it is drawn from the dot and not from the feet */
-    arrow(c, cxp, cyp, cxp, cyp + J.bw * FSC,
-          { color: K.MUT, width: 3, head: 10 });
-    label(c, 'weight', cxp - 12, cyp + J.bw * FSC * 0.42,
-          { align: 'right', size: port ? 12 : 13, color: K.MUT, weight: 700,
-            plate: true });
-    label(c, fmt(J.bw, 0) + ' N', cxp - 12, cyp + J.bw * FSC * 0.42 + 17,
-          { align: 'right', size: port ? 12 : 13, color: K.MUT, weight: 700,
-            plate: true });
-
-    /* what the floor pushes back with, from the place it pushes from */
-    var F = J.grf.tot[st.f], fx = 2 * J.grf.fx[st.f];
-    var lx = L.fig.x + L.lx;
-    if (F > 8) {
-      var ox = V.X(J.grf.cx[st.f]), oy = V.floorY;
-      var ty = oy - F * FSC;
-      arrow(c, ox, oy, ox + fx * FSC, ty,
-            { color: K.BLUE, width: 4, head: 12 });
-      c.save(); c.fillStyle = K.BLUE;
-      c.beginPath(); c.arc(ox, oy, 4.5, 0, 7); c.fill(); c.restore();
-      label(c, 'ground reaction', lx, Math.max(13, ty - 4),
-            { align: 'right', size: port ? 12 : 13, color: K.BLUE,
-              weight: 700, plate: true });
-      label(c, fmt(F, 0) + ' N  ·  ' + fmt(F / J.bw, 2) + ' BW',
-            lx, Math.max(31, ty + 15),
-            { align: 'right', size: port ? 12 : 14, color: K.BLUE,
-              weight: 750, plate: true });
-    } else {
-      label(c, 'nothing is touching the floor',
-            L.fig.x + figW / 2, V.floorY - 16,
-            { size: port ? 12 : 13, color: K.MUT, weight: 650, plate: true });
-    }
-    c.save(); c.fillStyle = K.ACC;
-    c.beginPath(); c.arc(cxp, cyp, 5, 0, 7); c.fill(); c.restore();
-
-    var t = [];
-    for (i = 0; i < J.n; i++) t.push(i * dt);
-    jumpPlot(c, { x: L.px, y: L.top, w: L.pw, h: L.ph }, t, bw, st.f,
-             { title: 'ground reaction force, in body weights', unit: ' BW',
-               color: K.BLUE, lo: 0, hi: 3.4, zero: 1, fill: K.FILL,
-               size: L.size });
-    jumpPlot(c, { x: L.px, y: L.top + L.ph + L.gap, w: L.pw, h: L.ph },
-             t, CM.a, st.f,
-             { title: 'and the acceleration it produced', unit: ' m/s²',
-               color: K.GRN, lo: -14, hi: 22, zero: 0, dp: 1, time: true,
-               size: L.size });
-    label(c, port ? 'above the dashed line it is speeding up'
-                  : 'above the dashed line the body is speeding up, below it, slowing '
-                    + 'down',
-          L.footX, L.foot,
-          { align: L.footAlign, size: port ? 11 : 12, color: K.MUT,
-            weight: 600 });
-  }
-
-  jumpControls(u, J, st, function () { draw(); say(); });
-  var rd = readout(u.ctl);
-  function say() {
-    var f = st.f, F = J.grf.tot[f], net = F - J.bw;
-    var what = F < 8 ? 'nothing but gravity'
-             : F < J.bw ? 'less than body weight, so the body is accelerating downward'
-             : 'more than body weight, so the body is accelerating upward';
-    rd.innerHTML = '<strong>' + fmt(f / J.rate, 2) + ' s</strong> — the floor '
-      + 'pushes with <strong>' + fmt(F, 0) + ' N</strong> ('
-      + fmt(F / J.bw, 2) + ' body weights) against a body weight of <strong>'
-      + fmt(J.bw, 0) + ' N</strong>: ' + what + '. Net <strong>'
-      + minus(fmt(net, 0)) + ' N</strong> on <strong>' + fmt(J.mass, 1)
-      + ' kg</strong> is <strong>' + minus(fmt(net / J.mass, 1))
-      + ' m/s²</strong>, and the markers measured <strong>'
-      + minus(fmt(CM.a[f], 1)) + ' m/s²</strong>.';
-  }
-
-  jumpWatch(u, function () { draw(); });
-  draw(); say();
-  return { stop: function () {
-    st.playing = false; cancelAnimationFrame(st.raf); } };
-});
-/* ======================================================================
-   12.  WHAT BIOMECHANICS IS — one stride, both kinds of force
-
-   Marc: "on slide 4 instead of the image can you have a constant playing
-   motion cap and forces of a person walking", and then: "have the
-   animation on the right side of the page (larger) and with graphs of
-   internal and external force."
-
-   One measured stride plays on a loop, and beside it are the two things
-   the definition names, as they change through the stride:
-
-     EXTERNAL, and measured.  The ground reaction under the right foot,
-     drawn from the centre of pressure the plate reported, at the newtons
-     the plate reported.  Nothing here is modelled.
-
-     INTERNAL, and not measured.  The plantarflexor moment the ankle must
-     be producing to hold that force at that distance — (COP − ankle) × F,
-     computed on every frame rather than stored — and the Achilles force
-     that implies on a 50 mm moment arm.  No instrument in the room
-     measured it, and that is the point of the slide.
-
-   The two graphs share ONE newton scale on purpose.  The internal force
-   runs at more than twice the external one at push-off, and a room sees
-   that from across the room only if the two curves are drawn to the same
-   axis.  Body weight is marked on both for the same reason.
-
-   The Achilles curve is clamped at zero: a tendon pulls and cannot push,
-   so early in stance, when the moment at the ankle is a dorsiflexor one,
-   the plantarflexors are simply not the muscles doing the work.
-
-   The figure walks on the spot: the pelvis is subtracted so one stride can
-   loop without the body jumping back across the floor, and the ground
-   ticks scroll underneath at the speed the body would have been moving.
-   ====================================================================== */
-D.register('walkloop', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var B = DA && DA.body;
-  if (!B || !B.G) return;
-
-  var NJ = B.j.length, IX = {};
-  B.j.forEach(function (n, i) { IX[n] = i; });
-  var ACHILLES = 0.05;                       /* metres, assumed */
-  var BW = B.mass * 9.81;
-
-  /* ------------------------------------------------- reading the stride */
-  function at(name, f) {
-    var i = (f * NJ + IX[name]) * 3;
-    return [B.P[i] / 1000, B.P[i + 1] / 1000, B.P[i + 2] / 1000];
-  }
-  function grf(f) {
-    var i = f * 6;
-    return { F: [B.G[i], B.G[i + 1], B.G[i + 2]],
-             C: [B.G[i + 3] / 1000, B.G[i + 4] / 1000, B.G[i + 5] / 1000],
-             on: B.G[i + 2] > 25 };
-  }
-  /* the moment the plantarflexors must be making, from the measured force
-     and the measured ankle: M = (COP - ankle) x F, sagittal component */
-  function ankleM(f) {
-    var g = grf(f);
-    if (!g.on) return 0;
-    var a = at('ankR', f);
-    return -((g.C[2] - a[2]) * g.F[0] - (g.C[0] - a[0]) * g.F[2]);
-  }
-
-  /* the two curves, one value a frame */
-  var EXT = [], INT = [], PCT = [], f, i;
-  for (f = 0; f < B.n; f++) {
-    EXT.push(grf(f).on ? grf(f).F[2] : 0);
-    INT.push(Math.max(0, ankleM(f)) / ACHILLES);
-    PCT.push(100 * f / (B.n - 1));
-  }
-  var TOP = Math.max(Math.max.apply(null, EXT), Math.max.apply(null, INT));
-  var SCALE = Math.ceil(TOP * 1.08 / 250) * 250;      /* one axis for both */
-
-  var span = (function () {
-    var hi = -1e9, ff, k;
-    for (ff = 0; ff < B.n; ff++)
-      for (k = 0; k < NJ; k++) {
-        var p = at(B.j[k], ff);
-        if (p[2] > hi) hi = p[2];
-      }
-    return { hi: hi };
-  })();
-
-  /* ------------------------------------------------------------ the loop */
-  f = 0;
-  var t0 = 0, raf = 0, live = true;
-  var PERIOD = (B.stride || 1.11) * 1000;
-
-  var cv = u.cv, ctx = cv.getContext('2d');
-  u.stage.innerHTML = '';
-  u.stage.appendChild(cv);
-
-  function draw() {
-    var dpr = window.devicePixelRatio || 1;
-    var CW = Math.min(u.stage.clientWidth || 640, port ? 680 : 1e5);
-    /* phone: a narrow drawing box stretched to the column, so the labels
-       come out readable (see jumpStage) */
-    var W = port ? 400 : CW, k = CW / W;
-    var H = port ? Math.round(W * 1.18)
-                 : Math.max(340, Math.min(520, Math.round(W * 0.69)));
-    cv.width = Math.round(CW * dpr); cv.height = Math.round(H * k * dpr);
-    cv.style.width = CW + 'px'; cv.style.height = Math.round(H * k) + 'px';
-    ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    var c = ctx, K = C();
-
-    /* on a wide box the figure stands on the left and the graphs fill the
-       right; on a phone the figure goes on top and the graphs below it */
-    var fig = port ? { x: 0, y: 0, w: W, h: Math.round(H * 0.46) }
-                   : { x: 0, y: 0, w: Math.round(W * 0.37), h: H - 8 };
-    var floorY = fig.y + fig.h - 34;
-    var k = Math.min((floorY - fig.y - 30) / (span.hi + 0.05),
-                     fig.w / 1.25);
-    var px0 = at('pelvis', f)[0];
-    var cx = fig.x + fig.w * 0.5;
-    function X(x) { return cx + (x - px0) * k; }
-    function Y(z) { return floorY - z * k; }
-
-    /* the ground, with ticks that travel at the walking speed, so that a
-       figure walking on the spot still reads as going somewhere */
-    c.save();
-    c.strokeStyle = K.MUT; c.globalAlpha = .5; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(fig.x + 4, floorY);
-    c.lineTo(fig.x + fig.w - 4, floorY); c.stroke();
-    c.globalAlpha = .28; c.lineWidth = 1.5;
-    var step = 0.25;
-    var phase = ((-px0 / step) % 1 + 1) % 1;
-    for (i = -2; i < fig.w / (step * k) + 2; i++) {
-      var tx = fig.x + (i + phase) * step * k;
-      if (tx < fig.x + 4 || tx > fig.x + fig.w - 4) continue;
-      c.beginPath(); c.moveTo(tx, floorY); c.lineTo(tx, floorY + 9); c.stroke();
-    }
-    c.restore();
-
-    /* the body: near side solid, far side faint */
-    c.save();
-    c.lineCap = 'round';
-    for (i = 0; i < B.links.length; i++) {
-      var L = B.links[i], a = at(L[0], f), b = at(L[1], f);
-      var far = L[2] === 'l';
-      c.strokeStyle = K.INK;
-      c.globalAlpha = far ? 0.3 : 1;
-      c.lineWidth = far ? 3.4 : (port ? 5 : 5.2);
-      c.beginPath(); c.moveTo(X(a[0]), Y(a[2])); c.lineTo(X(b[0]), Y(b[2]));
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-    var hd = at('head', f), nk = at('neck', f);
-    var r = Math.max(6, Math.abs(Y(hd[2]) - Y(nk[2])) * 0.5);
-    c.fillStyle = K.INK;
-    c.beginPath(); c.arc(X(hd[0]), Y(hd[2]), r, 0, 7); c.fill();
-    c.restore();
-
-    /* ---- EXTERNAL: what the plate measured */
-    var g = grf(f), M = ankleM(f);
-    var FSC = (floorY - fig.y - 24) / SCALE;
-    if (g.on) {
-      var ox = X(g.C[0]), oy = Y(0);
-      arrow(c, ox, oy, ox + g.F[0] * FSC, oy - g.F[2] * FSC,
-            { color: K.BLUE, width: port ? 4.5 : 5, head: 13 });
-      c.save(); c.fillStyle = K.BLUE;
-      c.beginPath(); c.arc(ox, oy, 5, 0, 7); c.fill(); c.restore();
-    }
-
-    /* ---- INTERNAL: what nothing measured.  A line of action up the back
-       of the shank from the heel, drawn at a thickness that follows it. */
-    if (g.on && M > 4) {
-      var ank = at('ankR', f), kne = at('kneeR', f), hee = at('heelR', f);
-      var ux = kne[0] - ank[0], uz = kne[2] - ank[2];
-      var nn = Math.hypot(ux, uz) || 1;
-      var top = [hee[0] + ux / nn * 0.30, hee[2] + uz / nn * 0.30];
-      c.save();
-      c.strokeStyle = K.ACC; c.lineCap = 'round';
-      c.lineWidth = 2 + 8 * Math.min(1, INT[f] / SCALE);
-      c.globalAlpha = .9;
-      c.beginPath(); c.moveTo(X(hee[0]), Y(hee[2]));
-      c.lineTo(X(top[0]), Y(top[1])); c.stroke();
-      c.restore();
-      arrow(c, X(hee[0]), Y(hee[2]), X(top[0]), Y(top[1]),
-            { color: K.ACC, width: 2, head: 12 });
-    }
-
-    /* ---- the two graphs, on one newton scale */
-    var gx, gy, gw, gh, gap = port ? 46 : 54;
-    if (port) {
-      gx = 64; gw = W - gx - 16;
-      gy = fig.y + fig.h + 34;
-      gh = Math.round((H - gy - 34 - gap) / 2);
-    } else {
-      gx = fig.x + fig.w + 58; gw = W - gx - 10;
-      gy = 34;
-      gh = Math.round((H - gy - 34 - gap) / 2);
-    }
-    var sz = port ? 12.5 : 13.5;
-    jumpPlot(c, { x: gx, y: gy, w: gw, h: gh }, PCT, EXT, f,
-             { title: 'external · ground reaction, measured',
-               unit: ' N', color: K.BLUE, lo: 0, hi: SCALE, zero: BW,
-               dp: 0, size: sz });
-    jumpPlot(c, { x: gx, y: gy + gh + gap, w: gw, h: gh }, PCT, INT, f,
-             { title: 'internal · Achilles, computed',
-               unit: ' N', color: K.ACC, lo: 0, hi: SCALE, zero: BW,
-               dp: 0, size: sz, xlab: ['0', '100% of the stride'] });
-
-    /* what the dashed line is, said once */
-    label(c, 'body weight', gx + gw - 4, gy + gh * (1 - BW / SCALE) - 9,
-          { align: 'right', size: port ? 11 : 12.5, color: K.MUT,
-            weight: 650, plate: true });
-  }
-
-  /* --------------------------------------------------------------- play */
-  function tick(t) {
-    if (!live) return;
-    if (!t0) t0 = t;
-    var p = (((t - t0) / PERIOD) % 1 + 1) % 1;
-    var nf = Math.min(B.n - 1, Math.floor(p * B.n));
-    if (nf !== f) { f = nf; draw(); }
-    raf = requestAnimationFrame(tick);
-  }
-
-  var was = 0;
-  function check() {
-    var w = u.stage.clientWidth || 0;
-    if (Math.abs(w - was) > 1) { was = w; draw(); }
-  }
-  if (window.ResizeObserver) new ResizeObserver(check).observe(u.stage);
-  window.addEventListener('resize', check);
-  [60, 180, 420, 900].forEach(function (ms) { setTimeout(check, ms); });
-
-  draw();
-  raf = requestAnimationFrame(tick);
-  return { stop: function () { live = false; cancelAnimationFrame(raf); },
-           start: function () {
-             if (live) return;
-             live = true; t0 = 0; raf = requestAnimationFrame(tick);
-           } };
-});
-
-window.IA = { triFromSSS: triFromSSS, triFromSAS: triFromSAS,
-              triFromAAS: triFromAAS, triRight: triRight, triPoints: triPoints,
-              expoCheck: expoCheck, eqSolve: eqSolve,
-              bodyAt: bodyAt, bodyOrigin: bodyOrigin, proj: proj,
-              planeQuad: planeQuad, RAD: RAD, DEG: DEG };
 D.boot();
-})();
 
-/* ======================================================================
-   The running skeleton on slide 5 is a CSS sprite; a click pauses it and
-   plays it again.  It runs only while its slide is showing.
-   ====================================================================== */
-(function () {
-  function sync() {
-    var cur = window.Reveal && Reveal.getCurrentSlide();
-    Array.prototype.forEach.call(document.querySelectorAll('.runsprite'), function (r) {
-      if (!r._wired) {
-        r._wired = true;
-        r.addEventListener('click', function () { r.classList.toggle('paused'); r._user = r.classList.contains('paused'); });
-        r.addEventListener('keydown', function (e) {
-          if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); r.click(); }
-        });
-      }
-      var here = cur && cur.contains(r);
-      r.classList.toggle('paused', !here || !!r._user);
-    });
-  }
-  if (window.Reveal) {
-    if (Reveal.isReady && Reveal.isReady()) sync(); else Reveal.on('ready', sync);
-    Reveal.on('slidechanged', sync);
-  }
 })();
