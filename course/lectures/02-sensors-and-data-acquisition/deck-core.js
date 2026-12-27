@@ -48,6 +48,29 @@ readTheme();
 var MOBILE_W = 400;
 
 function card() { return getComputedStyle(document.documentElement).getPropertyValue('--card').trim(); }
+/* ---------------- memory on phones and tablets ----------------
+   A phone gives all canvases together a fixed amount of memory (iPhones: a few
+   hundred megabytes) and closes the page when a lecture wants more. So on a touch
+   screen only the figures of the slide on screen and of its two neighbours have
+   a full canvas; the others wait at a fifth of a pixel and are drawn again when
+   their slide comes near. A figure without node._draw keeps its canvas. */
+/* iPhones before iOS 16 have no roundRect */
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(+r || 0, Math.abs(w) / 2, Math.abs(h) / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+var LEAN = !/print-pdf/i.test(location.search) && !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches), LEANCV = [], keepFull = false;
+function leanSize(cv, on) {
+  var a = cv._ax; if (cv._on === on) return false;
+  cv._on = on; var k = on ? a.dpr : .2; cv.width = Math.round(a.W * k); cv.height = Math.round(a.H * k);
+  a.c.setTransform(cv.width / a.W, 0, 0, cv.height / a.H, 0, 0); return on;
+}
+function leanSlides(sec) {
+  if (!LEAN || !window.Reveal || !Reveal.getSlides) return;
+  var all = Reveal.getSlides(), i = all.indexOf(sec || Reveal.getCurrentSlide()), wake = []; if (i < 0) return;
+  LEANCV = LEANCV.filter(function (cv) { return cv.isConnected; });
+  LEANCV.forEach(function (cv) { if (all.slice(Math.max(0, i - 1), i + 2).some(function (s) { return s.contains(cv); })) return; leanSize(cv, false); });
+  LEANCV.forEach(function (cv) { if (cv._on || !all.slice(Math.max(0, i - 1), i + 2).some(function (s) { return s.contains(cv); })) return; leanSize(cv, true); var n = cv.closest('.iplot'); if (n && wake.indexOf(n) < 0) wake.push(n); });
+  wake.forEach(function (n) { if (n._draw) { try { n._draw(); } catch (e) {} } });
+}
+
 function Axes(cv, o) {
   this.cv = cv; this.o = o;
   var w = o.w || 560, h = o.h || 320;
@@ -65,7 +88,8 @@ function Axes(cv, o) {
 
   this.W = w; this.H = h; this.portrait = portrait;
   var dpr = Math.max(2, window.devicePixelRatio || 1);
-  cv.width = this.W * dpr; cv.height = this.H * dpr;
+  var small = LEAN && !keepFull;
+  if (!small) { cv.width = this.W * dpr; cv.height = this.H * dpr; }
   cv.style.width = '100%';
   /* A figure we just rescaled WANTS to be stretched past its coordinate box —
      that is the whole trick, and the backing store is 2× or better so it stays
@@ -81,7 +105,8 @@ function Axes(cv, o) {
   var most = !portrait && w >= 1000 && h < w * 0.39 && card() ? Math.round(this.W * 1.13) : this.W;
   cv.style.maxWidth = stretch ? '680px' : most + 'px';
   cv.style.height = 'auto';
-  this.c = cv.getContext('2d'); this.c.scale(dpr, dpr);
+  this.c = cv.getContext('2d'); this.dpr = dpr;
+  if (small) { cv._ax = this; cv._on = null; cv.style.aspectRatio = this.W + ' / ' + this.H; LEANCV.push(cv); leanSize(cv, false); } else this.c.scale(dpr, dpr);
   this.pl = pl; this.pr = pr; this.pt = pt; this.pb = pb;
   this.setRange(o.xmin, o.xmax, o.ymin, o.ymax);
 }
@@ -285,10 +310,17 @@ function warnBox(n, msg) {
   d.innerHTML = msg;
   n.appendChild(d);
 }
+function keepIt(n, name) {
+  var kids = Array.prototype.slice.call(n.querySelectorAll('.iwrap')); if (!kids.length) return;
+  kids.forEach(function (k) { k.parentNode.removeChild(k); }); keepFull = true; try { MAP[name](n, n.dataset); } finally { keepFull = false; }
+}
 function make(n) {
   var name = n.getAttribute('data-widget');
   if (MAP[name]) {
-    try { MAP[name](n, n.dataset); }
+    try {
+      MAP[name](n, n.dataset);
+      if (LEAN && !n._draw && n.querySelector('canvas') && n.childNodes.length && LEANCV.some(function (c) { return n.contains(c); })) keepIt(n, name);
+    }
     catch (e) {
       console.error(name, e);
       warnBox(n, '<b>This figure could not be drawn.</b> ' + name + ' &mdash; ' +
@@ -313,13 +345,16 @@ function reboot() {
   Array.prototype.forEach.call(document.querySelectorAll('.iplot'), function (n) {
     if (n._stop) { try { n._stop(); } catch (e) {} }
     n._draw = n._stop = n._start = null;
+    Array.prototype.forEach.call(n.querySelectorAll('canvas'), function (c) { c.width = c.height = 0; });
     n.innerHTML = '';
     make(n);
   });
+  leanSlides();
 }
 
 function init() {
   Array.prototype.forEach.call(document.querySelectorAll('.iplot'), make);
+  if (LEAN && window.Reveal) { leanSlides(); Reveal.on('ready', function () { leanSlides(); }); Reveal.on('slidechanged', function (ev) { leanSlides(ev.currentSlide); }); }
   window.addEventListener('ephe341-theme', function () {
     readTheme();
     Array.prototype.forEach.call(document.querySelectorAll('.iplot'), function (n) {

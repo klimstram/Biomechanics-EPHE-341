@@ -1298,3 +1298,11 @@ themselves, phones that scroll. No slide was merged, retitled or reworded (01b k
 - The Mixamo mannequins and their credit are gone from all decks.
 - Not used any more, not deleted: `in1adata.js` (4 decks), `moves.js`, `parts.js`, most of `figs/` in 01a,
   all of `figs/` in review-planes-and-axes and 01b.
+
+### Memory on phones (2026-12-26, `deck-core.js` / lecture 3 `interactives.js` `?v=20261230a`)
+
+Marc's phone gave an error on lecture 20 slide 1 and lecture 18 slide 9. Every canvas was full size all the time: 389 MB in
+lecture 20, 469 MB in lecture 14, more than an iPhone gives a page. On touch screens now only the figures of the slide on
+screen and its two neighbours have a full canvas (`leanSlides` in `deck-core.js`), at most 95 MB. A figure must set
+`node._draw`, or it keeps its full canvas. Computers and the handouts are not affected. On a phone reveal is in
+its scroll view, where all slides are on the page at once.
