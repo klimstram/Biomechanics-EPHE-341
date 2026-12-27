@@ -184,8 +184,10 @@ Worth saying out loud: 30 N on this beam is 1200 µε, a big strain for metal, a
   <h2>Sensor example: strain gauge</h2>
   <p class="lead">We could measure the voltage in conditions where the beam was <strong>compressed</strong>, in
      <strong>tension</strong>, or <strong>at rest</strong> — and we could watch it change as the force does.</p>
-  <div class="iplot wide" data-widget="strain"></div>
+  <div class="iplot wide" data-widget="strain" data-nowarm="1"></div>
   <aside class="notes">Drag the force slider first: positive force puts the top gauge in tension, the resistance climbs above 120 Ω, and the output voltage rises. Negative does the opposite.
+The two gauges always do opposite things. Show the top gauge first, then the bottom gauge, then both. At 30 N down, with 10 mA through each gauge, the top goes from 1.2000 to 1.2029 V and the bottom from 1.2000 to 1.1971 V. Add those two changes and they cancel, so we take the difference: 5.8 mV, twice what one gauge gives. The 1.2 V they share drops out, and so does anything that changes both gauges equally, such as temperature or a straight pull along the beam. The sign tells you which way the beam was pushed.
+The four gauges on the beam at the start (R1 to R4) do the same thing with two on top and two underneath. That circuit is a Wheatstone bridge, and it gives four times the output of the same bridge with one gauge.
 Then press "Wobble the beam": now fluctuations in force make the beam alternate between compression and tension, and the trace on the right is a signal that tells us about force application.
 Measurement devices typically emit a voltage for a change in some variable of interest. The emitted voltage is an ANALOG signal. To be stored by a computer it must be converted to a DIGITAL signal, through a process called sampling — which is where we go next.</aside>
 </section>
@@ -803,7 +805,7 @@ Reveal.initialize(Object.assign({
 }, window.DECK_GEOM || {}));
 </script>
 <script src="deck-core.js?v=20261230a"></script>
-<script src="sensors.js?v=20261225d"></script>
+<script src="sensors.js?v=20261230c"></script>
 <script src="deck-tools.js?v=20261225d"></script>
 <script src="skin.js?v=20261226d"></script>
 <script src="fit.js?v=20261225d"></script>

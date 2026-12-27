@@ -32,224 +32,109 @@ function labelled(host, text, node) {
 
 /* ============================================================
    1. STRAIN GAUGE
-   Bend the beam and watch the resistance, and therefore the voltage,
-   follow. V = IR is the whole trick.
+   Bend the beam: one gauge is in tension while the other is in compression.
+   Show one, the other, or both and the difference between them.
    ============================================================ */
-D.register('strain', function (node, d) {
-  var u = build(node);
-  u.cv.parentNode.parentNode.classList.add('isplit', 'iimu');
-  var side = el('div', 'icalc');
-  u.cv.parentNode.parentNode.insertBefore(side, u.ctl);
-  /* This one draws in raw pixels rather than through the axes, so it cannot be
-     rescaled automatically. In portrait the beam goes above the trace instead
-     of beside it, in a squarer box. */
-  var TALL = D.portrait();
-  var CW = TALL ? 545 : 1076, CH = TALL ? 500 : 318;
-  var ax = new Axes(u.cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0,
-                            fluid: false,
-                            xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
-  if (!TALL) u.cv.style.maxWidth = '1040px';
-  var out = readout(u.ctl);
-
-  var GF = 2.0, R0 = 120, VEX = 5.0;      /* gauge factor, ohms, excitation volts */
-  var force = 0, wobbling = false, running = false, raf = null, t0 = 0, vt = 0;
-  var hist = [];                           /* [t, volts] */
-  var TH = 3.2;                            /* seconds of trace */
-
-  function strainOf(f) { return f * 4e-5; }   /* µε per newton, a plausible beam */
+D.register('strain', function (node) {
+  var TALL = D.portrait(), u = build(node);
+  var CW = TALL ? 470 : 1120, CH = TALL ? 764 : 366;
+  var ax = new Axes(u.cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0, fluid: false, xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
+  var GF = 2.0, R0 = 120, I0 = 0.010;      /* gauge factor, ohms, amperes held constant (as in the Ohm's law figure) */
+  var PRINT = /print-pdf/i.test(location.search);
+  var show = PRINT ? 'both' : 'top', force = 0, wobbling = false, running = false, raf = null, t0 = 0, vt = 0, ph0 = 0;
+  var hist = [], TH = 6;                   /* [t, newtons], seconds of trace */
+  function strainOf(f) { return f * 4e-5; }                       /* 40 µε per newton, a plausible beam */
+  function mV(f) { return I0 * GF * strainOf(f) * R0 * 1000; }    /* change in the voltage across ONE gauge */
+  var FT = function (w, s) { return w + ' ' + s + 'px Inter,ui-sans-serif,system-ui,sans-serif'; };
+  function sgn(v, n) { var a = Math.abs(v).toFixed(n); return (+a === 0 ? '' : v > 0 ? '+' : '−') + a; }
 
   function draw() {
-    var c = ax.c, K = C(), i;
-    var eps = strainOf(force);
-    var dR = GF * eps * R0;
-    var vout = VEX * GF * eps * 1000;        /* mV, full bridge */
-    ax.clear();
+    var c = ax.c, K = C(), i, S = TALL ? 1.2 : 1, eps = strainOf(force), up = force > 0, on = Math.abs(force) >= 0.5;
+    var T = { r: R0 * (1 + GF * eps), n: 'top gauge', col: K.ACC, sg: 1 }, B = { r: R0 * (1 - GF * eps), n: 'bottom gauge', col: K.BLUE, sg: -1 };
+    ax.clear(); c.save(); c.lineJoin = c.lineCap = 'round'; c.textBaseline = 'middle';
 
-    /* ---- the beam, bent ---- */
-    /* a downward tip load bends the beam down and puts the TOP fibres in tension,
-       so a positive force here means "push the tip down" */
-    var bx = TALL ? 60 : 46, by = TALL ? 120 : 140,
-        bw = TALL ? 430 : 444, bh = 26, bend = force * 0.34;
-    c.save();
-    c.fillStyle = K.PLATE; c.strokeStyle = K.PANEL; c.lineWidth = 1;
-    c.fillRect(bx - 22, by - 44, 22, bh + 88);          /* the wall */
-    c.strokeRect(bx - 22, by - 44, 22, bh + 88);
-    function beamY(x, off) {                             /* cantilever shape */
-      var s = (x - bx) / bw;
-      return by + off + bend * s * s * (3 - s) / 2;
-    }
-    c.beginPath();
-    c.moveTo(bx, beamY(bx, 0));
-    for (i = 0; i <= 40; i++) { var x = bx + bw * i / 40; c.lineTo(x, beamY(x, 0)); }
-    for (i = 40; i >= 0; i--) { var x2 = bx + bw * i / 40; c.lineTo(x2, beamY(x2, bh)); }
-    c.closePath();
-    c.fillStyle = K.FILL0; c.fill();
-    c.strokeStyle = K.INK; c.lineWidth = 1.6; c.stroke();
-
-    /* ---- the two gauges, top and bottom ---- */
-    [[0, 'top'], [bh, 'bottom']].forEach(function (g) {
-      var off = g[0], top = g[1] === 'top';
-      var stretched = top ? force > 0 : force < 0;
-      var mag = Math.min(1, Math.abs(force) / 100);
-      var col = Math.abs(force) < 1 ? K.MUT : (stretched ? K.ACC : K.BLUE);
-      var gx = bx + 70, gw = 120;
-      c.save();
-      c.strokeStyle = col; c.lineWidth = 2.2; c.lineCap = 'round';
-      var n = 7, amp = 6 * (1 + (stretched ? -0.3 : 0.3) * mag);
-      c.beginPath();
-      for (i = 0; i <= n * 2; i++) {
-        var xx = gx + gw * i / (n * 2);
-        var yy = beamY(xx, off) + (top ? -5 : 5) + ((i % 2) ? -amp : amp) * (top ? 1 : -1) * 0.5;
-        i ? c.lineTo(xx, yy) : c.moveTo(xx, yy);
-      }
-      c.stroke(); c.restore();
-      /* the legend goes under the beam, where there is room for it */
-      if (Math.abs(force) > 1) {
-        var ly = (TALL ? 236 : 254) + (top ? 0 : 22);
-        c.fillStyle = col;
-        c.fillRect(bx, ly - 4, 16, 3);
-        c.font = '600 12.5px ui-sans-serif,system-ui,sans-serif';
-        c.textAlign = 'left'; c.textBaseline = 'middle';
-        c.fillText((top ? 'top gauge — ' : 'bottom gauge — ') +
-          (stretched ? 'stretched, resistance up' : 'squeezed, resistance down'), bx + 24, ly - 3);
-      }
+    /* the beam: a downward push (+) bends it down and puts the TOP in tension */
+    var bx = 40, by = TALL ? 88 : 84, bw = TALL ? 396 : 424, bh = 24, bend = force * 0.34;
+    function Y(x, o) { var s = (x - bx) / bw; return by + o + bend * s * s * (3 - s) / 2; }
+    c.fillStyle = K.PANEL; c.strokeStyle = K.INK; c.lineWidth = 1.5; c.beginPath(); c.roundRect(bx - 26, by - 46, 26, bh + 92, 4); c.fill(); c.stroke();
+    c.beginPath(); for (i = 0; i <= 40; i++) c.lineTo(bx + bw * i / 40, Y(bx + bw * i / 40, 0)); for (i = 40; i >= 0; i--) c.lineTo(bx + bw * i / 40, Y(bx + bw * i / 40, bh)); c.closePath(); c.fillStyle = K.FILL0; c.fill(); c.lineWidth = 2; c.stroke();
+    [T, B].forEach(function (g) {
+      var top = g.sg > 0, live = show === 'both' || (show === 'top') === top, m = g.sg * force / 100;      /* + stretched, − squeezed */
+      var gw = 120 * (1 + 0.14 * m), gx = bx + 98 - gw / 2, amp = 6 * (1 - 0.3 * m);
+      c.globalAlpha = live ? 1 : 0.28; c.strokeStyle = live ? g.col : K.MUT; c.lineWidth = 3; c.beginPath();
+      for (i = 0; i <= 16; i++) { var x = gx + gw * i / 16; c.lineTo(x, Y(x, top ? 0 : bh) + (top ? -9 : 9) + (i % 2 ? -amp : amp)); } c.stroke();
+      c.font = FT(700, TALL ? 17.6 : 15.5); c.textAlign = 'left'; c.fillStyle = live ? g.col : K.MUT;
+      c.fillText(g.n + (on ? (m > 0 ? ': tension, resistance up' : ': compression, resistance down') : ''), bx + 12, top ? by - 40 : by + bh + 42);
+      c.globalAlpha = 1;
     });
-
-    /* ---- the force arrow ---- */
-    if (Math.abs(force) > 1) {
-      var tipx = bx + bw - 6, tipy = beamY(bx + bw, bh / 2);
-      var d = force > 0 ? 1 : -1;                  /* + force pushes the tip down */
-      c.strokeStyle = K.ACC; c.lineWidth = 2.6; c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(tipx, tipy - d * 64); c.lineTo(tipx, tipy - d * 22); c.stroke();
-      c.beginPath();
-      c.moveTo(tipx, tipy - d * 12);
-      c.lineTo(tipx - 7, tipy - d * 28); c.lineTo(tipx + 7, tipy - d * 28);
-      c.closePath(); c.fillStyle = K.ACC; c.fill();
-      c.font = '700 13px ui-sans-serif,system-ui,sans-serif';
-      c.textAlign = 'left'; c.textBaseline = 'middle';
-      c.fillText('F', tipx + 10, tipy - d * 52);
+    if (on) {
+      var d = up ? 1 : -1, tx = bx + bw - 14, tip = Y(tx, up ? 0 : bh) - d * 3, len = 26 + 0.3 * Math.abs(force);
+      c.strokeStyle = c.fillStyle = K.VIO; c.lineWidth = 6; c.beginPath(); c.moveTo(tx, tip - d * len); c.lineTo(tx, tip - d * 15); c.stroke();
+      c.beginPath(); c.moveTo(tx, tip); c.lineTo(tx - 11, tip - d * 19); c.lineTo(tx + 11, tip - d * 19); c.closePath(); c.fill();
+      c.font = FT(750, 17 * S); c.textAlign = 'left'; c.fillText('F', tx + 14, tip - d * (len - 6));
     }
-    c.restore();
 
-    /* ---- the voltage trace ---- */
-    var px = TALL ? 60 : 566, py = TALL ? 266 : 22,
-        pw = TALL ? 320 : 414, ph = TALL ? 206 : 256;
-    c.save();
-    c.strokeStyle = K.INK; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(px, py); c.lineTo(px, py + ph); c.lineTo(px + pw, py + ph); c.stroke();
-    c.fillStyle = K.MUT; c.font = '600 12.5px ui-sans-serif,system-ui,sans-serif';
-    c.textAlign = 'center'; c.textBaseline = 'top';
-    c.fillText('time', px + pw / 2, py + ph + 8);
-    c.save(); c.translate(px - 34, py + ph / 2); c.rotate(-Math.PI / 2);
-    c.textBaseline = 'bottom'; c.fillText('voltage out', 0, 0); c.restore();
-    var VMAX = 4.4;
-    function vy(v) { return py + ph / 2 - (v / VMAX) * (ph / 2 - 14); }
-    [['Tension', 2.4, K.ACC], ['Rest', 0, K.MUT], ['Compression', -2.4, K.BLUE]].forEach(function (r) {
-      c.strokeStyle = r[2]; c.globalAlpha = .55; c.lineWidth = 1;
-      c.setLineDash(r[1] === 0 ? [] : [5, 4]);
-      c.beginPath(); c.moveTo(px, vy(r[1])); c.lineTo(px + pw, vy(r[1])); c.stroke();
-      c.setLineDash([]); c.globalAlpha = 1;
-      c.fillStyle = r[2]; c.textAlign = 'left'; c.textBaseline = 'middle';
-      c.font = '600 12px ui-sans-serif,system-ui,sans-serif';
-      c.fillText(r[0], px + pw + 6, vy(r[1]));
+    /* what is taken from what: one gauge against its own resting voltage, or one gauge against the other */
+    var ey = TALL ? 206 : 196, eh = TALL ? 116 : 104, ew = TALL ? 136 : 150, eg = TALL ? 23 : 27, ex = TALL ? 6 : 14, one = show === 'bottom' ? B : T;
+    var REST = { r: R0, n: 'at rest', col: K.MUT }, L = show === 'both' ? [T, B] : [one, REST], out = show === 'both' ? 2 * mV(force) : one.sg * mV(force), oc = show === 'both' ? K.GRN : one.col;
+    [0, 1, 2].forEach(function (k) {
+      var X = ex + k * (ew + eg), g = L[k], col = g ? g.col : oc;
+      c.fillStyle = K.PLATE; c.strokeStyle = col; c.lineWidth = k === 2 ? 3.4 : 2; c.beginPath(); c.roundRect(X, ey, ew, eh, 12); c.fill(); c.stroke();
+      c.textAlign = 'left'; c.font = FT(700, TALL ? 16.5 : 15); c.fillStyle = col; c.fillText(g ? g.n : show === 'both' ? 'difference' : 'change', X + 12, ey + 20 * S);
+      if (g) { c.fillStyle = K.INK; c.font = FT(780, 25); c.fillText((g.r * I0).toFixed(4) + ' V', X + 12, ey + eh * .5 + 4); c.fillStyle = K.MUT; c.font = FT(650, 15.5 * S); c.fillText(g.r.toFixed(3) + ' Ω', X + 12, ey + eh - 19); }
+      else { c.fillStyle = col; c.font = FT(800, 30); c.fillText(sgn(out, 1), X + 12, ey + eh * .5 + 5); c.font = FT(700, 17 * S); c.fillText('mV', X + 12, ey + eh - 19); }
+      if (k) { c.fillStyle = K.INK; c.font = FT(700, 26); c.textAlign = 'center'; c.fillText(k === 1 ? '−' : '=', X - eg / 2, ey + eh / 2); }
     });
-    if (hist.length > 1) {
-      c.save();
-      c.beginPath(); c.rect(px, py, pw, ph); c.clip();   /* the trace stays in its panel */
-      c.strokeStyle = K.GRN; c.lineWidth = 2.4; c.beginPath();
-      var first = true;
-      hist.forEach(function (h) {
-        var x = px + pw * (1 - (hist[hist.length - 1][0] - h[0]) / TH);
-        if (x < px - pw) { first = true; return; }       /* older than the window */
-        first ? c.moveTo(x, vy(h[1])) : c.lineTo(x, vy(h[1]));
-        first = false;
-      });
-      c.stroke(); c.restore();
-      var last = hist[hist.length - 1];
-      c.fillStyle = K.GRN;
-      c.beginPath(); c.arc(px + pw, vy(last[1]), 4.5, 0, 7); c.fill();
-    }
+    c.textAlign = 'left'; c.fillStyle = K.MUT; c.font = FT(600, 15 * S); var ty = ey + eh + (TALL ? 26 : 24), e6 = eps * 1e6, pm = function (v, n) { return show === 'both' ? (on ? '±' : '') + Math.abs(v).toFixed(n) : sgn(one.sg * v, n); }, dr = pm(GF * eps * R0, 3);
+    c.fillText('strain ε = ' + pm(e6, 0) + ' µε' + (TALL ? '' : '     ΔR = GF · ε · R = 2.0 · ε · 120 Ω = ' + dr + ' Ω'), 14, ty);
+    if (TALL) c.fillText('ΔR = GF · ε · R = 2.0 · ε · 120 Ω = ' + dr + ' Ω', 14, ty + 25);
+    c.fillText('V = I R, with I = 10 mA in each gauge', 14, ty + (TALL ? 50 : 24));
+
+    /* the voltage in time */
+    var l = TALL ? 52 : 618, rt = CW - 12, t = TALL ? 492 : 50, b = CH - (TALL ? 34 : 28), M = TALL ? 28 : 25;
+    function P(v) { return (t + b) / 2 - v / M * (b - t) / 2; }
+    c.fillStyle = K.FILL0; c.fillRect(l, t, rt - l, b - t);
+    [-20, -10, 0, 10, 20].forEach(function (v) { c.strokeStyle = v ? K.GRID : K.MUT; c.lineWidth = v ? 1 : 1.6; c.beginPath(); c.moveTo(l, P(v)); c.lineTo(rt, P(v)); c.stroke(); c.fillStyle = K.MUT; c.font = FT(650, 15 * S); c.textAlign = 'right'; c.fillText(v ? sgn(v, 0) : '0', l - 8, P(v)); });
+    var LN = show === 'both' ? [[1, T.col, 'top', 2.6], [-1, B.col, 'bottom', 2.6], [2, K.GRN, 'top − bottom', 4.6]] : [[one.sg, one.col, one.n, 4]];
+    c.font = FT(700, 16 * S); c.fillStyle = K.INK; c.textAlign = 'left'; c.fillText('change in voltage (mV)', TALL ? 8 : l - 40, TALL ? t - 48 : 14);
+    var kx = TALL ? 8 : rt; if (!TALL) LN.forEach(function (q) { kx -= c.measureText(q[2]).width + 52; }); if (!TALL) kx += 20;
+    LN.forEach(function (q) { var yy = TALL ? t - 20 : 14; c.strokeStyle = c.fillStyle = q[1]; c.lineWidth = q[3]; c.beginPath(); c.moveTo(kx + 2, yy); c.lineTo(kx + 22, yy); c.stroke(); c.fillText(q[2], kx + 30, yy); kx += c.measureText(q[2]).width + 52; });
+    c.font = FT(600, 14.5 * S); c.fillStyle = K.MUT; var a = show === 'both' ? ['top in tension, bottom in compression', 'top in compression, bottom in tension'] : [one.n + ' in tension', one.n + ' in compression'];
+    c.save(); c.beginPath(); c.rect(l, t, rt - l + 8, b - t); c.clip(); var now = hist.length ? hist[hist.length - 1][0] : 0;
+    LN.forEach(function (q) { c.strokeStyle = c.fillStyle = q[1]; c.lineWidth = q[3]; c.beginPath(); hist.forEach(function (h, j) { var X = rt - (now - h[0]) / TH * (rt - l), Z = P(q[0] * mV(h[1])); j ? c.lineTo(X, Z) : c.moveTo(X, Z); }); c.stroke(); c.beginPath(); c.arc(rt, P(q[0] * mV(force)), q[3] + 2.4, 0, 7); c.fill(); });
     c.restore();
-
-    /* ---- the arithmetic ---- */
-    var state = Math.abs(force) < 1 ? 'at rest' : (force > 0 ? 'in tension' : 'in compression');
-    side.innerHTML =
-      '<div class="icalc-h">the top gauge is <span class="v">' + state + '</span></div>' +
-      '<div class="icalc-work">' +
-        '<div class="icalc-t">strain in the gauge</div>' +
-        '<div class="icalc-eq">ε = <b>' + (eps * 1e6).toFixed(0) + '</b> µε</div>' +
-        '<div class="icalc-t" style="margin-top:.45em">resistance follows the strain</div>' +
-        '<div class="icalc-eq">ΔR = GF · ε · R = 2.0 · ε · 120 Ω</div>' +
-        '<div class="icalc-eq">R = <b>' + (R0 + dR).toFixed(3) + '</b> Ω ' +
-          '<span class="muted">(' + (dR >= 0 ? '+' : '') + dR.toFixed(3) + ')</span></div>' +
-        '<div class="icalc-t" style="margin-top:.45em">and V = IR turns that into volts</div>' +
-        '<div class="icalc-eq">V<sub>out</sub> = <b>' + vout.toFixed(1) + '</b> mV</div>' +
-      '</div>' +
-      '<div class="icalc-vals">' +
-        '<div><span>F</span><b>' + force.toFixed(0) + ' N</b></div>' +
-        '<div><span>R</span><b>' + (R0 + dR).toFixed(2) + '</b></div>' +
-        '<div><span>V</span><b>' + vout.toFixed(0) + '</b></div>' +
-      '</div>';
-
-    out.innerHTML =
-      'force <b>' + force.toFixed(0) + '</b> N &nbsp;·&nbsp; strain <b>' + (eps * 1e6).toFixed(0) +
-      '</b> µε &nbsp;·&nbsp; resistance <b>' + (R0 + dR).toFixed(3) +
-      '</b> Ω &nbsp;·&nbsp; out <b class="r">' + vout.toFixed(1) + '</b> mV' +
-      '<span class="hint">a gauge is a resistor glued to something bendy — bend it and its ' +
-      'resistance changes, and V = IR turns that into a voltage you can record</span>';
+    c.fillStyle = K.MUT; c.textAlign = 'left'; c.fillText(a[0], l + 8, t + 14 * S); c.fillText(a[1], l + 8, b - 14 * S);
+    c.textAlign = 'left'; c.fillText(TH + ' s ago', l, b + 17); c.textAlign = 'right'; c.fillText('now', rt, b + 17);
+    c.restore();
   }
 
-  /* The clock runs whether or not anything is happening to the beam, so the
-     trace scrolls past like a real chart recorder: a flat line when the beam is
-     still, a wave when it is wobbled. Samples are appended on a fixed interval
-     rather than once per frame, so the history stays a sensible length. */
-  var DT = 0.02;
-  function push(v, at) {
-    if (hist.length && at - hist[hist.length - 1][0] < DT) {
-      hist[hist.length - 1][1] = v;                  /* same instant, newer value */
-      return;
-    }
-    hist.push([at, v]);
-    while (hist.length > 2 && at - hist[0][0] > TH) hist.shift();
+  /* The clock runs whether or not anything is happening to the beam, so the trace
+     scrolls past like a chart recorder. The FORCE is what is remembered, so changing
+     which gauge is shown redraws the same few seconds for that gauge. */
+  function push(f, at) {
+    if (hist.length && at - hist[hist.length - 1][0] < 0.02) { hist[hist.length - 1][1] = f; return; }
+    hist.push([at, f]); while (hist.length > 2 && at - hist[1][0] > TH) hist.shift();
   }
-
-  var s1 = slider(u.ctl, 'Applied force', -100, 100, 1, 0,
-    function (v) { return v.toFixed(0) + ' N'; },
-    function (v) { force = v; if (!running) { push(v / 100 * 3.2, vt); draw(); } });
-
-  var row = el('div', 'ictl-row'); u.ctl.appendChild(row);
-  var pb = playBtn(row, '\u25b6 Wobble the beam');
-  pb.addEventListener('click', function () {
-    wobbling = !wobbling;
-    pb.classList.toggle('on', wobbling);
-    pb.textContent = wobbling ? '\u275a\u275a Stop wobbling' : '\u25b6 Wobble the beam';
-  });
+  labelled(u.ctl, 'show', seg(el('div'), [['top', 'Top gauge'], ['bottom', 'Bottom gauge'], ['both', 'Both']], show, function (v) { show = v; draw(); }));
+  var s1 = slider(u.ctl, 'Applied force', -100, 100, 1, 0, function (v) { return v.toFixed(0) + ' N'; },
+    function (v) { force = v; if (wobbling) { wobbling = false; face(); } push(force, vt); if (!running) draw(); });
+  var pb = playBtn(u.ctl, '▶ Wobble the beam');
+  function face() { pb.classList.toggle('on', wobbling); pb.textContent = wobbling ? '❚❚ Stop wobbling' : '▶ Wobble the beam'; }
+  pb.addEventListener('click', function () { wobbling = !wobbling; if (wobbling) ph0 = Math.asin(Math.max(-1, Math.min(1, force / 82))) - vt * 2.1; face(); });
 
   function tick() {
     vt = (performance.now() - t0) / 1000;
-    if (wobbling) { force = 82 * Math.sin(vt * 2.1); s1.quiet(force); }
-    push(force / 100 * 3.2, vt);
-    draw();
-    raf = requestAnimationFrame(tick);
+    if (wobbling) { force = 82 * Math.sin(vt * 2.1 + ph0); s1.quiet(force); }
+    push(force, vt); draw(); raf = requestAnimationFrame(tick);
   }
-  function start() {
-    if (running) return;
-    running = true;
-    t0 = performance.now() - vt * 1000;              /* pick the clock back up */
-    raf = requestAnimationFrame(tick);
-  }
+  function start() { if (running || PRINT) return; running = true; t0 = performance.now() - vt * 1000; raf = requestAnimationFrame(tick); }
   function stop() { running = false; cancelAnimationFrame(raf); raf = null; }
+  node._draw = draw; node._start = start;
+  node._stop = function () { stop(); wobbling = false; face(); };
 
-  node._draw = draw;
-  node._start = start;
-  node._stop = function () {
-    stop(); wobbling = false;
-    pb.classList.remove('on');
-    pb.textContent = '\u25b6 Wobble the beam';
-  };
-
-  push(0, 0); draw();
+  if (PRINT) { for (var q = 0; q <= TH + 1e-6; q += 0.04) hist.push([q, 82 * Math.sin((q - TH) * 2.1 + 0.6556)]); force = hist[hist.length - 1][1]; vt = TH; } else push(0, 0);
+  s1.quiet(force);
+  draw();
   /* deck-core fires _start on every slide CHANGE; the slide that is already
      open when the deck boots never gets one, so start it here. */
   var sec = node.closest ? node.closest('section') : null;
