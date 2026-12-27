@@ -629,21 +629,21 @@ D.register('field', function (node) {
     var px = port ? 20 : ax.W * 0.40, py = port ? fh + 40 : 40, lh = port ? 30 : 46;
     var i0 = function (v) { return fmt(v, 0); };
     var lines = [
-      ['\\text{Resultant } x = x_{\\text{final}} - x_{\\text{initial}} = ' + i0(B[0]) + ' - ' +
+      ['\\Delta x = x_f - x_i = ' + i0(B[0]) + ' - ' +
        i0(A[0]) + ' = ' + i0(dx), K.INK],
-      ['\\text{Resultant } y = y_{\\text{final}} - y_{\\text{initial}} = ' + i0(B[1]) + ' - ' +
+      ['\\Delta y = y_f - y_i = ' + i0(B[1]) + ' - ' +
        i0(A[1]) + ' = ' + i0(dy), K.INK],
-      ['A^2 = (' + i0(dx) + ')^2 + (' + i0(dy) + ')^2', K.INK],
-      ['\\mathbf{A = ' + fmt(R, 1) + '\\ yards}', K.ACC],
+      ['R = \\sqrt{(' + i0(dx) + ')^2 + (' + i0(dy) + ')^2}', K.INK],
+      ['\\boldsymbol{R = \\mathbf{' + fmt(R, 1) + '\\ yd}}', K.ACC],
       ['\\tan\\theta = \\dfrac{\\text{opposite}}{\\text{adjacent}} = \\dfrac{' + i0(dx) + '}{' + i0(dy) + '}', K.INK],
-      ['\\boldsymbol{\\theta = \\arctan\\!\\left(\\dfrac{' + i0(dx) + '}{' + i0(dy) + '}\\right) = ' +
+      ['\\boldsymbol{\\theta = \\tan^{-1}\\!\\left(\\dfrac{' + i0(dx) + '}{' + i0(dy) + '}\\right) = ' +
        fmt(th, 1) + '^\\circ}', K.ACC]];
     lines.forEach(function (l, k) {
       TX.put(l[0], px, py + k * lh + (k > 3 ? 30 : 0) + (k > 1 ? 10 : 0) + (k > 4 ? 26 : 0),
              { size: fs2(k === 3 || k === 5 ? 15.5 : 13.5), align: 'left', color: l[1] });
     });
     wrapLabel(c, 'θ is measured from the +y axis; a negative angle leans towards −x',
-              px, py + 6 * lh + 102, (port ? ax.W - 40 : ax.W * 0.58), { size: fs2(11.5), align: 'left',
+              px, Math.min(py + 6 * lh + 102, ax.H - 12), (port ? ax.W - 40 : ax.W * 0.58), { size: fs2(11.5), align: 'left',
               color: K.MUT });
   }
 
@@ -843,11 +843,11 @@ D.register('resolve', function (node) {
     });
     if (S.step >= 5) {
       var yy = py + 38 + 5 * 30 + 20;
-      TX.put('\\text{N-S: opp} = (\\text{hyp})(\\sin\\theta) = (' + fmt(S.mag, 0) + '\\ \\text{km})(\\sin ' +
-             fmt(th, 0) + '^\\circ) = \\mathbf{' + fmt(Math.abs(r.ns), 1) + '\\ km\\ ' +
+      TX.put('\\text{N-S: opp} = \\text{hyp}\\,\\sin\\theta = (' + fmt(S.mag, 0) + '\\ \\text{km})\\,\\sin ' +
+             fmt(th, 0) + '^\\circ = \\mathbf{' + fmt(Math.abs(r.ns), 1) + '\\ km\\ ' +
              (r.ns >= 0 ? 'north' : 'south') + '}', px, yy, { size: fs(13), align: 'left', color: K.BLUE });
-      TX.put('\\text{E-W: adj} = (\\text{hyp})(\\cos\\theta) = (' + fmt(S.mag, 0) + '\\ \\text{km})(\\cos ' +
-             fmt(th, 0) + '^\\circ) = \\mathbf{' + fmt(Math.abs(r.ew), 1) + '\\ km\\ ' +
+      TX.put('\\text{E-W: adj} = \\text{hyp}\\,\\cos\\theta = (' + fmt(S.mag, 0) + '\\ \\text{km})\\,\\cos ' +
+             fmt(th, 0) + '^\\circ = \\mathbf{' + fmt(Math.abs(r.ew), 1) + '\\ km\\ ' +
              (r.ew >= 0 ? 'east' : 'west') + '}', px, yy + 34, { size: fs(13), align: 'left', color: K.BLUE });
       label(c, 'with N and E positive:  N-S ' + num(r.ns, 1) + ' km,  E-W ' + num(r.ew, 1) + ' km',
             px, yy + 72, { size: fs(12), align: 'left', color: K.MUT });
@@ -960,8 +960,8 @@ D.register('vecsum', function (node) {
                'combine the sums into the resultant'][S.step - 1];
     label(c, S.step + '.  ' + msg, tx, ys + rh + 30, { size: fs(13), align: 'left', weight: 700 });
     if (S.step >= 6) {
-      TX.put('C^2 = (' + fmt(R.ns, 1) + '\\ \\text{km})^2 + (' + fmt(R.ew, 1) +
-             '\\ \\text{km})^2 \\qquad \\mathbf{C = ' + fmt(R.mag, 1) + '\\ km}',
+      TX.put('R = \\sqrt{(' + fmt(R.ns, 1) + '\\ \\text{km})^2 + (' + fmt(R.ew, 1) +
+             '\\ \\text{km})^2} = \\mathbf{' + fmt(R.mag, 1) + '\\ km}',
              tx, ys + rh + 66, { size: fs(13), align: 'left', color: K.ACC });
       TX.put('\\tan\\alpha = \\dfrac{' + fmt(R.ns, 1) + '}{' + fmt(R.ew, 1) + '} = ' +
              fmt(R.ns / R.ew, 2) + ' \\qquad \\boldsymbol{\\alpha = ' + fmt(R.ang, 1) + '^\\circ}',
@@ -984,7 +984,7 @@ D.register('vecsum', function (node) {
    6. BOLT — average acceleration over shorter and shorter sections
 
    Source slides 85 to 92.  The same race three ways: one average over the
-   whole 100 m (1.23 m/s²), one over each half (1.65 and 0.68), and one over
+   whole 100 m (1.15 m/s²), one over each half (2.14 and −0.16), and one over
    each 10 m split.  Each bar spans the time its section took, so the shape
    of the run appears as the sections shorten — which is slide 87's point
    about t2 − t1 getting closer to 0.
@@ -1035,9 +1035,9 @@ D.register('bolt', function (node) {
             ['splits', 'Every 10 m']], 'splits', function (v) { S.kind = v; draw(); });
   keepOut(row);
   var rd = readout(u.ctl);
-  rd.innerHTML = 'One average says 1.23 m/s². Two say he accelerated harder in the first ' +
-    'half. Ten show <b>where</b>: hardest in the first 20 m, close to zero from 60 to ' +
-    '80 m, and negative at the finish.';
+  rd.innerHTML = 'One average says 1.15 m/s². Two say he sped up in the first half and slowed ' +
+    'slightly in the second. Ten show <b>where</b>: hardest in the first 20 m, close to ' +
+    'zero from 60 to 80 m, and negative at the finish.';
   node._draw = draw;
   draw();
 });
@@ -1678,6 +1678,8 @@ AN.imagewalk = function (svg) {
 };
 
 /* ---------------- slide 17: drag the point and its box follows ---------- */
+/* inside, x is across the page, y up it and z out of it; the labels follow the
+   course's three-dimensional convention, x out, y across and z up */
 AN.box3d = function (svg) {
   var live = q1(svg, '[data-live]'), S = { x: 3, y: 2, z: 4 }, drag = null, cancel = null, wait = null;
   function P(x, y, z) { return [110 + x * 40 - z * 21, 190 - y * 40 + z * 15.5]; }
@@ -1692,7 +1694,7 @@ AN.box3d = function (svg) {
     var sh = P(x, 0, z), p = P(x, y, z);
     svRing(live, sh, 4.5, V_BLU, 1.6, V_SURF);
     svDot(live, p, 5, V_ACC);
-    svText(live, p[0] + 8, p[1] - 6, '(' + nm(x) + ', ' + nm(y) + ', ' + nm(z) + ')',
+    svText(live, p[0] + 8, p[1] - 6, '(' + nm(z) + ', ' + nm(x) + ', ' + nm(y) + ')',
            { col: V_ACC, size: 11, anchor: 'start', weight: 700, halo: true });
     var a = P(x / 2, 0, 0), b = P(0, y / 2, 0), c = P(x, 0, z / 2);
     if (x > 0.2) svText(live, a[0], a[1] + 14, nm(x) + ' m', { col: V_BLU, size: 10, weight: 700, halo: true });

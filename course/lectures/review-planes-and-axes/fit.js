@@ -17,7 +17,11 @@ var FIT_LIMIT = 676, FIT_MIN = 0.58;
    layout is being rebuilt, and getting this wrong silently floors the zoom. */
 function fitLimit(sec) {
   var h = (sec && sec.clientHeight) || 720;
-  if (h === 720) return FIT_LIMIT;         /* the 16:9 case, unchanged */
+  /* the 16:9 case, on screen and on paper. (Asking for exactly 720 never
+     matched: the slide's 4 px of padding makes it 724 on screen, and on paper
+     the section is as tall as its content, so an overfull page thought it had
+     room and lost its last lines.) */
+  if (!window.DECK_PORTRAIT) return FIT_LIMIT;
   /* On a phone the toolbar floats over the foot of the slide, so leave it the
      strip it actually covers (in slide pixels), not a guess. */
   var tb = document.getElementById('deck-tools'), strip = 70;
@@ -241,6 +245,9 @@ function splitHead(sec) {
   if (sec.querySelector(':scope > .title-slide, :scope > .section-slide')) return;
   var kids = Array.prototype.slice.call(sec.children), i = 0;
   while (i < kids.length && /^H[1-4]$/.test(kids[i].tagName)) i++;
+  /* the subhead is the slide's own title, so it belongs with the heading: the
+     same size in the same place on every slide, whatever the body needs */
+  if (i && i < kids.length && kids[i].classList.contains('subhead')) i++;
   if (!i) return;                                   /* no heading — leave it alone */
   var rest = kids.slice(i).filter(function (k) {
     return k.tagName !== 'ASIDE' && !/^ink-/.test(k.className || '');
@@ -283,7 +290,21 @@ function fitSlide(sec) {
   var bodyH = br.height / scale;
   var budget = fitLimit(sec) - headH;
   if (budget > 60 && bodyH > budget) {
-    setScale(body, Math.max(FIT_MIN, budget / bodyH));
+    var s0 = Math.max(FIT_MIN, budget / bodyH);
+    setScale(body, s0);
+    /* Zooming a body out also makes it wider in its own units: text takes
+       fewer lines, so slides came out smaller than they needed to be, while a
+       figure set to the full width grows, so some still ran over. Measure
+       instead, and keep the largest size that really fits. */
+    if (body.style.zoom && s0 < 0.99) {
+      var lo = FIT_MIN, hi = Math.min(1, s0 * 1.35), k, mid;
+      for (k = 0; k < 7; k++) {
+        mid = (lo + hi) / 2;
+        setScale(body, mid);
+        if (body.getBoundingClientRect().height / scale <= budget) lo = mid; else hi = mid;
+      }
+      setScale(body, lo);
+    }
   }
 }
 

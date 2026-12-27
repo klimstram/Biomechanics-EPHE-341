@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20261006d">
+<link rel="stylesheet" href="theme.css?v=20261226d">
+<link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
 (function(){
@@ -54,1262 +55,723 @@ The honest summary of the whole lecture is this: EMG tells you about timing very
 <!-- 2 -->
 <section>
   <h2>Electromyography</h2>
-  <p class="subhead">By the end of this lecture you should be able to…</p>
-  <ul class="small two">
-    <li><strong>Describe</strong> the physiological basis of the EMG signal, from motor unit to electrode</li>
-    <li><strong>Explain</strong> why EMG is recorded as the <em>difference</em> between two electrodes</li>
-    <li><strong>Choose</strong> where to put electrodes, and say what goes wrong at the innervation zone and the tendon</li>
-    <li><strong>Process</strong> a raw signal: band-pass, rectify, RMS or linear envelope, and normalise</li>
-    <li><strong>Relate</strong> EMG to force, allowing for electromechanical delay and for the fact that the relationship is not proportional</li>
-    <li><strong>Interpret</strong> amplitude and frequency changes during fatigue, and know how reliable each one is</li>
-  </ul>
+  <div class="box topcard obj"><p><strong>To learn about:</strong> the physiological basis of Electromyography (EMG), and the collection and analysis of the EMG signal</p></div>
+  <p class="lead0">By the end of this lecture you should be able to…</p>
+  <div class="cds six6"><div class="box tM"><p><strong>Describe</strong> the physiological basis of the EMG signal, from motor unit to electrode</p></div><div class="box tD"><p><strong>Explain</strong> why EMG is recorded as the <em>difference</em> between two electrodes</p></div><div class="box tR"><p><strong>Choose</strong> where to put electrodes, and say what goes wrong at the innervation zone and the tendon</p></div><div class="box tT"><p><strong>Process</strong> a raw signal: band-pass, rectify, RMS or linear envelope, and normalise</p></div><div class="box tA"><p><strong>Relate</strong> EMG to force, allowing for electromechanical delay and for the fact that the relationship is not proportional</p></div><div class="box tV"><p><strong>Interpret</strong> amplitude and frequency changes during fatigue, and know how reliable each one is</p></div></div>
   <aside class="notes">Six objectives, and the last two are the ones students most often get wrong in a lab report. EMG is not a force meter, and the median frequency does not always fall.</aside>
 </section>
 
 <!-- 3 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">What the word means</p>
-  <div class="cols a top">
-    <div>
-      <div class="textstrip three">
-        <div><strong>Electro</strong><br><span class="small">electrical</span></div>
-        <div><strong>Myo</strong><br><span class="small">muscle</span></div>
-        <div><strong>Graphy</strong><br><span class="small">representation, writing, description</span></div>
-      </div>
-      <p class="small">A visual or numeric representation of the electrical activity associated with muscle contraction.</p>
-      <div class="callout small">
-        <p style="margin-bottom:0">We record, analyse and interpret these signals to understand how the
-          nervous system controls muscle — in health and in disease.</p>
-      </div>
+  <h2>What the word means</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p class="wrd"><span><strong class="qD">Electro</strong>electrical</span><span><strong class="qA0">Myo</strong>muscle</span><span><strong class="qV">Graphy</strong>representation, writing, description</span></p>
+      <p>A visual or numeric representation of the electrical activity associated with muscle contraction</p>
+      <p>We can record, analyze and interpret these biological signals to understand how the <strong class="k1">nervous system controls the muscles</strong> of the body in pathological and healthy conditions</p>
     </div>
-    <div class="figcol">
-      <img src="assets/s02_0.png" alt="An arm instrumented with surface EMG electrodes connected to an amplifier">
-      <img src="assets/s02_1.png" alt="A raw EMG trace, volts against time, showing a train of bursts">
-    </div>
+    <div class="iplot" data-widget="hook" data-loop="4.6"></div>
   </div>
-  <aside class="notes">Worth saying out loud at the start: EMG is a representation. It is not the muscle’s command, and it is not the muscle’s force. It is a voltage, measured at a distance, through tissue, by two electrodes that cannot tell which muscle a given potential came from.</aside>
+  <aside class="notes">Worth saying out loud at the start: EMG is a representation. It is not the muscle’s command, and it is not the muscle’s force. It is a voltage, measured at a distance, through tissue, by two electrodes that cannot tell which muscle a given potential came from. The arm lifts, holds and lowers the weight. The signal is large on the way up, smaller on the way down with the same weight, and nearly silent at rest. The recording is made by a model of 120 motor units.</aside>
 </section>
 
 <!-- 4 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">What we need to know</p>
-  <ol class="small">
-    <li>Whole muscle <strong>structural</strong>, <strong>physiological</strong> and <strong>neural</strong> organisation</li>
-    <li>The <strong>electrochemical mechanism</strong> of contraction</li>
-    <li>The resulting contraction and the concurrent <strong>electrical signal</strong> collected through EMG electrodes</li>
-  </ol>
-  <div class="callout small">
-    <p style="margin-bottom:0">Three steps, and the signal at the end of them is a long way from the
-      command at the start. Most of the care in using EMG is about remembering what happened in between.</p>
-  </div>
+  <h2>What do we need to know</h2>
+  <div class="iplot wide" data-widget="road" data-loop="3.6"></div>
+  <div class="cds mods"><div class="box tM"><p class="hdp"><strong>1. The muscle</strong></p><p>Whole muscle <strong>structural</strong>, <strong>physiology</strong> and <strong>neural</strong> organization</p></div><div class="box tV"><p class="hdp"><strong>2. The mechanism</strong></p><p><strong>Electrochemical mechanism</strong> of contraction</p></div><div class="box tD"><p class="hdp"><strong>3. The signal</strong></p><p>Resulting contraction and concurrent <strong>electrical signal</strong> collected through EMG electrodes</p></div></div>
+  <div class="box topcard concl2"><p>Three steps, and the signal at the end of them is a long way from the command at the start. Most of the care in using EMG is about remembering what happened in between.</p></div>
   <aside class="notes">This is the roadmap for the first third of the lecture. We go down to the sarcomere and back up to the electrode, and then everything after that is about what the electrode can and cannot see.</aside>
 </section>
 
 <!-- 5 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Whole muscle structural organisation</p>
-  <div class="cols b top">
-    <div>
-      <ul class="small">
-        <li>Whole muscle</li>
-        <li>Fascicle</li>
-        <li>Muscle fibre
-          <ul><li>myofibril</li><li>type I, type II</li></ul>
-        </li>
-        <li>Sarcomere
-          <ul><li>sliding filament</li></ul>
-        </li>
-      </ul>
+  <h2>Whole muscle structural organization</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <ul class="nest"><li>Whole muscle</li><li>Fascicle</li><li>Muscle fibre<ul><li>myofibril</li><li>type I, type II</li></ul></li><li>Sarcomere<ul><li>sliding filament</li></ul></li></ul>
     </div>
-    <div class="fig big">
-      <img src="assets/s05_0.png" alt="Whole muscle sectioned down to fascicle, fibre, myofibril and sarcomere">
-    </div>
+    <div class="iplot" data-widget="levels" data-loop="10.2"></div>
   </div>
   <aside class="notes">The nesting matters for EMG because the electrode does not see any one level of it. It sees the summed extracellular field of every fibre close enough to contribute, which is a mixture of levels.</aside>
 </section>
 
 <!-- 6 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Muscle physiology — fibre type</p>
-  <div class="cols a top">
-    <div class="fig">
-      <img src="assets/s06_1.png" alt="A stained muscle cross-section showing type IIa and IIb fibres in different shades">
-    </div>
-    <div class="fig">
-      <img src="assets/s06_0.png" alt="Table of structural and functional characteristics of slow oxidative, fast oxidative and fast glycolytic fibres">
-    </div>
+  <h2>Muscle physiology: fibre type</h2>
+  <div class="cols tc f6">
+    <div class="iplot" data-widget="fibres" data-loop="7"></div>
+    <div class="box points"><table class="which ft6"><tr><th></th><th>Type I<i>slow oxidative</i></th><th>Type IIa<i>fast oxidative</i></th><th>Type IIb<i>fast glycolytic</i></th></tr><tr class="hot"><td>Speed of contraction</td><td>slow</td><td>fast</td><td>fast</td></tr><tr><td>Primary pathway for ATP</td><td>aerobic</td><td>aerobic (some anaerobic)</td><td>anaerobic</td></tr><tr><td>Myoglobin content</td><td>high</td><td>high</td><td>low</td></tr><tr class="hot"><td>Recruitment order</td><td>first</td><td>second</td><td>third</td></tr><tr class="hot"><td>Rate of fatigue</td><td>slow</td><td>intermediate</td><td>fast</td></tr><tr><td>Colour</td><td>red</td><td>red to pink</td><td>white</td></tr><tr><td>Fibre diameter</td><td>small</td><td>intermediate</td><td>large</td></tr><tr><td>Mitochondria, capillaries</td><td>many</td><td>many</td><td>few</td></tr><tr><td>Best suited for</td><td>endurance, posture</td><td>sprinting, walking</td><td>short, powerful movements</td></tr></table></div>
   </div>
-  <aside class="notes">Two rows of this table do the work for us later: recruitment order — first, second, third — and rate of fatigue. Both come back when we look at what fatigue does to the signal.</aside>
+  <aside class="notes">Two of the marked rows do the work for us later: recruitment order — first, second, third — and rate of fatigue. Both come back when we look at what fatigue does to the signal.</aside>
 </section>
 
 <!-- 7 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Muscle physiology — fibre type varies by muscle, and with depth</p>
-  <div class="cols top">
-    <div class="fig"><img src="assets/s07_0.png" alt="First half of a table of mean percentage type I fibres by muscle"></div>
-    <div class="fig"><img src="assets/s07_1.png" alt="Second half of the table of mean percentage type I fibres by muscle"></div>
-  </div>
-  <p class="small" style="text-align:center;margin-top:.3em">Johnson et al., <em>Journal of the Neurological Sciences</em> <strong>18</strong> (1973) 111–129</p>
-  <aside class="notes">Look at soleus — 86 per cent type I at the surface, 89 per cent deep. Now look at biceps brachii: 42 per cent surface, 50 per cent deep. A surface electrode samples the superficial fibres preferentially, so for some muscles the signal is not representative of the whole muscle at all.</aside>
+  <h2>Muscle physiology: fibre type varies by muscle, and with depth</h2>
+  <div class="iplot wide" data-widget="ftype" data-loop="18.6"></div>
+  <p class="cit">Data on the Distribution of Fibre Types in Thirty-six Human Muscles: An Autopsy Study. Johnson et al., <em>Journal of the Neurological Sciences</em> 18 (1973) 111–129</p>
+  <aside class="notes">Look at soleus: 86 per cent type I at the surface, 89 per cent deep. Now look at biceps brachii: 42 per cent surface, 50 per cent deep. A surface electrode samples the superficial fibres preferentially, so for some muscles the signal is not representative of the whole muscle at all. The figure shows ten of the thirty-six muscles.</aside>
 </section>
 
 <!-- 8 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Neural organisation of muscle</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Each muscle is made up of many units of contraction called <strong>motor units</strong></li>
-        <li>A motor unit is a <strong>motor nerve and all the muscle fibres it innervates</strong></li>
-        <li>A descending command that excites the motor nerve contracts <strong>all</strong> the fibres in
-          that unit, together — an <strong>all-or-none</strong> response</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">The motor unit, not the fibre, is the smallest thing the nervous
-          system can switch on. It is therefore the smallest thing EMG can see.</p>
-      </div>
+  <h2>Neural organization of muscle</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Each muscle is made up of many units of contraction called <strong class="k1">motor units</strong></p>
+      <p>A motor unit is a <strong>motor nerve and all the muscle fibres that it innervates</strong></p>
+      <p>A descending motor command that excites the motor nerve will cause a contraction of <strong>all</strong> the muscle fibres in the motor unit synchronously (this is an <strong>all or none response</strong>)</p>
+      <p>The motor unit, not the fibre, is the smallest thing the nervous system can switch on. It is therefore the smallest thing EMG can see.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s08_0.png" alt="Spinal cord with three motor neurons each innervating a separate group of muscle fibres">
-    </div>
+    <div class="iplot" data-widget="unit" data-loop="6.4"></div>
   </div>
   <aside class="notes">All-or-none is the key idea. There is no such thing as half a motor unit firing. Force is graded by how many units are on and how fast each one repeats — not by any one of them contracting harder.</aside>
 </section>
 
 <!-- 9 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Motor units come in sizes</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Motor units can be <strong>small</strong> (few fibres) or <strong>large</strong> (many fibres)</li>
-        <li>Within any one motor unit, all fibres are of the <strong>same type</strong> (I, IIa, IIb)</li>
-        <li>Most small units are <strong>type I</strong>; most large units are <strong>type II</strong></li>
-      </ul>
+  <h2>Motor units come in sizes</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The motor units can be classified as <strong>small</strong> (containing few muscle fibres) or <strong>large</strong> (containing many muscle fibres)</p>
+      <p>Within any motor unit all of the muscle fibres are of the <strong class="k1">same type</strong> (I, IIa, IIb)</p>
+      <p>Most small motor units are <strong class="qD">type I</strong>, most large motor units are <strong class="qA">type II</strong></p>
     </div>
-    <div class="fig">
-      <img src="assets/s09_0.png" alt="Three motor units drawn as groups of fibres: slow-oxidative, fast-oxidative and fast-glycolytic">
-    </div>
+    <div class="iplot" data-widget="mu" data-q="sizes" data-loop="7.6"></div>
   </div>
   <aside class="notes">Size and type travel together. That is what makes the recruitment order useful rather than arbitrary — ordering by size also orders by fatigue resistance.</aside>
 </section>
 
 <!-- 10 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Recruitment, and the Henneman size principle</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>The nervous system grades contraction by altering <strong>how many</strong> units are
-          recruited and <strong>how often</strong> they fire</li>
-        <li>At low firing rates, <strong>small</strong> units are recruited first; at higher rates the
-          <strong>larger</strong> units join in</li>
-        <li>Force is increased by adding more active motor units</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Orderly recruitment from small to large is the
-          <strong>Henneman size principle</strong>. It gives smooth, non-jerky force production and
-          leans on the fatigue-resistant units first.</p>
-      </div>
+  <h2>Recruitment, and the Henneman size principle</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Because of this organization the nervous system can vary the contraction by selectively altering the <strong>number of motor units recruited</strong> and <strong>how often</strong> those motor units fire</p>
+      <p>The recruitment of motor units is controlled by the rate of action potentials that are sent to the spinal cord from the primary motor cortex</p>
+      <p>At low firing rates <strong class="qD">small</strong> motor units (containing type I fibres) are recruited first. At higher firing rates <strong class="qA">larger</strong> motor units (containing type II fibres) are recruited.</p>
+      <p>Muscle force is increased by adding more active motor units</p>
+      <p>Orderly recruitment from small to large is the <strong class="k1">Henneman size principle</strong>. It gives smooth, non-jerky force production and leans on the fatigue-resistant units first.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s10_1.png" alt="Whole-muscle tension building in three steps as motor units one, two and three are recruited">
-    </div>
+    <div class="iplot" data-widget="mu" data-q="steps" data-loop="5"></div>
   </div>
   <aside class="notes">Note the step heights in the lower panel. Unit one adds a little, unit three adds a lot. That asymmetry is the whole reason the EMG–force relationship is not a straight line, and the next slide lets you see it happen.</aside>
 </section>
 
 <!-- 11 -->
 <section id="w-mu">
-  <h2>Electromyography</h2>
-  <p class="subhead">The pool, and the order it comes in</p>
-  <div class="iplot wide" data-widget="mu"></div>
-  <aside class="notes">This is his figure on the last two slides, made to run. The muscle on the left is a cross-section: every circle is a fibre, coloured by which motor unit owns it. Note that the three units are interleaved — a motor unit is not a block of muscle, it is a scatter of fibres sharing one nerve.
-
-Raise the drive. Unit one comes in first and every one of its fibres switches on together, because that is what all-or-none means: the nervous system cannot half-fire a motor unit. Then unit two, then unit three, smallest to largest. That is Henneman.
-
-Watch the step heights on the right. Unit one adds a sliver of tension, unit three adds a slab. Same recruitment event, very different consequence — and that asymmetry is where the non-linear EMG–force relationship comes from, which we get to at the end of the lecture.</aside>
+  <h2>The pool, and the order it comes in</h2>
+  <div class="iplot wide" data-widget="mu" data-loop="11.4"></div>
+  <aside class="notes">The drive goes up and down by itself. Every circle on the left is a fibre, coloured by the motor unit that owns it, and the three units are mixed through each other: a motor unit is not a block of muscle, it is a scatter of fibres that share one nerve. Unit 1 comes in first and all of its fibres switch on together, because that is what all-or-none means. Then unit 2, then unit 3. The steps on the right come from the number of fibres and their size: unit 1 adds 7 % of the tension, unit 2 24 % and unit 3 69 %. Take the slider, and ask which unit is switched on when you hold a cup of coffee.</aside>
 </section>
 
 <!-- 12 -->
 <section id="w-recruit">
-  <h2>Electromyography</h2>
-  <p class="subhead">What one electrode sees as the effort rises</p>
+  <h2>What one electrode sees as the effort rises</h2>
   <div class="iplot wide" data-widget="recruit"></div>
-  <aside class="notes">Now the real pool — a hundred and twenty units rather than three — and a real electrode over it.
-
-Press Record. The trace runs the way a real recording runs: samples arrive at the right-hand edge and the record scrolls left. Nothing is being replayed; the units are firing on their own clocks and the electrode is summing them as it goes.
-
-The panel on the left is the pool: each bar is a unit, ordered small to large, lit when it is active and coloured by fibre type. The counter tells you how many of each type are in.
-
-Now the thing worth doing live: leave it recording and push the effort slider up. The units join a recording that is already running, so you get the quieter signal still sitting in the left half of the window and the louder one coming in on the right — the amplitude step happening in front of you rather than between two static pictures.
-
-Two things to point out. At low effort you can pick out individual motor unit action potentials — that is what an indwelling electrode sees. By about thirty per cent they have merged into an interference pattern and nothing can be counted any more. And the type ordering is not a rule imposed on the model: it falls out of recruiting by size, because most small units are type I.</aside>
+  <aside class="notes">Now 120 units in place of three, and an electrode over them. Every bar is a unit, from small to large, and it lights up each time it fires. The recording runs the way a real one runs: the new samples come in on the right. At 1 or 2 % effort you can still see single potentials. By 20 % they overlap, and by 50 % you cannot count anything any more. The scale does not change, so you can see the signal grow. At high effort the pool is all recruited, and only the firing rates still go up.</aside>
 </section>
 
 <!-- 13 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">The electrochemical mechanism of contraction</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Neural signals travel along the motor axon and disperse through the fibres it innervates</li>
-        <li>The signal propagates by the opening of <strong>voltage-gated sodium channels</strong> in the
-          neurolemma and the sarcolemma</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">That propagating change in membrane potential is the thing EMG
-          measures. Everything downstream of it — calcium, crossbridges, force — is invisible to the
-          electrode.</p>
-      </div>
+  <h2>The electrochemical mechanism of contraction</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Neural signals travel along the <strong class="qD">motor nerve’s axon</strong> and disperse through the muscle fibres it innervates</p>
+      <p>The neural signal propagates through the opening of <strong class="qV">voltage-gated sodium channels</strong> in the neurolemma and sarcolemma</p>
+      <p>That propagating change in membrane potential is the thing EMG measures. Everything downstream of it (calcium, crossbridges, force) is invisible to the electrode.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s11_0.png" alt="An alpha motor neuron with its axon running to a motor end plate on a muscle fibre">
-    </div>
+    <div class="iplot" data-widget="channels" data-loop="3"></div>
   </div>
   <aside class="notes">This is the point in the lecture to be very clear about what EMG is a measure of. It is the electrical event. It is not the calcium, it is not the crossbridge cycling, and it is not the force.</aside>
 </section>
 
 <!-- 14 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">The action potential</p>
-  <div class="fig">
-    <img src="assets/s12_0.png" alt="An action potential plotted against time with absolute and relative refractory periods marked, above a diagram of the ion movements">
-  </div>
-  <aside class="notes">Two features matter for us. First, the whole event lasts a few milliseconds — that sets the frequency content of EMG, which is why we band-pass between about 20 and 450 hertz. Second, the refractory period puts a ceiling on firing rate, which is why rate coding runs out and recruitment has to take over.</aside>
+  <h2>The action potential</h2>
+  <div class="box topcard"><p>The mechanism of communication along nerves to control muscles is through <strong>electrochemical reactions</strong> that result in an <strong>action potential (AP)</strong></p></div>
+  <div class="iplot wide" data-widget="ap" data-loop="9"></div>
+  <aside class="notes">Two features matter for us. First, the whole event lasts a few milliseconds — that sets the frequency content of EMG, which is why we band-pass between about 20 and 450 hertz. Second, the refractory period puts a ceiling on firing rate, which is why rate coding runs out and recruitment has to take over. In the figure the dot goes along the curve and the membrane on the right shows which channel is open at that moment.</aside>
 </section>
 
 <!-- 15 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Excitation–contraction coupling</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">Movement of the structural components of muscle is produced through the
-        propagation of the action potential within the muscle, by a process called
-        <strong>excitation–contraction coupling</strong>.</p>
-      <div class="callout small">
-        <p style="margin-bottom:0">This is where the delay comes from. The electrical event finishes
-          in a few milliseconds; the force takes tens of milliseconds to appear.</p>
-      </div>
+  <h2>Excitation–contraction coupling</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Movement of the basic structural components of muscle is produced through the propagation of AP within the muscle through a process called <strong class="k1">excitation-contraction coupling</strong></p>
+      <p>This is where the delay comes from. The electrical event finishes in a <strong>few milliseconds</strong>; the force takes <strong>tens of milliseconds</strong> to appear.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s13_0.png" alt="Sarcomere relaxed and contracted, showing the I band shortening while the A band stays constant">
-    </div>
+    <div class="iplot" data-widget="ecc" data-loop="6.4"></div>
   </div>
   <aside class="notes">Hold on to the fact that the A band stays constant. The filaments do not shorten; they slide. We will come back to this delay when we get to electromechanical delay — it is the physical reason force lags the signal.</aside>
 </section>
 
 <!-- 16 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">From the end plate to calcium release</p>
-  <div class="fig">
-    <img src="assets/s14_0.png" alt="Acetylcholine release at the neuromuscular junction, sodium entry, and the muscle action potential spreading into the T-tubule">
+  <h2>From the end plate to calcium release</h2>
+  <div class="cols tc bigf">
+    <div class="box points">
+      <ol class="stp" start="1"><li value="1"><span>The motor nerve ending releases <strong>ACh</strong> at the neuromuscular junction</span></li><li value="2"><span><strong>Na⁺</strong> goes in through the ACh receptor channels and starts a <strong>muscle action potential</strong></span></li></ol>
+      <p><strong class="k1">Dihydropyridine receptor (DHP)</strong>: opens calcium channels in the sarcoplasmic reticulum</p>
+    </div>
+    <div class="iplot" data-widget="junction" data-loop="6.6"></div>
   </div>
-  <p class="small" style="text-align:center">Silverthorn, <em>Human Physiology: An Integrated Approach</em>, 3rd edition</p>
   <aside class="notes">Steps one and two. Acetylcholine crosses the cleft, sodium enters, and a muscle action potential is launched. That muscle action potential is the thing our electrodes will detect — not the nerve’s.</aside>
 </section>
 
 <!-- 17 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">…and from calcium to the power stroke</p>
-  <div class="fig">
-    <img src="assets/s15_0.png" alt="Calcium release from the sarcoplasmic reticulum, binding to troponin, and myosin heads executing the power stroke">
+  <h2>…and from calcium to the power stroke</h2>
+  <div class="cols tc bigf">
+    <div class="box points">
+      <ol class="stp" start="3"><li value="3"><span>The action potential in the <strong>T-tubule</strong> changes the DHP receptor</span></li><li value="4"><span>The DHP receptor opens the <strong>Ca²⁺</strong> channels of the reticulum, and Ca²⁺ goes into the cell</span></li><li value="5"><span>Ca²⁺ binds to <strong>troponin</strong>, so that myosin can hold on to actin</span></li><li value="6"><span>The myosin heads make their <strong>power stroke</strong></span></li><li value="7"><span>The <strong>actin slides</strong> towards the middle of the sarcomere</span></li></ol>
+    </div>
+    <div class="iplot" data-widget="release" data-loop="7.6"></div>
   </div>
-  <p class="small" style="text-align:center">Silverthorn, <em>Human Physiology: An Integrated Approach</em>, 3rd edition</p>
   <aside class="notes">Steps three to seven, and every one of them takes time. By the time the actin has slid, the electrical event the electrode recorded is long over.</aside>
 </section>
 
 <!-- 18 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Contraction, and a signal we can measure</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">We know the contraction of muscle is tied to an electrical event, so we can try
-        to find a way to measure that electrical event.</p>
-      <p class="small">Electromyography means placing electrodes <strong>on</strong> or <strong>in</strong>
-        the muscle and measuring the action potentials travelling along the muscle fibres.</p>
-      <div class="box accent workblock" style="max-width:26em">
-        <p class="eq" style="margin-bottom:0">muscle → electrodes → amplifier → A/D converter → computer</p>
-      </div>
+  <h2>Contraction, and a signal we can measure</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>So now we know that the contraction of muscle is related to an <strong>electrical event</strong> we can try to find a way to measure this electrical signal</p>
+      <p>Electromyography involves placing electrodes <strong>on or in</strong> the muscle and measuring the AP’s that travel along the muscle fibres</p>
+      <p class="chn"><span>muscle</span><span>electrodes</span><span>amplifier</span><span>A/D converter</span><span>computer</span></p>
     </div>
-    <div class="fig big">
-      <img src="assets/s16_0.png" alt="Electrodes on a muscle feeding an amplifier, then an A to D converter, then a computer">
-    </div>
+    <div class="iplot" data-widget="chainpic" data-loop="5.6"></div>
   </div>
-  <aside class="notes">Note the chain. Every stage in it can add something that is not muscle, and the amplifier stage in particular is where most of the damage is either done or prevented.
-
-The pink block is the A to D converter, and we spent a whole lecture on what it does to a signal — sampling rate, resolution, aliasing. All of that applies here, and EMG is one of the more demanding signals for it: useful content runs to four hundred and fifty hertz, so you want a thousand samples a second at the very least.</aside>
+  <aside class="notes">Note the chain. Every stage in it can add something that is not muscle, and the amplifier stage in particular is where most of the damage is either done or prevented. The orange block is the A to D converter, and we spent a whole lecture on what it does to a signal — sampling rate, resolution, aliasing. All of that applies here, and EMG is one of the more demanding signals for it: useful content runs to four hundred and fifty hertz, so you want a thousand samples a second at the very least.</aside>
 </section>
 
 <!-- 19 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Two ways of recording EMG</p>
-  <div class="cols top">
-    <div>
-      <p class="small"><strong>1. In-dwelling electrodes</strong><br>
-        fine wires or needles placed <em>in</em> the muscle</p>
-      <div class="fig"><img src="assets/s17_0.png" alt="A lower leg with a needle electrode about to be inserted into the muscle"></div>
-    </div>
-    <div>
-      <p class="small"><strong>2. Surface electrodes</strong><br>
-        pairs of contacts placed <em>on</em> the skin over the muscle</p>
-      <div class="fig"><img src="assets/s17_1.png" alt="An arm wired to a bio-amplifier through surface electrodes on biceps and triceps"></div>
-    </div>
-  </div>
+  <h2>Two ways of recording EMG</h2>
+  <div class="box topcard"><p>There are two commonly used methods of recording EMG:</p></div>
+  <div class="iplot wide" data-widget="two" data-loop="3"></div>
+  <div class="cds w2"><div class="box tD"><p class="hdp"><strong>1. In-dwelling electrodes</strong></p><p>fine wires or needles placed <strong>in</strong> the muscle</p></div><div class="box tV"><p class="hdp"><strong>2. Surface electrodes</strong></p><p>pairs of contacts placed <strong>on</strong> the skin over the muscle</p></div></div>
   <aside class="notes">The choice is not about quality, it is about what question you are asking. If you want to know what one motor unit is doing, you need a wire in the muscle. If you want to know when a whole muscle turns on during a movement, you want surface electrodes.</aside>
 </section>
 
 <!-- 20 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">In-dwelling electrodes</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Electrodes made of <strong>fine wire</strong> hook onto and record the electrical signals
-          from <strong>individual muscle fibres</strong></li>
-        <li>They go in through a needle, which is then withdrawn, leaving the wire in the muscle</li>
-      </ul>
-      <div class="fig"><img src="assets/s18_0.png" alt="A lower leg with a needle electrode and the muscle labelled"></div>
+  <h2>In-dwelling electrodes</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Electrodes made of <strong class="k1">fine wire</strong> hook onto and record the electrical signals from <strong>individual muscle fibres</strong></p>
+      <p>They go in through a needle, which is then withdrawn, leaving the wire in the muscle</p>
+    <div class="iplot" data-widget="finewire" data-loop="6.4"></div>
     </div>
-    <div class="figcol">
-      <img src="assets/s18_1.png" alt="A fine-wire electrode threaded through a hypodermic needle">
-      <img src="assets/s18_2.png" alt="The hooked end of a fine-wire electrode photographed on skin">
-    </div>
+    <div class="figs rows2 ph wires"><div class="fg" data-cap="in the needle"><img src="assets/s18_1.png" alt="A fine wire that comes out of a needle"></div><div class="fg" data-cap="the hook"><img src="assets/s18_2.png" alt="The hook at the end of the twisted wire"></div></div>
   </div>
-  <aside class="notes">The hook in the lower photograph is the whole trick. The wire is barbed so that when the needle is pulled back out the wire stays behind, anchored in the muscle. Getting it out again afterwards is a matter of pulling gently on the wire until the hook straightens.</aside>
+  <aside class="notes">The hook in the photograph is the whole trick. The end of the wire is bent back so that when the needle is pulled back out the wire stays behind, anchored in the muscle. Getting it out again afterwards is a matter of pulling gently on the wire until the hook straightens.</aside>
 </section>
 
 <!-- 21 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">In-dwelling electrodes</p>
-  <div class="cols a top">
-    <div>
-      <table>
-        <thead><tr><th>Advantages</th><th>Disadvantages</th></tr></thead>
-        <tbody>
-          <tr><td>record activity from a <strong>single motor unit</strong></td>
-              <td>can be <strong>painful</strong> for participants</td></tr>
-          <tr><td>access to <strong>deep</strong> musculature</td>
-              <td>a single motor unit may not represent the whole muscle</td></tr>
-          <tr><td>little <strong>cross-talk</strong></td>
-              <td>limitations recording <strong>dynamic</strong> muscle activity</td></tr>
-        </tbody>
-      </table>
-      <p class="small" style="opacity:.75">cross-talk: the unintentional recording of EMG from another muscle</p>
+  <h2>In-dwelling electrodes</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <table class="which pvc"><tr><th>Advantages</th><th>Disadvantages</th></tr><tr><td>record activity from a <strong>single motor unit</strong></td><td>can be <strong>painful</strong> to participants</td></tr><tr><td>access to <strong>deep</strong> musculature</td><td>single motor unit may not be representative of entire muscle</td></tr><tr><td>little <strong>cross-talk</strong>*</td><td>limitations with recording <strong>dynamic</strong> muscle activity</td></tr></table>
+      <p class="aside">*<strong>cross-talk</strong>: the unintentional recording of EMG from another muscle</p>
     </div>
-    <div class="fig">
-      <img src="assets/s19_0.png" alt="A lower leg with a needle electrode inserted into the muscle">
-    </div>
+    <div class="iplot" data-widget="two" data-q="in" data-loop="3"></div>
   </div>
   <aside class="notes">The second disadvantage is the one people forget. A single motor unit is a wonderfully clean signal and it tells you almost nothing about what the muscle as a whole is doing.</aside>
 </section>
 
 <!-- 22 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Surface electrodes</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Surface EMG electrodes work in <strong>pairs</strong>, recording the <strong>difference</strong>
-          in the electrical signal between the two electrodes of the pair</li>
-        <li>Pre-amplified pairs have the amplifier built into the housing; disposable electrodes are
-          stuck on individually and wired back to the amplifier</li>
-      </ul>
-      <div class="fig"><img src="assets/s20_2.png" alt="An arm wired to a bio-amplifier through surface electrodes"></div>
+  <h2>Surface electrodes</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Surface EMG electrodes work in <strong class="k1">pairs</strong> by recording the <strong>difference</strong> in the electrical signal between the electrodes of the pair</p>
+      <p><strong>Pre-amplified pairs</strong> have the amplifier built into the housing</p>
+      <p><strong>Disposable</strong> electrodes are stuck on individually and wired back to the amplifier</p>
     </div>
-    <div class="figcol">
-      <img src="assets/s20_0.png" alt="A pre-amplified surface electrode pair beside a ruler for scale">
-      <img src="assets/s20_1.png" alt="Three disposable surface electrodes beside a ruler for scale">
-    </div>
+    <div class="figs rows2 ph elc"><div class="fg" data-cap="Pre-amplified pair"><img src="assets/s20_0.png" alt="A pre-amplified pair of electrodes next to a ruler"></div><div class="fg" data-cap="Disposable"><img src="assets/s20_1.png" alt="Three disposable electrodes next to a ruler"></div></div>
   </div>
-  <aside class="notes">Hold on to the word pair. Everything that is strange about surface EMG — why it cancels at the end plate, why spacing sets a filter, why hum disappears — follows from the fact that what you record is a difference between two points, not a voltage at one.
-
-The ruler is worth a second. A pre-amplified pair is about two centimetres between contacts, and that spacing is not arbitrary; we come back to it.</aside>
+  <aside class="notes">Hold on to the word pair. Everything that is strange about surface EMG — why it cancels at the end plate, why spacing sets a filter, why hum disappears — follows from the fact that what you record is a difference between two points, not a voltage at one. The ruler is worth a second. A pre-amplified pair is about two centimetres between contacts, and that spacing is not arbitrary; we come back to it.</aside>
 </section>
 
 <!-- 23 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Surface EMG is a sum</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">EMG recorded with surface electrodes is the <strong>algebraic sum</strong> of all
-        motor unit firings near the electrode at that point in time.</p>
-      <div class="callout small">
-        <p style="margin-bottom:0">Algebraic means they can <strong>cancel</strong> as well as add. It is
-          a crowd, not a voice, and the crowd is not always shouting in unison.</p>
-      </div>
+  <h2>Surface EMG is a sum</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>EMG recorded with surface electrodes is the <strong class="k1">algebraic sum</strong> of all motor unit firings near the electrode at that point in time</p>
+      <p>Algebraic means they can <strong>cancel</strong> as well as add. It is a crowd, not a voice, and the crowd is not always shouting in unison.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s02_1.png" alt="A raw EMG trace in volts against time, showing a train of bursts">
-    </div>
+    <div class="iplot" data-widget="sumup" data-loop="5.8"></div>
   </div>
-  <aside class="notes">That phrase, algebraic sum, is doing a lot of work. Two units firing with opposite polarity at the same instant give you less signal, not more. This is called amplitude cancellation and it is one of the reasons EMG amplitude under-reports what the muscle is doing at high force — which we come back to when we look at the EMG–force relationship.
-
-Each burst in that trace is one contraction. Nothing has been processed yet; this is what comes off the amplifier.</aside>
+  <aside class="notes">That phrase, algebraic sum, is doing a lot of work. Two units firing with opposite polarity at the same instant give you less signal, not more. This is called amplitude cancellation and it is one of the reasons EMG amplitude under-reports what the muscle is doing at high force — which we come back to when we look at the EMG–force relationship. Five units in the figure, two of them upside down for the electrode. The green trace at the bottom is what you get when you add them, moment by moment.</aside>
 </section>
 
 <!-- 24 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Surface electrodes</p>
-  <div class="cols a top">
-    <div>
-      <table>
-        <thead><tr><th>Advantages</th><th>Disadvantages</th></tr></thead>
-        <tbody>
-          <tr><td><strong>easy</strong> to record</td>
-              <td>only for <strong>superficial</strong> muscles</td></tr>
-          <tr><td>minimal discomfort to participants</td>
-              <td>signal contaminated by <strong>cross-talk</strong></td></tr>
-          <tr><td>indicates <strong>global</strong> muscle activity</td>
-              <td>may affect the movement patterns of the subject</td></tr>
-        </tbody>
-      </table>
+  <h2>Surface electrodes</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <table class="which pvc"><tr><th>Advantages</th><th>Disadvantages</th></tr><tr><td><strong>easy</strong> to record</td><td>can be used only for <strong>superficial</strong> muscles</td></tr><tr><td>minimal discomfort to participants</td><td>signal contaminated by <strong>cross-talk</strong></td></tr><tr><td>provides indication of <strong>global</strong> muscle activity</td><td>may affect <strong>movement patterns</strong> of subject</td></tr></table>
     </div>
-    <div class="fig">
-      <img src="assets/s22_0.png" alt="An arm wired to a bio-amplifier through surface electrodes on biceps and triceps">
-    </div>
+    <div class="iplot" data-widget="crosst" data-loop="4.8"></div>
   </div>
-  <aside class="notes">Cross-talk is the one that matters most for the rest of this lecture, and it is the one differential amplification does <em>not</em> fix. We come to why in a few slides.
-
-The last disadvantage is easy to overlook: wires taped to a limb change how people move, and a participant who knows they are wired up moves differently again.</aside>
+  <aside class="notes">Cross-talk is the one that matters most for the rest of this lecture, and it is the one differential amplification does <em>not</em> fix. We come to why in a few slides. The last disadvantage is easy to overlook: wires taped to a limb change how people move, and a participant who knows they are wired up moves differently again.</aside>
 </section>
 
 <!-- 25 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">The action potential travels past the electrodes</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>As action potentials travel along the muscle fibres, EMG electrodes — indwelling or
-          surface — measure the <strong>change in voltage</strong> that accompanies their travel</li>
-        <li>The potential is generated at the <strong>motor end plate</strong> and propagates towards
-          <strong>both</strong> tendons</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Because it <em>travels</em>, one electrode sees it at one moment and
-          an electrode a centimetre away sees it at another. Everything on the next few slides follows
-          from that delay.</p>
-      </div>
+  <h2>The action potential travels past the electrodes</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>As action potentials travel along the muscle fibres EMG electrodes (indwelling or surface) measure the <strong class="k1">change in voltage</strong> that accompanies the AP travel</p>
+      <p>The potential is generated at the <strong>motor end plate</strong> and propagates towards <strong>both</strong> tendons</p>
+      <p>Because it <em>travels</em>, one electrode sees it at one moment and an electrode a centimetre away sees it at another. Everything on the next few slides follows from that delay.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s23_0.png" alt="A motoneuron branching to several muscle fibres, with action potentials propagating away from the neuromuscular junctions towards both tendon regions">
-    </div>
+    <div class="iplot" data-widget="both" data-loop="4.6"></div>
   </div>
   <aside class="notes">Notice in the figure that the action potentials leave the junction in both directions. That detail is what makes the innervation zone a bad place to record, and it is the single most common electrode-placement mistake.</aside>
 </section>
 
 <!-- 26 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">One electrode: uni-polar recording</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>The action potential travels along the muscle fibre and passes the electrode
-          <strong>at a particular point in time</strong></li>
-        <li>As it passes, its amplitude is read as a <strong>change in voltage</strong> by the sensor</li>
-        <li>This is an example of a <strong>uni-polar</strong> (one-pole) recording</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">One electrode, one trace. Whatever arrives at that point in space
-          goes into the recording, muscle or not.</p>
-      </div>
+  <h2>One electrode: uni-polar recording</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The action potential travels along the muscle fibre and passes the electrodes at different points in time</p>
+      <p>As the AP passes the electrode its amplitude is read as a <strong>change in voltage</strong> by the sensor</p>
+      <p>This is an example of a <strong class="k1">uni-polar (one-pole)</strong> recording</p>
+      <p>One electrode, one trace. Whatever arrives at that point in space goes into the recording, muscle or not.</p>
     </div>
-    <div class="fig big">
-      <img src="assets/s24_0.png" alt="An action potential travelling right along a fibre at t equals zero, one and two, passing a single electrode, with the recorded potential below">
-    </div>
+    <div class="iplot" data-widget="travel" data-q="uni" data-loop="6.4"></div>
   </div>
-  <aside class="notes">Follow the red arrow. At t = 0 the potential has not reached the electrode and the recording is flat. At t = 1 it is directly over the electrode and the recording swings. At t = 2 it has gone past and the recording settles again.
-
-So the shape in the recording is not a picture of the muscle. It is a picture of one travelling wave passing one point, which is a completely different thing.</aside>
+  <aside class="notes">Follow the wave. At t = 0 the potential has not reached the electrode and the recording is flat. At t = 1 it is directly over the electrode and the recording swings. At t = 2 it has gone past and the recording settles again. So the shape in the recording is not a picture of the muscle. It is a picture of one travelling wave passing one point, which is a completely different thing.</aside>
 </section>
 
 <!-- 27 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">One electrode is very sensitive to things that are not muscle</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">A problem with <strong>unipolar</strong> recording is that it will pick up
-        anything that changes the potential at that point, not just muscle:</p>
-      <ul class="small">
-        <li>movement of the electrode or the cable</li>
-        <li>electronics — computers, lighting, anything on the mains</li>
-        <li>other muscles nearby</li>
-      </ul>
-      <p class="small">These are referred to collectively as <strong>noise</strong>.</p>
+  <h2>One electrode is very sensitive to things that are not muscle</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>A problem with <strong>unipolar</strong> recording is that EMG measurement is very sensitive to electrical charge, therefore this method can pick up on other signals that are not EMG such as:</p>
+      <div class="li"><ul><li>movement of the EMG electrode or cable</li><li>electronics (computer, lights, etc…)</li><li>other muscles nearby</li></ul></div>
+      <p>These signals are referred to as <strong class="qR">“noise”</strong></p>
     </div>
-    <div class="fig lawstack">
-      <img src="assets/s25_0.png" alt="A desktop computer">
-      <img src="assets/s25_2.png" alt="A light bulb">
-      <img src="assets/s25_1.png" alt="An instrumented arm connected to an amplifier">
-    </div>
+    <div class="iplot" data-widget="noise" data-loop="9.6"></div>
   </div>
   <aside class="notes">Mains hum is the classic one — 60 hertz here, 50 in most of the world. It is everywhere, it is large, and a single electrode has no way to tell it apart from muscle.</aside>
 </section>
 
 <!-- 28 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Two electrodes: bi-polar recording</p>
-  <div class="cols top">
-    <div>
-      <ul class="small">
-        <li>An alternative is a <strong>bi-polar</strong> (two-pole) configuration and a
-          <strong>differential amplifier</strong></li>
-        <li>The signal and the noise are sampled at <strong>two</strong> points; subtract the two EMG
-          recordings and you should theoretically be left with just the EMG</li>
-      </ul>
-      <div class="fig"><img src="assets/s26_2.png" alt="Two noisy EMG inputs entering a differential amplifier and emerging as their difference, after Enoka 2002 figure 1.30"></div>
+  <h2>Two electrodes: bi-polar recording</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>An alternative is to use a <strong class="k1">bipolar (two poles)</strong> configuration and a <strong>differential amplifier</strong></p>
+      <p>In this way the signal and noise is sampled at 2 different poles and when you subtract the two EMG recordings you should theoretically be left with just the EMG</p>
+      <p>Electrode 1: <strong class="qD">blue</strong>. Electrode 2: <strong class="qA">red</strong>.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s26_0.png" alt="The same action potential travelling past two electrodes, blue then red, each reading it at a different time">
-    </div>
+    <div class="iplot" data-widget="travel" data-q="bi" data-loop="6.4"></div>
   </div>
-  <aside class="notes">The right-hand figure is the same travelling wave as the last slide, but now there are two electrodes a short distance apart. The blue one reads the wave first; the red one reads the same wave a moment later. Two recordings of one event, offset in time.
-
-That offset is not a nuisance — it is the whole mechanism. Keep it in mind, because it explains the shape of everything we record from here on.</aside>
+  <aside class="notes">The figure is the same travelling wave as the last slide, but now there are two electrodes a short distance apart. The blue one reads the wave first; the red one reads the same wave a moment later. Two recordings of one event, offset in time. That offset is not a nuisance — it is the whole mechanism. Keep it in mind, because it explains the shape of everything we record from here on.</aside>
 </section>
 
 <!-- 29 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">The differential amplifier</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">Each electrode sees the muscle signal at its own position <em>plus</em> whatever
-        noise is in the room:</p>
-      <ul class="small">
-        <li>EMG (blue) = (muscle signal) m<sub>1</sub> + (noise) n</li>
-        <li>EMG (red) = (muscle signal) m<sub>2</sub> + (noise) n</li>
-      </ul>
-      <p class="small">The <strong>differential amplifier</strong> subtracts the two electrode signals
-        and amplifies what is left.</p>
+  <h2>The differential amplifier</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Each electrode sees the muscle signal at its own position <em>plus</em> whatever noise is in the room</p>
+      <div class="wk4"><p class="eq"><span class="qD">EMG (blue) = (muscle signal) m<sub>1</sub> + (noise) n</span></p><p class="eq"><span class="qA">EMG (red) = (muscle signal) m<sub>2</sub> + (noise) n</span></p></div>
+      <p><strong class="k1">Differential amplifier</strong>: subtract the two electrode signals, and amplify what is left</p>
+      <div class="wk4"><p class="eq">EMG signal = <span class="qD">EMG (blue)</span> − <span class="qA">EMG (red)</span></p><p class="eq">= (m<sub>1</sub> + n) − (m<sub>2</sub> + n) = <span class="qV">m<sub>1</sub> − m<sub>2</sub></span></p></div>
     </div>
-    <div class="fig big">
-      <img src="assets/s27_0.png" alt="A biceps with a reference electrode and a detection electrode feeding the two inputs of a differential amplifier, whose output is the difference of the two">
-    </div>
+    <div class="iplot" data-widget="damp" data-loop="6"></div>
   </div>
   <aside class="notes">The assumption buried in that pair of equations is strong and worth naming: n is the <em>same</em> at both electrodes. That holds for a source far away compared with the electrode spacing — mains hum from the lighting, for example. It does not hold for a muscle two centimetres away, and that is the whole of the cross-talk problem.</aside>
 </section>
 
 <!-- 30 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">…and what comes out is the MUAP</p>
-  <div class="box accent workblock" style="max-width:34em;margin:0 auto">
-    <p class="eq" style="margin-bottom:.25em">EMG signal = EMG (blue) − EMG (red)</p>
-    <p class="eq" style="margin-bottom:0">= (m<sub>1</sub> + n) − (m<sub>2</sub> + n) = m<sub>1</sub> − m<sub>2</sub></p>
-  </div>
-  <div class="fig" style="margin-top:.3em">
-    <img src="assets/s28_0.png" alt="The blue electrode waveform minus the red electrode waveform giving a biphasic motor unit action potential">
-  </div>
-  <p class="small">Because of the subtraction the result looks a little different from the original
-    action potential, but it keeps similar properties — amplitude, timing. This new signal
-    (m<sub>1</sub> − m<sub>2</sub>) is the <strong>motor unit action potential</strong> (MUAP): the
-    electrical activity associated with all the muscle fibres in one motor unit contracting.</p>
-  <aside class="notes">Look at the shape change. The single-electrode trace was essentially one swing. The difference of two time-shifted copies of that swing is biphasic — it goes up and then down. That is why MUAPs in textbooks look the way they do, and it is an artefact of the recording method, not a property of the muscle.
-
-It also means you cannot read the membrane potential off a surface EMG trace. You are looking at a difference of two delayed copies of it.</aside>
+  <h2>…and what comes out is the MUAP</h2>
+  <div class="box topcard eqtop"><p class="eq">EMG signal = <span class="qD">EMG (blue)</span> − <span class="qA">EMG (red)</span> = (<span class="qD">m<sub>1</sub></span> + n) − (<span class="qA">m<sub>2</sub></span> + n) = <span class="qV">m<sub>1</sub> − m<sub>2</sub></span></p></div>
+  <div class="iplot wide" data-widget="minus" data-loop="5.6"></div>
+  <div class="cds w2 muap"><div class="box tT"><p>Because of the subtraction the signal looks a little different than the original action potential but it still contains <strong>similar properties</strong> to the original action potential (eg. amplitude, timing).</p></div><div class="box tV"><p>This new signal (m<sub>1</sub> − m<sub>2</sub>) is called the <strong>motor unit action potential (MUAP)</strong> because it is the electrical activity associated with all the muscle fibres in a motor unit contracting.</p></div></div>
+  <aside class="notes">Look at the shape change. The single-electrode trace was essentially one swing. The difference of two time-shifted copies of that swing is biphasic — it goes up and then down. That is why MUAPs in textbooks look the way they do, and it is an artefact of the recording method, not a property of the muscle. It also means you cannot read the membrane potential off a surface EMG trace. You are looking at a difference of two delayed copies of it.</aside>
 </section>
 
 <!-- 31 -->
 <section id="w-travel">
-  <h2>Electromyography</h2>
-  <p class="subhead">The same potential, read twice</p>
-  <div class="iplot wide" data-widget="travel"></div>
-  <aside class="notes">Press play and watch the wave move along the fibre. The two traces underneath are what each electrode is recording as it goes past — the same waveform, shifted in time by however long the wave takes to cover the gap between them.
-
-Switch to one electrode and you get the unipolar case from a few slides back: one swing, and the mains hum sitting on top of it untouched.
-
-Switch back to two and subtract. The hum vanishes exactly, because it is identical at both contacts. The muscle signal does not vanish, because it is not identical at both contacts — it arrives at different times. That difference is the entire reason bipolar recording works.
-
-Then move the cross-talk source. It is a muscle a little way off to one side, so it reaches one electrode slightly before the other, and the subtraction leaves a quarter of it behind.</aside>
+  <h2>The same potential, read twice</h2>
+  <div class="iplot wide" data-widget="travel" data-loop="6.4"></div>
+  <aside class="notes">The wave runs along the fibre, and the two traces are what each electrode reads as it goes past: the same waveform, later by the time that the wave needs for the distance between them. The green trace is the difference. Now turn up the mains hum: both electrodes get it at the same moment, and it is gone from the difference. Then change the distance. With 40 mm the two potentials come apart and the difference has two separate halves. With 5 mm they nearly cancel, and the signal gets small. About 20 mm is the usual choice.</aside>
 </section>
 
 <!-- 32 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">What differencing removes — and what it does not</p>
-  <div class="cols top">
-    <div>
-      <div class="callout small">
-        <p><strong>Removed.</strong> Anything genuinely <em>common</em> to both electrodes: mains hum,
-          and any distant source far enough away that it arrives at both contacts identically.
-          The cancellation is exact.</p>
-      </div>
-    </div>
-    <div>
-      <div class="callout small">
-        <p><strong>Not removed.</strong> <strong>Cross-talk</strong>. A neighbouring muscle is
-          <em>nearer one electrode than the other</em>, so it does not arrive identically and does not
-          cancel. A source sitting just a few millimetres off centre survives the subtraction at about
-          a <strong>quarter</strong> of the amplitude of the signal you wanted.</p>
-      </div>
-    </div>
-  </div>
-  <div class="callout small" style="margin-top:.2em">
-    <p style="margin-bottom:0">So a clean-looking trace is not evidence that you are recording the
-      muscle you think you are. Differential amplification solves the noise problem. It does not solve
-      the <strong>anatomy</strong> problem — that is what electrode placement is for.</p>
-  </div>
-  <aside class="notes">This slide exists because the algebra two slides ago is so persuasive that students conclude subtraction fixes everything. It fixes exactly one class of problem. Crosstalk is a different class and no amount of amplifier quality will touch it.
-
-If you want to know whether you have crosstalk, the test is anatomical and behavioural: get the participant to contract the neighbouring muscle in isolation and see whether your channel moves.</aside>
+  <h2>What differencing removes, and what it does not</h2>
+  <div class="iplot wide" data-widget="remains" data-loop="4.6"></div>
+  <div class="cds w2 rem"><div class="box tR"><p class="hdp"><strong>Removed</strong></p><p>Anything genuinely <em>common</em> to both electrodes: mains hum, and any distant source far enough away that it arrives at both contacts identically. The cancellation is exact.</p></div><div class="box tA"><p class="hdp"><strong>Not removed: cross-talk</strong></p><p>A neighbouring muscle is <em>nearer one electrode than the other</em>, so it does not arrive identically and does not cancel. A source just a few millimetres off centre survives at about a <strong>quarter</strong> of the amplitude of the signal you wanted.</p></div></div>
+  <div class="box topcard concl2"><p>So a clean-looking trace is not evidence that you are recording the muscle you think you are. Differential amplification solves the noise problem. It does not solve the <strong>anatomy</strong> problem: that is what electrode placement is for.</p></div>
+  <aside class="notes">This slide exists because the algebra two slides ago is so persuasive that students conclude subtraction fixes everything. It fixes exactly one class of problem. Crosstalk is a different class and no amount of amplifier quality will touch it. If you want to know whether you have crosstalk, the test is anatomical and behavioural: get the participant to contract the neighbouring muscle in isolation and see whether your channel moves.</aside>
 </section>
 
 <!-- 33 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Every motor unit has its own signature, and they all add up</p>
-  <div class="cols top">
-    <div class="fig"><img src="assets/s29_0.png" alt="Five muscle fibres within a motor unit feeding one electrode pair, each contributing its own action potential"></div>
-    <div class="fig"><img src="assets/s29_1.png" alt="The summed action potentials of motor unit A and motor unit B adding into one combined signal"></div>
+  <h2>Every motor unit has its own signature, and they all add up</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Each motor unit has its own <strong class="k1">characteristic MUAP</strong> based on the properties of the muscle fibres within the motor unit (ie. # of fibres, fibre type, etc), and where they sit relative to the electrode</p>
+      <p>The tracings (1, 2, 3, 4, 5) are the action potentials of the individual <strong>muscle fibres</strong>. Summing them gives that unit’s MUAP (ΣMUAP<sub>A</sub>, ΣMUAP<sub>B</sub>).</p>
+      <p>Very rarely will only one motor unit be firing alone. So the EMG electrodes will record many motor units firing at different times. The resultant recording in an electrode is the <strong>sum (Σ) of many motor units</strong> (ΣΣ<sub>MUAP</sub>).</p>
+    </div>
+    <div class="iplot" data-widget="muaps" data-loop="7"></div>
   </div>
-  <ul class="small">
-    <li>Each motor unit has its <strong>own characteristic MUAP</strong>, set by the properties of the
-      fibres within it — how many, what type, and where they sit relative to the electrode</li>
-    <li>The tracings 1 to 5 are the action potentials of the individual <strong>muscle fibres</strong>;
-      summing them gives that unit's MUAP (ΣMUAP<sub>A</sub>, ΣMUAP<sub>B</sub>)</li>
-    <li>Very rarely is one motor unit firing alone, so the electrode records many units firing at
-      different times: the resultant recording is the sum of sums (ΣΣ<sub>MUAP</sub>)</li>
-  </ul>
-  <aside class="notes">Two levels of summation on this one figure, and it is worth separating them out loud. Within a unit, the fibres fire together, so their potentials add into one shape — that is ΣMUAP. Across units, the firing is <em>not</em> synchronised, so those shapes land at different moments and add into a mess — that is ΣΣMUAP, and it is what you actually record.
-
-The shape of a given unit's MUAP is essentially an accident of geometry. Two units of identical size can look completely different at the electrode.</aside>
+  <aside class="notes">Two levels of summation on this one figure, and it is worth separating them out loud. Within a unit, the fibres fire together, so their potentials add into one shape — that is ΣMUAP. Across units, the firing is <em>not</em> synchronised, so those shapes land at different moments and add into a mess — that is ΣΣMUAP, and it is what you actually record. The shape of a given unit's MUAP is essentially an accident of geometry. Two units of identical size can look completely different at the electrode.</aside>
 </section>
 
 <!-- 34 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">The interference pattern</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">The surface EMG signal is therefore a <strong>summation of all the MUAPs</strong>
-        near the electrode, which gives a gross approximation of the activity of the whole muscle —
-        useful for <strong>timing</strong>, <strong>rate of force development</strong> and
-        <strong>fatigue</strong>.</p>
-      <div class="callout small">
-        <p style="margin-bottom:0">Once the units overlap you cannot count them any more. That is why
-          surface EMG answers “when” and “roughly how much” rather than “which units”.</p>
-      </div>
+  <h2>The interference pattern</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The surface EMG signal is therefore a <strong class="k1">summation of all the MUAP’s</strong> which gives us a gross approximation of the activity of the whole muscle based on certain characteristics (timing, rate of force development, fatigue)</p>
+      <p>Once the units overlap you cannot count them any more. That is why surface EMG answers “when” and “roughly how much” rather than “which units”.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s30_0.png" alt="A raw EMG recording growing from isolated spikes at the left into a dense interference pattern at the right">
-    </div>
+    <div class="iplot" data-widget="ramp" data-q="pattern" data-loop="7.6"></div>
   </div>
-  <aside class="notes">Look at the far left of that trace, circled. You can see individual potentials. By the right-hand end you cannot see anything but a band. Nothing has gone wrong — that is simply what summation looks like, and it is the normal state of a surface recording.</aside>
+  <aside class="notes">Look at the first box. You can see individual potentials. In the second box you cannot see anything but a band. Nothing has gone wrong — that is simply what summation looks like, and it is the normal state of a surface recording.</aside>
 </section>
 
 <!-- 35 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Henneman, seen on the electrode</p>
-  <div class="cols top">
-    <div class="fig"><img src="assets/s31_0.png" alt="A raw EMG trace with two motor units of different amplitude labelled"></div>
-    <div class="fig"><img src="assets/s31_1.png" alt="Whole-muscle tension building as motor units one, two and three are recruited in turn"></div>
+  <h2>Henneman, seen on the electrode</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>During a muscle contraction the <strong class="qD">small</strong> motor units are normally recruited first and then the <strong class="qR">larger</strong> motor units</p>
+      <p>The orderly recruitment from small motor units to large motor units is called the <strong class="k1">Henneman size principle</strong></p>
+      <p>It gives smooth force production and preferentially uses the non-fatigable units, so the muscle resists fatigue</p>
+    </div>
+    <div class="iplot" data-widget="ramp" data-q="two" data-loop="7.6"></div>
   </div>
-  <p class="small">During a contraction the small motor units are normally recruited first and the
-    larger ones after — orderly recruitment from small to large is the
-    <strong>Henneman size principle</strong>. It gives smooth force production and preferentially uses
-    the non-fatigable units, so the muscle resists fatigue.</p>
-  <aside class="notes">In the left-hand trace you can see it happening: a small unit fires alone for a while, then a visibly bigger one joins it. That is recruitment, caught on a surface electrode, which only happens at very low force.</aside>
+  <aside class="notes">In the trace you can see it happening: a small unit fires alone for a while, then a larger one joins it. That is recruitment, caught on a surface electrode, which only happens at very low force.</aside>
 </section>
 
 <!-- 36 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">What the size principle buys the muscle</p>
-  <div class="cols b top">
-    <div>
-      <ul class="small">
-        <li>Allows a <strong>smooth, non-jerky</strong> production of force</li>
-        <li>Preferentially relies on the <strong>non-fatigable</strong> motor units</li>
-        <li>Therefore allows the whole muscle to <strong>resist fatigue</strong></li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Force rises as a smooth ramp while the EMG underneath it grows in
-          steps. Those are not the same signal and they do not have the same shape.</p>
-      </div>
+  <h2>What the size principle buys the muscle</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Allows for a <strong class="k1">smooth, non jerky</strong> production of force and preferentially relies upon the <strong>non-fatigable</strong> motor units</p>
+      <p>Therefore this allows the whole muscle to <strong>resist fatigue</strong></p>
+      <p>Force rises as a smooth ramp while the EMG underneath it grows in steps. Those are not the same signal and they do not have the same shape.</p>
     </div>
-    <div class="fig big">
-      <img src="assets/s32_0.png" alt="A force ramp rising smoothly above an EMG trace that grows in amplitude underneath it">
-    </div>
+    <div class="iplot" data-widget="ramp" data-q="force" data-loop="7.6"></div>
   </div>
-  <aside class="notes">Put the two panels against each other. The force above is a clean ramp. The EMG below is a thing that grows by adding bursts of larger and larger amplitude. If recruitment went large-to-small you would get the ramp in lumps, which is no use for holding a cup of coffee.
-
-The fatigue half of the argument is the one that comes back at the end of the lecture: the units you use for ninety per cent of daily life are the ones built not to tire.</aside>
+  <aside class="notes">Put the two panels against each other. The force above is a clean ramp. The EMG below is a thing that grows by adding bursts of larger and larger amplitude. If recruitment went large-to-small you would get the ramp in lumps, which is no use for holding a cup of coffee. The fatigue half of the argument is the one that comes back at the end of the lecture: the units you use for ninety per cent of daily life are the ones built not to tire.</aside>
 </section>
 
 <!-- 37 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Some other important considerations</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li><strong>Electrode placement</strong>
-          <ul><li>the neuromuscular junction — the motor end plate</li></ul></li>
-        <li><strong>EMG signal processing</strong></li>
-        <li><strong>Electromechanical delay</strong></li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">The rest of the lecture is these three, in that order.</p>
-      </div>
-    </div>
-    <div class="fig">
-      <img src="assets/s33_1.png" alt="A diagram of electromechanical delay: myoelectric activity begins, then tension rises after a delay">
-    </div>
-  </div>
+  <h2>Some other important considerations</h2>
+  <div class="box topcard"><p>So now we know the basics of the EMG signal there are some other important considerations</p></div>
+  <div class="iplot wide" data-widget="three3" data-loop="5.4"></div>
+  <div class="cds mods"><div class="box tM"><p class="hdp"><strong>Electrode placement</strong></p><p>Neuromuscular junction: the motor end plate</p></div><div class="box tV"><p class="hdp"><strong>EMG signal processing</strong></p><p>From the raw signal to a number</p></div><div class="box tA"><p class="hdp"><strong>Electromechanical delay</strong></p><p>The force comes after the signal</p></div></div>
+  <div class="box topcard concl2"><p>The rest of the lecture is these three, in that order.</p></div>
   <aside class="notes">Three things, and each of them can wreck a result on its own. Placement decides what you record, processing decides what you report, and electromechanical delay decides whether your timing conclusions are right.</aside>
 </section>
 
 <!-- 38 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Orienting the electrodes on the muscle</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Orient the electrodes so the MUAPs travel <strong>parallel</strong> to the line joining
-          them — along the fibres, not across them</li>
-        <li>Place them on the <strong>muscle belly</strong>, and <strong>not</strong> on the
-          innervation zone (the motor end plates)</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Across the fibres there is no delay between the two contacts, so
-          the difference has nothing to work with and the signal collapses — the same arithmetic as
-          sitting on the innervation zone.</p>
-      </div>
+  <h2>Orienting the electrodes on the muscle</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>When we are attempting to measure EMG we need to properly orient the electrodes on the muscle</p>
+      <p>This involves orienting the electrodes so that the MUAPs pass <strong class="k1">parallel</strong> to the shortest distance between the electrodes: along the fibres, not across them</p>
+      <p>And the electrodes must be placed on the <strong>muscle belly</strong> yet not on the <strong class="qV">innervation zone</strong> (motor end plates)</p>
+      <p>Across the fibres there is no delay between the two contacts, so the difference has nothing to work with and the signal collapses. It is the same arithmetic as sitting on the innervation zone.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s34_0.png" alt="A muscle belly with the innervation zone at one end, the electrode pair on the belly, and the tendinous insertion at the other end">
-    </div>
+    <div class="iplot" data-widget="orient" data-loop="7.8"></div>
   </div>
   <aside class="notes">Both failures are the same failure. The bipolar amplifier works by exploiting a time difference between the two contacts, so anything that removes the time difference removes the signal — whether that is sitting on the end plate or lining the pair up across the fibres instead of along them.</aside>
 </section>
 
 <!-- 39 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Placement changes the signal you get</p>
-  <div class="cols b top">
-    <div>
-      <ul class="small">
-        <li>Placing the electrodes at different points on the muscle gives a
-          <strong>different measurement</strong> of the same activity, because what you record depends
-          on which MUAPs are <strong>near</strong> the electrode</li>
-        <li>On the <strong>tendon</strong> there is almost nothing: the MUAP does not travel along tendon</li>
-        <li>On the <strong>innervation zone</strong> the two contacts see mirror images and the signal
-          <strong>cancels</strong></li>
-      </ul>
+  <h2>Placement changes the signal you get</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Placement of the electrodes at different points on the muscle will result in a <strong class="k1">different measurement</strong> of the muscle activity. This is based on the MUAP in proximity to the electrode.</p>
+      <p>Electrodes placed on the <strong>tendon</strong> will not collect a signal because the MUAP will not travel along the tendon</p>
+      <p>Electrodes placed at the <strong class="qV">innervation zone</strong> will result in a cancellation of the signal: the two contacts see mirror images</p>
     </div>
-    <div class="fig big">
-      <img src="assets/s35_0.png" alt="Four electrode pair positions along a muscle, each with the EMG it records and the power spectrum of that recording">
-    </div>
+    <div class="iplot" data-widget="four" data-loop="9.5"></div>
   </div>
   <aside class="notes">Read the right-hand column as well as the middle one. The amplitude changes, which is what everyone notices, but the <em>spectrum</em> changes too — the recording over the end plate is not just smaller, it is a different shape. So normalising amplitude does not rescue a badly placed electrode.</aside>
 </section>
 
 <!-- 40 -->
 <section id="w-place">
-  <h2>Electromyography</h2>
-  <p class="subhead">Move the pair, and watch what you measure</p>
-  <div class="iplot wide" data-widget="place"></div>
-  <aside class="notes">An eight-contact array lying along the fibre, the innervation zone marked in green. Pick any two contacts and the panel shows you what that pair would record and what its spectrum looks like.
-
-Start with a pair in the middle of the belly, both on the same side of the end plate. That is the recording you want: a decent amplitude and a stable one — slide the pair a few millimetres and almost nothing changes.
-
-Now straddle the innervation zone. The two contacts see mirror images of the same wave and the difference collapses. Then put a contact out on the tendon: the wave has run out of fibre and there is nothing left to record.
-
-Last, widen the spacing. The amplitude goes up, because the two contacts are seeing less and less the same thing — but the notch in the spectrum marches down into the middle of the EMG band. That trade is why the SENIAM recommendation is twenty millimetres or less.</aside>
+  <h2>Move the pair, and watch what you measure</h2>
+  <div class="iplot wide" data-widget="place" data-loop="12.6"></div>
+  <aside class="notes">The pair moves along the muscle by itself. The green curve under the muscle is the size of the signal for every place. On the belly, on one side of the end plates, it is high and flat: move the pair a few millimetres and almost nothing changes. That is the recording you want. Over the innervation zone the two contacts see mirror images and the signal drops, and it changes very fast with the place. At the tendon there is no fibre left and the signal dies. Then change the distance: a wider pair gives a larger signal, but the notch at v/d comes down into the band. At 20 mm and 4 m/s it is at 200 Hz.</aside>
 </section>
 
 <!-- 41 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">The evidence, measured along a real muscle</p>
-  <div class="cols top">
-    <div class="fig"><img src="assets/s36_0.png" alt="Eight electrode positions relative to the innervation zone and the resulting signals from different electrode pair combinations"></div>
-    <div class="fig"><img src="assets/s36_1.png" alt="A schematic electrode array over muscle fibres with the innervation zone marked in the middle"></div>
-  </div>
-  <p class="small" style="text-align:center">Payton and Bartlett, <em>Biomechanical Evaluation of Movement in Sport and Exercise</em>, 2008</p>
-  <aside class="notes">An eight-contact array laid along the muscle. Trace by trace you can watch the signal change character as the pair crosses the innervation zone, and the bottom trace, boxed, is the one recorded straight across it.</aside>
+  <h2>The evidence, measured along a real muscle</h2>
+  <div class="iplot wide" data-widget="array" data-loop="13.6"></div>
+  <p class="cit two">(a) Shows eight different electrodes at different locations relative to the innervation zone of a muscle. (b) Shows the resulting signal from different combinations of electrode subtractions. <em>Biomechanical Evaluation of Movement in Sport and Exercise</em>. Payton and Bartlett 2008.</p>
+  <aside class="notes">Eight pairs of contacts from one array along the muscle, and the recording of every pair. The figure goes through them one at a time. Compare the pairs that have the innervation zone in their middle, 2, 6 and 7: all three are small, even pair 7, which is the widest. Pair 8 is wide as well, but it lies all on one side of the innervation zone, and it gives the largest signal of all. That is the trace with the box in the book. So it is not the distance alone, and not the place alone, but which side of the end plates each contact sits on.</aside>
 </section>
 
 <!-- 42 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Electrode placement summary</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>On the <strong>muscle belly</strong></li>
-        <li>Avoid the <strong>tendon</strong> and the lateral edge of the muscle</li>
-        <li>Align the electrodes <strong>parallel with the muscle fibres</strong></li>
-        <li>Mind the <strong>motor point</strong> or innervation zone
-          <ul>
-            <li>place on the midline of the belly, midway between the tendon and the nearest
-              innervation zone</li>
-            <li>avoid placing directly over the motor point</li>
-          </ul>
-        </li>
-      </ul>
+  <h2>Electrode placement summary</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <ul class="nest sm"><li>On the <strong>muscle belly</strong></li><li>Avoid <strong>tendon</strong> and lateral edge of muscle</li><li>Align electrodes <strong>parallel with muscle fibers</strong></li><li>Proximity to <strong class="qV">motor point</strong> or innervation zone<ul><li>Place electrode on midline of muscle belly midway between tendon and nearest innervation zone</li><li>Avoid placement directly over “motor point” or “innervation zone”</li></ul></li></ul>
     </div>
-    <div class="fig">
-      <img src="assets/s37_0.png" alt="The muscle belly with the innervation zone, the electrode position and the tendinous insertion marked">
-    </div>
+    <div class="iplot" data-widget="where" data-loop="12"></div>
   </div>
   <aside class="notes">If you remember one sentence from the placement section: belly, along the fibres, away from the end plate. The widget a few slides back is the reason all three are on the list.</aside>
 </section>
 
 <!-- 43 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Standard placements — SENIAM</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">You do not have to work the placement out from first principles every time.
-        <strong>SENIAM</strong> (Surface EMG for the Non-Invasive Assessment of Muscles) publishes an
-        agreed position and orientation for each muscle.</p>
-      <p class="small"><a href="http://www.seniam.org">www.seniam.org</a></p>
-      <div class="callout small">
-        <p style="margin-bottom:0">Using a standard placement is what makes your numbers comparable
-          with anyone else’s — including your own, next week.</p>
-      </div>
+  <h2>Standard placements: SENIAM</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>You do not have to work the placement out from first principles every time</p>
+      <p><strong class="k1">SENIAM</strong> (Surface EMG for the Non-Invasive Assessment of Muscles) publishes an agreed position and orientation for each muscle: <a href="http://www.seniam.org" target="_blank" rel="noopener">www.seniam.org</a></p>
+      <p>Using a standard placement is what makes your numbers comparable with anyone else’s, including your own, next week</p>
     </div>
-    <div class="fig">
-      <img src="assets/s38_0.png" alt="A numbered anatomical chart of standard surface EMG electrode sites over the whole body">
-    </div>
+    <div class="iplot" data-widget="sites" data-loop="22.1"></div>
   </div>
-  <aside class="notes">This is also the answer to “where exactly do I put it” in the lab. Look it up, follow it, and write down which placement you used.</aside>
+  <aside class="notes">This is also the answer to “where exactly do I put it” in the lab. Look it up, follow it, and write down which placement you used. The figure goes through ten muscles. The orange line joins the two landmarks that you feel for, and the pair sits on a fixed part of that line. Check the site for the posture and the exact landmarks before you use one of them.</aside>
 </section>
 
 <!-- 44 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Setting up — preparing the skin</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Make sure the site is properly <strong>cleaned and prepared</strong></li>
-        <li>Tissue — skin and subcutaneous fat — acts as a <strong>filter</strong></li>
-        <li>Clean the skin with <strong>alcohol</strong></li>
-        <li>Shave excess hair</li>
-        <li>Lightly abrade the skin</li>
-        <li>Use electrode gel, paste or cream</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Skin impedance is the one part of the signal chain you can improve
-          for free, before you record anything.</p>
-      </div>
+  <h2>EMG set up: preparing the skin</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Must ensure that the site that the EMG electrode is placed is properly <strong class="k1">cleaned and prepared</strong></p>
+      <div class="li"><ul><li>tissue (skin, subcutaneous fat) acts as a <strong>filter</strong></li><li>clean skin with <strong>alcohol</strong> (definitely)</li><li>shave hair (only excess)</li><li>lightly abrade skin (? with sandpaper)</li><li>use electrode electrolyte (gel, paste, cream)</li></ul></div>
+      <p>Skin impedance is the one part of the signal chain you can improve for free, before you record anything</p>
     </div>
-    <div class="fig">
-      <img src="assets/s39_0.png" alt="An instrumented arm connected to an EMG amplifier, with a raw signal trace below">
-    </div>
+    <div class="iplot" data-widget="skin" data-loop="7"></div>
   </div>
   <aside class="notes">Tissue acting as a low-pass filter is why a deeper muscle looks smoother than a superficial one, and why body composition changes the amplitude you record from the same muscle in two different people. It is also another reason amplitude must be normalised before it is compared.</aside>
 </section>
 
 <!-- 45 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Why process the signal at all</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>EMG is an <strong>indirect</strong> measure of muscle force</li>
-        <li>It also carries neural information — <strong>which</strong> motor units fire and
-          <strong>when</strong></li>
-        <li>How we process it decides what we can read from it:
-          <ul><li><strong>timing</strong> of muscle activity</li><li><strong>force</strong></li>
-              <li><strong>fatigue</strong></li></ul></li>
-      </ul>
+  <h2>Why process the signal at all</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Because EMG is a measure of the electrical event associated with muscle contraction it can be used as an <strong class="k1">indirect</strong> measure of muscle force</p>
+      <p>It also contains information about the motor units that are firing and when they fire so it can tell us about important neural information</p>
+      <div class="li"><p>How we process the EMG can help us to use the EMG signal to tell us about:</p><ul><li><strong>timing</strong> of muscle activity</li><li><strong>force</strong></li><li><strong>muscle fatigue</strong></li></ul></div>
     </div>
-    <div class="fig">
-      <img src="assets/s40_0.png" alt="A normalised EMG signal plotted against measured force over four contractions">
-    </div>
+    <div class="iplot" data-widget="proc" data-loop="10.8"></div>
   </div>
-  <aside class="notes">Notice in that figure how closely the processed EMG tracks the force, and then notice that it is not the same shape — it rises earlier and falls earlier. Both of those are coming up.</aside>
+  <aside class="notes">The recording is a real one: two seconds of vastus lateralis during cycling, three strokes of the pedal. The three questions take turns. Timing: the bands show when the muscle is on. Force: the red line is the average size of the signal. Fatigue: the same muscle half a minute later, in the same ride. It looks the same, and nobody was made tired here; we come back to that at the end.</aside>
 </section>
 
 <!-- 46 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Timing: onset and offset</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>The raw EMG can be used <strong>without any processing</strong> to tell us about timing —
-          when the muscle turns on and off</li>
-        <li>Processing usually improves the result, but it is not required for timing</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0"><strong>Normalisation.</strong> Amplitude must be made
-          <em>relative</em> before it can be compared between people or conditions:<br>
-          normalised EMG = EMG ÷ (max EMG), usually from an <strong>MVC</strong> or MVIC.</p>
-      </div>
+  <h2>Timing: onset and offset</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>The raw EMG can be analyzed <strong>without processing</strong> to tell us information about timing (<strong class="qA">onset/offset</strong> of the signal)</p>
+      <p>Quite often signal processing can improve the outcome of the analysis</p>
+      <div class="li"><p><strong class="k1">EMG normalization</strong></p><ul><li>EMG must be normalized (become a relative measure) to allow comparison between subjects and condition</li></ul></div>
+      <div class="wk4"><p class="eq">Norm EMG = EMG / (max EMG)</p></div>
+      <p class="aside">The maximum usually comes from an MVC or MVIC: a maximal voluntary (isometric) contraction</p>
     </div>
-    <div class="fig">
-      <img src="assets/s41_0.png" alt="A raw EMG trace with onset and offset marked by arrows and the duration bracketed below">
-    </div>
+    <div class="iplot" data-widget="onset" data-loop="5.6"></div>
   </div>
-  <aside class="notes">Onset detection is deceptively hard. The usual rule is some number of standard deviations above the resting baseline, held for some minimum duration, and both of those thresholds change the answer. Whatever you choose, say what it was.
-
-And normalisation: raw millivolts from my biceps and raw millivolts from yours are not comparable quantities. Skin, fat, electrode position and amplifier gain all differ.</aside>
+  <aside class="notes">Onset detection is deceptively hard. The usual rule is some number of standard deviations above the resting baseline, held for some minimum duration, and both of those thresholds change the answer. Whatever you choose, say what it was. And normalisation: raw millivolts from my biceps and raw millivolts from yours are not comparable quantities. Skin, fat, electrode position and amplifier gain all differ.</aside>
 </section>
 
 <!-- 47 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Full-wave rectification</p>
-  <div class="cols top">
-    <div>
-      <p class="small">The most common way to process EMG is to produce an average value associated
-        with its magnitude. Two steps:</p>
-      <ol class="small">
-        <li>Take the <strong>absolute value</strong> of the signal — full-wave rectification (FWR)</li>
-        <li>Take an <strong>average</strong> over some time period</li>
-      </ol>
-      <div class="callout small">
-        <p style="margin-bottom:0">Step one is not optional. Raw EMG is <strong>zero-mean</strong> by
-          construction, so averaging it without rectifying gives you nothing but zero.</p>
-      </div>
+  <h2>Full-wave rectification</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The most common way to process the EMG is to produce an <strong>average value</strong> associated with its magnitude. This has 2 simple steps:</p>
+      <ol class="stp" start="1"><li value="1"><span>Take the <strong>absolute value</strong> of the signal. This is called <strong class="k1">full-wave rectification (FWR)</strong>, a common first step in EMG signal processing</span></li><li value="2"><span>Take an <strong>average value</strong> over a certain time period</span></li></ol>
+      <div class="wk4"><p class="eq">REMG = | raw EMG |</p></div>
+      <p>Step one is not optional. Raw EMG is <strong>zero-mean</strong> by construction, so averaging it without rectifying gives you nothing but zero.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s42_1.png" alt="A sine wave above, and the same wave with its negative half flipped positive below, illustrating full-wave rectification">
-    </div>
+    <div class="iplot" data-widget="fwr" data-loop="6"></div>
   </div>
   <aside class="notes">Zero-mean is worth dwelling on. It is not an accident of the recording, it is forced by the amplifier: a differential, AC-coupled amplifier cannot pass a DC level. So the mean of the raw signal is zero no matter how hard the muscle is working.</aside>
 </section>
 
 <!-- 48 -->
 <section id="w-chain">
-  <h2>Electromyography</h2>
-  <p class="subhead">The processing chain, on a real recording</p>
-  <div class="iplot wide" data-widget="chain"></div>
-  <aside class="notes">This is two seconds of vastus lateralis recorded at 2222 hertz during steady cycling — three pedal strokes. Everything you see is applied to the measured trace live.
-
-Walk the chips left to right. The band-pass takes out the low-frequency movement artefact you can see wandering in the raw trace. Rectification flips the negative half up. Then either a moving RMS or a low-pass filter gives you the envelope.
-
-Two things to play with. Drag the RMS window and watch smoothness trade directly against timing — there is no setting that gives you both. Then switch the zero-phase chip off: filtering once, forwards only, pushes the envelope eighty milliseconds late. That is larger than the electromechanical delay we are about to discuss, so if you filter in one direction and then measure a delay, you are mostly measuring your own filter.</aside>
+  <h2>The processing chain, on a real recording</h2>
+  <div class="iplot wide" data-widget="chain" data-loop="7"></div>
+  <aside class="notes">Two seconds of vastus lateralis during steady cycling, recorded at 2148 Hz: three strokes of the pedal. Everything is done on the measured signal while you watch. One: the raw signal, with a slow drift from the movement. Two: the band-pass from 20 to 450 Hz takes the drift away and leaves the EMG. Three: rectify, and the negative half comes up. Four: the low-pass filter gives the linear envelope. Move the cut-off: at 1 Hz the three strokes melt together, at 20 Hz the envelope follows every little peak. Between 3 and 6 Hz you see the strokes and nothing else.</aside>
 </section>
 
 <!-- 49 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Root mean square</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">Taking the <strong>root mean square</strong> is a way of taking an average
-        magnitude of the EMG signal. It can be used over different time windows.</p>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq big" style="margin-bottom:0">RMS = √( 1/T · ∫<sub>t</sub><sup>T</sup> EMG(t)² dt )</p>
-      </div>
-      <p class="small">Squaring removes the sign, so RMS does not need a separate rectification step —
-        and unlike the rectified mean it has a physical meaning: it is the signal’s
-        <strong>power</strong>.</p>
+  <h2>Root mean square</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <ol class="stp" start="2"><li value="2"><span>Take an average value over a certain time period</span></li></ol>
+      <p>Taking the <strong class="k1">root mean square (RMS)</strong> is a way to take an average magnitude value of the EMG signal. This can be used over different data time windows.</p>
+      <div class="wk4"><p class="eq">RMS = <span class="rt">√</span>( <span class="fr"><span>1</span><span>T</span></span> ∫<sub>t</sub><sup>t+T</sup> EMG(t)² dt )</p></div>
+      <p>Squaring removes the sign, so RMS does not need a separate rectification step, and unlike the rectified mean it has a physical meaning: it is the signal’s <strong>power</strong></p>
     </div>
-    <div class="fig">
-      <img src="assets/s44_0.png" alt="A rectified EMG burst with a root-mean-square value drawn across it">
-    </div>
+    <div class="iplot" data-widget="rmsw" data-loop="6.4"></div>
   </div>
-  <aside class="notes">RMS is the better of the two averages precisely because independent motor unit trains add in power. That makes RMS the quantity that behaves predictably as more units join in — which is exactly what we saw in the recruitment widget.</aside>
+  <aside class="notes">RMS is the better of the two averages precisely because independent motor unit trains add in power. That makes RMS the quantity that behaves predictably as more units join in — which is exactly what we saw in the recruitment widget. Move the window from 20 to 300 ms: a short window follows every burst inside the burst, a long one is smooth and spreads the burst out in time.</aside>
 </section>
 
 <!-- 50 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">The linear envelope</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">Another way to average is to <strong>low-pass filter</strong> the rectified
-        signal. The resulting tracing is called a <strong>linear envelope</strong>.</p>
-      <p class="small">The filter can be set to be more or less sensitive. A lower cut-off is smoother
-        and slower; a higher cut-off follows the bursts more closely and is noisier.</p>
-      <div class="callout small">
-        <p style="margin-bottom:0">Filter <strong>forwards and backwards</strong> (zero-phase) or the
-          envelope comes out late — and you will read that lag as physiology.</p>
-      </div>
+  <h2>The linear envelope</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <ol class="stp" start="2"><li value="2"><span>Take an average value over a certain time period</span></li></ol>
+      <p>Another way to take an average value is to use <strong>“filters”</strong> to take a more instantaneous average of the signal</p>
+      <p>The resulting “tracing” is called a <strong class="k1">linear envelope</strong></p>
+      <p>The filters can be set to be more or less sensitive: a <strong>lower</strong> cut-off is smoother and slower; a <strong>higher</strong> cut-off follows the bursts more closely and is noisier</p>
+      <p>Filter <strong>forwards and backwards</strong> (zero-phase) or the envelope comes out late, and you will read that lag as physiology</p>
     </div>
-    <div class="fig lawstack">
-      <img src="assets/s45_1.png" alt="A rectified EMG burst with a linear envelope at a 3 Hz cut-off">
-      <img src="assets/s45_0.png" alt="The same burst with a linear envelope at a 2 Hz cut-off">
-    </div>
+    <div class="iplot" data-widget="lenv" data-loop="10.5"></div>
   </div>
-  <aside class="notes">Second-order Butterworth at two or three hertz is the usual choice for whole-body movement. Higher-order filters ring, and on a rectified signal — which cannot be negative — the ringing shows up as an envelope that dips below zero, which is a giveaway that the filter is wrong rather than the muscle.</aside>
+  <aside class="notes">Second-order Butterworth at two or three hertz is the usual choice for whole-body movement. Higher-order filters ring, and on a rectified signal — which cannot be negative — the ringing shows up as an envelope that dips below zero, which is a giveaway that the filter is wrong rather than the muscle. Compare a cut-off of 3 Hz with 2 Hz.</aside>
 </section>
 
 <!-- 51 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Putting it to work: EMG through the gait cycle</p>
-  <div class="cols top">
-    <div class="fig"><img src="assets/s46_0.png" alt="Stick figures through the phases of the gait cycle with the active muscles shaded"></div>
-    <div class="fig"><img src="assets/s46_1.png" alt="Normalised activity of gluteus maximus, iliopsoas, hamstrings, quadriceps, triceps surae and tibialis anterior across the gait cycle"></div>
-  </div>
-  <p class="small">Processing the EMG this way lets us quantify and visualise muscle activity during a
-    task, with respect to both <strong>timing</strong> and <strong>amplitude</strong>.</p>
-  <aside class="notes">This is EMG doing what it is best at. Nobody here is claiming to know the force in the hamstrings. What the figure tells you is when each muscle is on relative to the others, and that is enough to understand the coordination of walking.</aside>
+  <h2>Putting it to work: EMG through the gait cycle</h2>
+  <div class="box topcard"><p>Processing the EMG in this way can help us to quantify and visualize muscle activity during tasks with respect to <strong>timing and force</strong> of muscle activity</p></div>
+  <div class="iplot wide" data-widget="pattern" data-loop="3.6"></div>
+  <aside class="notes">This is EMG doing what it is best at. One measured stride of one person: the body moves the way the markers of this person moved, and the curves are the envelopes of the EMG of the right leg in the same stride. Go through it: the hamstrings slow the leg down before the heel hits the ground, the quadriceps take the load, soleus and gastrocnemius build up to push-off, tibialis anterior lifts the foot. Nobody claims to know the force in the muscles here. What the figure tells you is when each muscle is on relative to the others.</aside>
 </section>
 
 <!-- 52 -->
 <section id="w-gait">
-  <h2>Electromyography</h2>
-  <p class="subhead">One measured stride, with the muscles playing</p>
-  <div class="iplot wide" data-widget="gait"></div>
-  <aside class="notes">Everything on this slide is measured, and — the part that matters — the figure and the signal are the <strong>same person on the same stride</strong>. A level-walking trial from Lencioni and colleagues: markers at sixty hertz, surface EMG at nine hundred and sixty, right leg, heel strike to heel strike.
-
-Press Walk. One line runs down all five channels at the instant the figure is at, so you can read the whole leg at one moment.
-
-Start in Raw. This is what came off the amplifier — bursts in both polarities, and a slow wander on the quiet channels that is the limb moving, not muscle. Then Rectified: high-passed at twenty hertz to drop that wander, then folded up, so there is something to average. Then Envelope, with the rectified signal still faintly behind it. Drag the cutoff: low is smooth but late to rise, high chases every burst. There is no correct value; it depends what you are going to do with it.
-
-Now read the timing off it. Tibialis anterior fires at heel strike to lower the foot under control, and again through swing. Triceps surae builds through stance and peaks before toe-off. Quadriceps come on at loading response. Hamstrings peak at the very end of swing, decelerating the leg. None of that is visible in the kinematics — it is the thing EMG gives you.
-
-Switch between the two subjects. Same pattern, different people: that is what lets anyone claim a muscle fires “at” a part of the cycle at all.
-
-Two honesty notes, and both are worth the time. The <strong>gluteus maximus channel barely modulates in either subject</strong>, and the widget greys it out and says so — that is a poor recording, not a quiet muscle. Glute max sits under a thick layer of fat, a long way from the electrode. If you only ever saw the processed envelope you would report it as a flat muscle. And his chart lists <strong>iliopsoas</strong>, which is not here at all: it is deep under the abdomen and no surface electrode reaches it. A textbook figure can show you a muscle that no surface recording will ever give you.
-</aside>
+  <h2>One measured stride, with the muscles playing</h2>
+  <div class="iplot wide" data-widget="gait" data-loop="4.4"></div>
+  <aside class="notes">Everything on this slide is measured, and the figure and the signal are the same person in the same stride: level walking, markers at 60 Hz, surface EMG at 960 Hz, right leg, from heel strike to heel strike (Lencioni et al. 2019). The line runs through all five channels at the moment that you see on the left. Raw first: the slow wander is the leg that moves, not muscle. Then rectified, after a high-pass filter at 20 Hz. Then the envelope at 6 Hz. Change the person: the pattern is nearly the same, the numbers of microvolts are not. The grey channel hardly changes over the stride. That is a poor recording, not a quiet muscle: gluteus maximus lies deep under fat. Iliopsoas is not here at all, because no surface electrode reaches it.</aside>
 </section>
 
 <!-- 53 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">EMG and force across a joint</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">The magnitude of the processed EMG can be used in muscle mechanics models to
-        <strong>predict or approximate</strong> the force a muscle contributes during an activity.</p>
-      <div class="box accent workblock" style="max-width:22em">
-        <p class="eq" style="margin-bottom:0">F(t) = K · (r(t) / d) · EMG<sub>RMS</sub>(t)</p>
-      </div>
-      <div class="callout small">
-        <p style="margin-bottom:0">Note what is inside the bracket. The <strong>moment arm</strong>
-          r(t) changes as the joint moves, so the same EMG means a different force at a different
-          joint angle, even with the muscle doing the same thing.</p>
-      </div>
+  <h2>EMG and force across a joint</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The magnitude of the processed EMG can be used in muscle mechanics models to <strong class="k1">predict or approximate</strong> the muscle contributing force in an activity</p>
+      <div class="wk4"><p class="eq">F(t) = K · <span class="fr"><span>r(t)</span><span>d</span></span> · EMG<sub>RMS</sub>(t)</p></div>
+      <p>Note what is inside the bracket. The <strong class="qR">moment arm r(t)</strong> changes as the joint moves, so the same EMG means a different force at a different joint angle, even with the muscle doing the same thing.</p>
     </div>
-    <div class="fig big">
-      <img src="assets/s47_0.png" alt="An elbow at three joint angles with the biceps moment arm and the muscle to joint distance marked, beside the equation relating force to RMS EMG">
-    </div>
+    <div class="iplot" data-widget="hand" data-loop="7"></div>
   </div>
-  <aside class="notes">The heading on that figure is the honest one: the relationship between force and surface EMG is <em>not</em> linear in dynamic contraction. The equation is a working approximation, and the r(t) over d term is where the geometry of the joint enters it.
-
-So if someone reports that a muscle produced so many newtons, ask what moment arm they used and where it came from. For most joints it is a published regression on a cadaver series, not something measured on that participant.</aside>
+  <aside class="notes">The honest heading for this slide would be: the relationship between force and surface EMG is <em>not</em> linear in dynamic contraction. The equation is a working approximation, and the r(t) over d term is where the geometry of the joint enters it. So if someone reports that a muscle produced so many newtons, ask what moment arm they used and where it came from. For most joints it is a published regression on a cadaver series, not something measured on that participant. In the figure F is the force at the hand, at the distance d from the elbow. The muscle does the same all the time and F still changes with r.</aside>
 </section>
 
 <!-- 54 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Electromechanical delay</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>The delay between <strong>neural activation</strong> of a muscle and the development of
-          <strong>muscle tension</strong></li>
-        <li>Approximately <strong>30–50 ms</strong>, depending on the muscle and the joint</li>
-        <li>It comes from excitation–contraction coupling and from taking up slack in the
-          <strong>series elastic</strong> elements</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Relating EMG to force or to movement without allowing for this will
-          misplace both.</p>
-      </div>
+  <h2>Electromechanical delay</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>When relating EMG to muscle force or movement it is important to consider the <strong>electromechanical delay</strong> and the <strong>non-linear relation</strong> of EMG to muscle force</p>
+      <div class="li"><p><strong class="qR">Electromechanical delay</strong></p><ul><li>the delay between neural activation of a muscle and the development of muscle tension</li><li>approximately <strong>30–50 ms</strong>. It depends on the muscle and the joint.</li><li>it comes from excitation–contraction coupling and from taking up slack in the <strong>series elastic</strong> elements</li></ul></div>
+      <p>Relating EMG to force or to movement without allowing for this will misplace both</p>
     </div>
-    <div class="fig">
-      <img src="assets/s48_0.png" alt="Muscle force and EMG plotted together, with the electromechanical delay marked at onset and at offset">
-    </div>
+    <div class="iplot" data-widget="delay" data-loop="6"></div>
   </div>
   <aside class="notes">Notice the figure marks a delay at the start and at the end, and that they are not the same size. Switching a muscle off takes longer than switching it on, which the next slide lets you see.</aside>
 </section>
 
 <!-- 55 -->
 <section id="w-emd">
-  <h2>Electromyography</h2>
-  <p class="subhead">Why force arrives after the signal</p>
-  <div class="iplot wide" data-widget="emd"></div>
-  <aside class="notes">The green trace is the measured envelope from the same cycling recording. The orange is modelled force, driven by that envelope through first-order activation dynamics.
-
-Two separate things add up. The electromechanical delay slider is the propagation and slack-taking part. On top of it, activation itself takes time: at thirty milliseconds of delay the measured onset-to-onset gap comes out at about thirty-nine, and that extra nine milliseconds is the activation climbing past the detection threshold.
-
-Now look at the trailing edges rather than the leading ones. Deactivation is the slower of the two time constants, so force outlasts the signal that caused it by considerably more than it lagged at the start. If you measure electromechanical delay at onset and assume the same number applies at offset, you will be wrong.</aside>
+  <h2>Why force arrives after the signal</h2>
+  <div class="iplot wide" data-widget="emd" data-loop="7"></div>
+  <aside class="notes">The green line is the measured envelope from the cycling recording. The red line is a force from a model that this envelope drives. Two things add up: the electromechanical delay itself, and the time that calcium needs to bind and to go away again. The orange bars show the delay at half of the height. At the start it is close to the slider. At the end it is longer, because a muscle switches off more slowly than it switches on. Make the time to switch off 120 ms and the force is still there when the signal is long gone.</aside>
 </section>
 
 <!-- 56 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">EMG and force — the relationship is not a straight line</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>There is a <strong>non-linear</strong> relationship between EMG and muscle force, even
-          during <strong>isometric</strong> contractions</li>
-        <li>During <strong>fatigue</strong> the relationship changes</li>
-        <li>During <strong>dynamic</strong> contractions it becomes more complex still — length and
-          velocity are changing, and so is the tissue between muscle and electrode</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">We derived the reason earlier: independent trains add in
-          <strong>power</strong>, and the units are not all the same size. The shape of the curve
-          follows from recruitment, not from a law of nature.</p>
-      </div>
+  <h2>EMG and force: the relationship is not a straight line</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>When calibrating EMG to force, there is a <strong class="k1">non-linear</strong> relationship between EMG and muscle force during <strong class="qV">isometric</strong> contractions</p>
+      <p>During <strong class="qR">fatigue</strong> this relationship changes</p>
+      <p>During <strong class="qT">dynamic</strong> contractions this relationship becomes more complex: length and velocity are changing, and so is the tissue between muscle and electrode</p>
+      <p>We derived the reason earlier: independent trains add in <strong>power</strong>, and the units are not all the same size. The shape of the curve follows from recruitment, not from a law of nature.</p>
     </div>
-    <div class="fig lawstack">
-      <img src="assets/s49_0.png" alt="EMG amplitude against load, with a curved relationship departing from a straight dotted line">
-      <img src="assets/s49_1.png" alt="Measured EMG amplitude against force across successive minutes of a fatiguing protocol">
-    </div>
+    <div class="iplot" data-widget="nonlin" data-loop="9"></div>
   </div>
-  <aside class="notes">The lower figure is the one to look at twice. Each loop is a different minute of a fatiguing protocol, and the relationship moves. So even if you calibrate EMG against force at the start of a session, that calibration is already wrong by the end of it.</aside>
+  <aside class="notes">The curves show the typical shape and no numbers, because the numbers are different for every muscle and every person. A tired muscle needs more EMG for the same force. A muscle that shortens makes less force with the same activation, so again more EMG for the same force. So even if you calibrate EMG against force at the start of a session, that calibration is already wrong by the end of it.</aside>
 </section>
 
 <!-- 57 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Fatigue — what the textbook says</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>A single MUAP <strong>decreases</strong> in amplitude with fatigue, and produces less force</li>
-        <li>Surface EMG of a submaximal contraction <strong>increases</strong> in amplitude as fatigue
-          develops, because more motor units are recruited to hold the same force</li>
-        <li>The frequency content <strong>shifts down</strong>: conduction velocity falls, so each MUAP
-          is stretched out in time and the spectrum is compressed</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Two predictions: amplitude up, median frequency down. The next
-          three slides take the frequency one apart and then test both against measured data.</p>
-      </div>
+  <h2>Fatigue: what the textbook says</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>EMG can also be analyzed for fatigue</p>
+      <div class="li"><ul><li>Single MUAP <strong class="qA">decrease</strong> in amplitude with fatigue. This also means that there is less force produced from the muscle twitch.</li><li>Surface EMG of a submaximal contraction <strong class="qV">increases</strong> in amplitude with increasing muscle fatigue. This occurs because more motor units are recruited to produce the same force output.</li><li>The frequency content <strong>shifts down</strong>: conduction velocity falls, so each MUAP is stretched out in time and the spectrum is compressed</li></ul></div>
+      <p>Two predictions: amplitude up, median frequency down. The next three slides take the frequency one apart and then test both against measured data.</p>
     </div>
-    <div class="fig lawstack">
-      <img src="assets/s50_0.png" alt="A motor unit action potential before and after fatigue, lower and broader afterwards">
-      <img src="assets/s50_1.png" alt="EMG and force recorded over ten minutes of a sustained contraction">
-    </div>
+    <div class="iplot" data-widget="tired" data-loop="6.6"></div>
   </div>
   <aside class="notes">The mechanism for the frequency shift is worth stating because it is not arbitrary. Metabolite accumulation slows conduction velocity; a slower wave takes longer to pass the electrode; a longer waveform has lower frequency content. Median frequency is just a summary of where the power sits.</aside>
 </section>
 
 <!-- 58 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">Fatigue changes the frequency content</p>
-  <div class="cols b top">
-    <div>
-      <ul class="small">
-        <li>The frequency of MUAP firing relates to the <strong>type</strong> of muscle fibres active:
-          fast fibres give a <strong>higher</strong> median frequency, slow fibres a lower one</li>
-        <li>During a fatiguing contraction the spectrum tends to <strong>shift down</strong> —
-          median frequency falls and the spread narrows</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">The mechanism is mechanical, not statistical: metabolites slow
-          <strong>conduction velocity</strong>, a slower wave takes longer to pass the electrode, and a
-          longer waveform puts its power at lower frequencies.</p>
-      </div>
+  <h2>Fatigue changes the frequency content</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p><strong>Change in the frequency component of the signal</strong></p>
+      <p>The frequency of MUAP firing relates to the type of muscle fibres active (fast, <strong>higher</strong> median frequency; slow, <strong>lower</strong> median frequency)</p>
+      <p>During fatiguing contractions there is a tendency for the frequency spectrum of EMG to <strong class="qA">decrease MF</strong> and decrease dispersion (thin)</p>
+      <p>The mechanism is mechanical, not statistical: metabolites slow <strong>conduction velocity</strong>, a slower wave takes longer to pass the electrode, and a longer waveform puts its power at lower frequencies</p>
     </div>
-    <div class="fig big">
-      <img src="assets/s51_0.png" alt="A muscle and its EMG signal with windows taken at the beginning, middle and end of a contraction, each with its power spectrum, and a muscle fatigue index showing median frequency falling">
-    </div>
+    <div class="iplot" data-widget="spec3" data-loop="6.9"></div>
   </div>
-  <aside class="notes">Three windows through one contraction, and under each the power spectrum of that window. Watch the arrow on f-med move left. The bottom panel is that same number plotted against contraction time, which is what people mean by a muscle fatigue index.
-
-Also note what happens to the waveform itself in the top row: at the end it is slower and more regular looking. That is the same fact seen in the time domain.</aside>
+  <aside class="notes">Three windows through one contraction, and under each the power spectrum of that window. Watch the red line, the median frequency, move left. The bottom panel is that same number plotted against contraction time, which is what people mean by a muscle fatigue index. Also note what happens to the waveform itself in the top row: at the end it is slower and more regular looking. That is the same fact seen in the time domain.</aside>
 </section>
 
 <!-- 59 -->
 <section id="w-mf">
-  <h2>Electromyography</h2>
-  <p class="subhead">Why slowing the wave lowers the frequency</p>
-  <div class="iplot wide" data-widget="mf"></div>
-  <aside class="notes">This is the mechanism on the last slide, built rather than asserted, so you can take it apart.
-
-Drag conduction velocity down from four metres per second. The MUAP in the top panel gets wider — same shape, stretched in time, because it takes longer to travel past the electrode. The spectrum underneath compresses towards zero and the median frequency marker slides left with it. Nothing else changed: same units, same firing rates, same amplitude.
-
-Then run the fatigue sweep and watch the median-frequency trace fall out the far side. Compare its shape with his muscle fatigue index on the last slide.
-
-One honesty note, and it matters for the next slide: this is modelled. I am stretching the waveform by hand to show you the consequence. Measuring conduction velocity for real needs an electrode array, and we do not have one in this dataset.</aside>
+  <h2>Why slowing the wave lowers the frequency</h2>
+  <div class="iplot wide" data-widget="mf" data-loop="10.5"></div>
+  <aside class="notes">The conduction velocity goes from 4 to 2.4 m/s and back. The MUAP at the top gets wider: the same shape, stretched in time, because it takes longer to go past the electrode. The spectrum is pushed towards zero and the median frequency goes with it. Nothing else changes: the same units and the same firing times. The curve at the bottom right is nearly a straight line, so the median frequency is proportional to the conduction velocity. This figure is a model. Nothing in our data measures conduction velocity.</aside>
 </section>
 
 <!-- 60 -->
 <section id="w-fatigue">
-  <h2>Electromyography</h2>
-  <p class="subhead">…and what six real recordings show</p>
-  <div class="iplot wide" data-widget="fatigue"></div>
-  <aside class="notes">Be clear about what this is before reading anything into it. Vastus lateralis, six participants, thirty seconds of <em>steady</em> cycling at about a hundred and sixty watts — one point per pedal revolution, because the muscle is only active for part of each turn and a one-second window is mostly silence. There is no fatiguing protocol here. Nobody was asked to go to failure.
-
-Click through the participants. Amplitude drifts up in all six and median frequency drifts down in four, but look at the correlations before you believe any of it: the strongest is 0.33 and several are under 0.1. On thirty seconds of unfatiguing work, that is what noise looks like.
-
-That is the lesson, and it is more useful than a tidy result would have been. The fatigue mechanism on the last two slides is real. It is just not something you can read off any thirty seconds of EMG you happen to have, and a slope fitted to a short record will give you a number whatever the physiology is doing. Report the correlation with the slope, and say what the protocol was.
-
-If you want to <em>see</em> fatigue, you need a protocol that causes it — a sustained isometric hold to failure is the classic — and you need minutes, not seconds.</aside>
+  <h2>…and what six real recordings show</h2>
+  <div class="iplot wide" data-widget="fatigue" data-loop="19.2"></div>
+  <aside class="notes">Be clear about what this is before reading anything into it. Vastus lateralis, six participants, thirty seconds of <em>steady</em> cycling at about a hundred and sixty watts — one point per pedal revolution, because the muscle is only active for part of each turn and a one-second window is mostly silence. There is no fatiguing protocol here. Nobody was asked to go to failure. Click through the participants. Amplitude drifts up in all six and median frequency drifts down in four, but look at the correlations before you believe any of it: the strongest is 0.33 and several are under 0.1. On thirty seconds of unfatiguing work, that is what noise looks like. That is the lesson, and it is more useful than a tidy result would have been. The fatigue mechanism on the last two slides is real. It is just not something you can read off any thirty seconds of EMG you happen to have, and a slope fitted to a short record will give you a number whatever the physiology is doing. Report the correlation with the slope, and say what the protocol was. If you want to <em>see</em> fatigue, you need a protocol that causes it — a sustained isometric hold to failure is the classic — and you need minutes, not seconds. The bars on the right are the slopes of the median frequency for the six people, and r is the correlation: none of them is large.</aside>
 </section>
 
 <!-- 61 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">What the signal can be analysed for</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li><strong>Coordination</strong>
-          <ul><li>sequencing and co-contraction</li></ul></li>
-        <li><strong>Force</strong>
-          <ul><li>linear and non-linear relations — with care</li></ul></li>
-        <li><strong>Fatigue</strong>
-          <ul><li>decrease in the single MUAP</li>
-              <li>increase in surface EMG during a fatiguing contraction</li>
-              <li>change in the frequency content</li></ul></li>
-      </ul>
-    </div>
-    <div class="fig">
-      <img src="assets/s52_0.png" alt="A panel of EMG analyses: single motor unit potentials at 10 percent MVC, firing trains, interference at 40 percent, conduction velocity decline, and a bipolar electrode over muscle fibres">
-    </div>
-  </div>
+  <h2>What the signal can be analyzed for</h2>
+  <div class="box topcard"><p>The EMG signal can be analyzed for many different parameters</p></div>
+  <div class="iplot wide" data-widget="three3" data-q="uses" data-loop="5.4"></div>
+  <div class="cds mods use"><div class="box tD"><p class="hdp"><strong>Coordination</strong></p><ul><li>Sequencing and co-contraction</li></ul></div><div class="box tV"><p class="hdp"><strong>Force</strong></p><ul><li>Linear and non-linear relations, with care</li></ul></div><div class="box tA"><p class="hdp"><strong>Fatigue</strong></p><ul><li>Decrease in single MUAP</li><li>Increase in surface EMG during fatiguing contraction</li><li>Change in frequency component</li></ul></div></div>
   <aside class="notes">Ordered by how much you can trust them. Coordination and timing are what surface EMG does well. Force needs the whole chain of caveats we have just been through. Fatigue sits in between: the amplitude change is dependable, the frequency change is conditional.</aside>
 </section>
 
 <!-- 62 -->
 <section>
-  <h2>Electromyography</h2>
-  <p class="subhead">What to take away</p>
-  <ul class="small two">
-    <li><strong>EMG is the electrical event, not the force.</strong> Everything between the action
-      potential and the crossbridge is invisible to the electrode.</li>
-    <li><strong>It is a sum, and an algebraic one.</strong> Potentials cancel as well as add, so
-      amplitude under-reports at high force.</li>
-    <li><strong>Bipolar recording removes what is common.</strong> Mains hum goes exactly; cross-talk
-      is not common to both electrodes and stays.</li>
-    <li><strong>Spacing is a filter.</strong> Differencing two contacts d apart has zeros at multiples
-      of v/d — 20 mm at 4 m/s notches 200 Hz, inside the band.</li>
-    <li><strong>Placement is arithmetic, not folklore.</strong> On the end plate the difference
-      cancels; at the tendon the wave runs out; the belly is the stable plateau.</li>
-    <li><strong>Process deliberately.</strong> Rectify because the raw mean is zero; filter forwards
-      and backwards or you will read your own lag as electromechanical delay.</li>
-    <li><strong>Normalise before comparing.</strong> Raw millivolts are not comparable between people,
-      days, or electrode placements.</li>
-    <li><strong>Amplitude rises with fatigue; frequency usually falls.</strong> Usually, and only with
-      a protocol that fatigues — thirty seconds of steady cycling shows you neither.</li>
-  </ul>
+  <h2>What to take away</h2>
+  <div class="cds eight"><div class="box tA"><p><strong>EMG is the electrical event, not the force.</strong> Everything between the action potential and the crossbridge is invisible to the electrode.</p></div><div class="box tR"><p><strong>It is a sum, and an algebraic one.</strong> Potentials cancel as well as add, so amplitude under-reports at high force.</p></div><div class="box tD"><p><strong>Bipolar recording removes what is common.</strong> Mains hum goes exactly; cross-talk is not common to both electrodes and stays.</p></div><div class="box tT"><p><strong>Spacing is a filter.</strong> Differencing two contacts d apart has zeros at multiples of v/d: 20 mm at 4 m/s notches 200 Hz, inside the band.</p></div><div class="box tV"><p><strong>Placement is arithmetic, not folklore.</strong> On the end plate the difference cancels; at the tendon the wave runs out; the belly is the stable plateau.</p></div><div class="box tM"><p><strong>Process deliberately.</strong> Rectify because the raw mean is zero; filter forwards and backwards or you will read your own lag as electromechanical delay.</p></div><div class="box tD"><p><strong>Normalise before comparing.</strong> Raw millivolts are not comparable between people, days, or electrode placements.</p></div><div class="box tA"><p><strong>Amplitude rises with fatigue; frequency usually falls.</strong> Usually, and only with a protocol that fatigues: thirty seconds of steady cycling shows you neither.</p></div></div>
   <aside class="notes">If a student leaves with only one of these, make it the first. Almost every misuse of EMG in the literature is a version of treating it as a force meter.</aside>
 </section>
 
@@ -1320,6 +782,7 @@ If you want to <em>see</em> fatigue, you need a protocol that causes it — a su
     <h1>Electromyography</h1>
     <div class="rule"></div>
     <p class="sub">Next up: angular kinetics · Measured data: Cartier et al., six participants, leg cycling</p>
+    <p class="srcs">Cycling EMG: Cartier et al. Walking: Lencioni et al. (2019), <em>Scientific Data</em> 6:309, doi:10.6084/m9.figshare.c.4494755, CC BY 4.0. Fibre types: Johnson et al. (1973). Body: MakeHuman, CC0. The other signals are made by a model of 120 motor units.</p>
   </div>
   <aside class="notes">The measured recordings used in the interactive figures come from a published cycling dataset with surface EMG from seven leg muscles. The processing you saw is the processing described in this lecture, applied live.</aside>
 </section>
@@ -1331,8 +794,8 @@ If you want to <em>see</em> fatigue, you need a protocol that causes it — a su
 <script src="reveal/plugin/notes/notes.js"></script>
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
-<script src="annotate.js?v=20261006d"></script>
-<script src="mobile.js?v=20261006d"></script>
+<script src="annotate.js?v=20261226d"></script>
+<script src="mobile.js?v=20261226d"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -1354,13 +817,17 @@ Reveal.initialize(Object.assign({
   plugins: [ RevealNotes, RevealSearch, RevealZoom ]
 }, window.DECK_GEOM || {}));
 </script>
-<script src="emgdata.js?v=20261006d"></script>
-<script src="gaitdata.js?v=20261006d"></script>
-<script src="deck-core.js?v=20261006d"></script>
-<script src="emg.js?v=20261006d"></script>
-<script src="deck-tools.js?v=20261006d"></script>
-<script src="fit.js?v=20261006d"></script>
+<script src="emgdata.js?v=20261226d"></script>
+<script src="gaitdata.js?v=20261226d"></script>
+<script src="deck-core.js?v=20261226d"></script>
+<script src="../../hub/people.js?v=20261227f"></script>
+<script src="emg.js?v=20261227f"></script>
+<script src="deck-tools.js?v=20261226d"></script>
+<script src="skin.js?v=20261226d"></script>
+<script src="fit.js?v=20261226d"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
-<script src="review.js?v=20261028c"></script>
+<script src="review.js?v=20261226d"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
 </body>
 </html>

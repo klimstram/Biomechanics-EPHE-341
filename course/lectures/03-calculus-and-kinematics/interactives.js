@@ -41,7 +41,7 @@ readTheme();
 
    A widget that draws in raw pixels rather than through X()/Y() cannot be
    rescaled this way and should pass `fluid: false`.                        */
-var MOBILE_W = 470;
+var MOBILE_W = 400;
 
 function Axes(cv, o) {
   this.cv = cv; this.o = o;
@@ -110,7 +110,8 @@ Axes.prototype.frame = function (opt) {
   if (opt.xlabel) {
     c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = INK;
     c.font = '700 16.5px ui-sans-serif,system-ui,sans-serif';
-    c.fillText(opt.xlabel, (this.pl + this.W - this.pr) / 2, this.H - 2);
+    c.fillText(opt.xlabel, (this.pl + this.W - this.pr) / 2,
+      opt.under ? this.H - this.pb + 42 : this.H - 2);   /* under: a panel with another one below it */
   }
   if (opt.ylabel) {
     var ys = opt.ysize || 16.5;
@@ -256,7 +257,7 @@ W.secant = function (node, d) {
   var ax = new Axes(u.cv, { w: 660, h: 352, xmin: 0, xmax: 6.4,
                             ymin: isVel ? -42 : -4.5, ymax: isVel ? 16 : 36 });
   var out = readout(u.ctl);
-  var t2 = parseFloat(d.start || 2), playing = false, raf, dir = 1;
+  var t2 = parseFloat(d.start || 2);
 
   var sym = isVel ? 'a' : 'v', top = isVel ? 'Δv' : 'Δd', unit = isVel ? 'm/s²' : 'm/s';
 
@@ -331,7 +332,7 @@ W.secant = function (node, d) {
     fld.nt3.textContent = t2.toFixed(2);
     fld.nr.textContent = (y2 - y1).toFixed(2);
     fld.nm.textContent = m.toFixed(2);
-    if (lastM !== null && Math.abs(m - lastM) > 1e-9 && !playing) {
+    if (lastM !== null && Math.abs(m - lastM) > 1e-9) {
       fld.nm.classList.remove('pop');
       void fld.nm.offsetWidth;                     /* restart the animation */
       fld.nm.classList.add('pop');
@@ -342,19 +343,8 @@ W.secant = function (node, d) {
   var s = slider(u.ctl, 'Second point <i>t</i>', 0.2, 6, 0.05, t2,
     function (v) { return v.toFixed(2) + ' s'; },
     function (v) { t2 = v; show(true); draw(); });
-  var b = playBtn(u.ctl, '▶ Sweep');
-  b.addEventListener('click', function () {
-    playing = !playing; b.textContent = playing ? '❚❚ Pause' : '▶ Sweep';
-    if (playing) { show(true); loop(); } else cancelAnimationFrame(raf);
-  });
-  function loop() {
-    t2 += dir * 0.035; if (t2 >= 6) { t2 = 6; dir = -1; } if (t2 <= 0.2) { t2 = 0.2; dir = 1; }
-    s.input.value = t2; s.sync();
-    raf = requestAnimationFrame(loop);
-  }
   node._start = function () { show(false); };
   node._stop = function () {
-    playing = false; b.textContent = '▶ Sweep'; cancelAnimationFrame(raf);
     timers.forEach(clearTimeout); timers = [];
   };
   node._draw = draw;
@@ -369,9 +359,9 @@ W.sections = function (node, d) {
   var side = el('div', 'icalc');
   u.cv.parentNode.parentNode.insertBefore(side, u.ctl);
 
-  var ax = new Axes(u.cv, { w: 900, h: 400, padl: 70, xmin: 0, xmax: 6.35, ymin: -2, ymax: 36 });
+  var ax = new Axes(u.cv, { w: 640, h: 420, padl: 66, xmin: 0, xmax: 6.35, ymin: -2, ymax: 36 });
   var out = readout(u.ctl);
-  var n = parseInt(d.start || 1, 10), playing = false, timer, focus = 0;
+  var n = parseInt(d.start || 1, 10), focus = 0;
 
   function draw() {
     ax.clear();
@@ -432,34 +422,19 @@ W.sections = function (node, d) {
   }
 
   var presets = el('div', 'iseg');
-  var s1;
   [1, 2, 3, 4, 5, 6].forEach(function (k) {
     var btn = el('button', 'iseg-b' + (k === n ? ' on' : ''),
       k + (k === 1 ? ' section' : ' sections'));
-    btn.addEventListener('click', function () { s1.set(k); });
-    presets.appendChild(btn);
-  });
-  u.ctl.appendChild(presets);
-
-  s1 = slider(u.ctl, 'Number of sections', 1, 24, 1, n, function (v) { return v; },
-    function (v) {
-      n = v;
-      Array.prototype.forEach.call(presets.children, function (x, idx) {
-        x.classList.toggle('on', idx + 1 === n);
-      });
+    btn.addEventListener('click', function () {
+      n = k;
+      Array.prototype.forEach.call(presets.children, function (x) { x.classList.toggle('on', x === btn); });
       draw();
     });
-  var b = playBtn(u.ctl, '▶ Split it up');
-  b.addEventListener('click', function () {
-    playing = !playing; b.textContent = playing ? '❚❚ Pause' : '▶ Split it up';
-    if (playing) { if (n >= 24) { n = 1; s1.set(1); } tick(); } else clearTimeout(timer);
+    presets.appendChild(btn);
   });
-  function tick() {
-    if (n >= 24) { playing = false; b.textContent = '↻ Replay'; return; }
-    n++; focus = Math.min(focus, n - 1); s1.set(n);
-    timer = setTimeout(tick, n < 8 ? 900 : 420);
-  }
-  node._stop = function () { playing = false; clearTimeout(timer); b.textContent = '▶ Split it up'; };
+  presets.firstChild.setAttribute('data-reset', '1');      /* after the sizing pass it opens on one section */
+  u.ctl.appendChild(presets);
+
   node._draw = draw;
   draw();
 };
@@ -483,8 +458,8 @@ W.tangent = function (node) {
       a.toFixed(1) + ') = <b>' + V(a).toFixed(2) + '</b> m/s' +
       '<span class="hint">as Δt → 0 the secant becomes the tangent</span>';
   }
-  var s = slider(u.ctl, 'Gap between A and B (Δ<i>t</i>)', 0.05, 3.4, 0.05, h, function (v) { return v.toFixed(2) + ' s'; }, function (v) { h = v; draw(); });
-  slider(u.ctl, 'Position of A', 0.2, 4.4, 0.05, t0, function (v) { return v.toFixed(2) + ' s'; }, function (v) { t0 = v; draw(); });
+  var s = slider(u.ctl, 'Gap between A and B (Δ<i>t</i>)', 0.05, 3.4, 0.05, h, function (v) { return v.toFixed(2) + ' s'; }, function (v) { h = Math.min(v, 6 - t0); if (h < v) s.quiet(h); draw(); });   /* B stays on the curve, which ends at 6 s */
+  slider(u.ctl, 'Position of A', 0.2, 4.4, 0.05, t0, function (v) { return v.toFixed(2) + ' s'; }, function (v) { t0 = v; if (t0 + h > 6) { h = 6 - t0; s.quiet(h); } draw(); });
   var b = playBtn(u.ctl, '▶ Close the gap');
   b.addEventListener('click', function () {
     playing = !playing; b.textContent = playing ? '❚❚ Pause' : '▶ Close the gap';
@@ -753,6 +728,7 @@ W.riemann = function (node, d) {
     for (i = 0; i < n; i++) {
       var x0 = i * w, x1 = x0 + w, h;
       if (rule === 'left') h = bimodal(x0);
+      else if (rule === 'lower') { h = Infinity; for (var q = 0; q <= 24; q++) h = Math.min(h, bimodal(x0 + w * q / 24)); }
       else if (rule === 'right') h = bimodal(x1);
       else if (rule === 'trap') h = (bimodal(x0) + bimodal(x1)) / 2;
       else h = bimodal(x0 + w / 2);
@@ -821,7 +797,8 @@ W.riemann = function (node, d) {
 W.bracket = function (node, d) {
   var u = build(node);
   var wide = d.conv !== '0';
-  var W0 = wide ? 1000 : 640, H0 = wide ? 430 : 400;
+  var TALL = wide && !!window.DECK_PORTRAIT;
+  var W0 = wide ? 1000 : 640, H0 = TALL ? 620 : wide ? 430 : 400;
   var ax = new Axes(u.cv, { w: W0, h: H0, xmin: 0, xmax: 8.6, ymin: 0, ymax: 3.25, padl: 56 });
   var out = readout(u.ctl);
   var NMAX = 200;
@@ -870,10 +847,11 @@ W.bracket = function (node, d) {
     ax.clear();
 
     /* ---------- left: the rectangles ---------- */
-    ax.pl = 56; ax.pr = wide ? W0 - 498 : 18;
+    ax.pl = 56; ax.pr = wide && !TALL ? W0 - 498 : 18;
+    if (TALL) { ax.pt = 16; ax.pb = 354; }
     ax.setRange(0, 8.6, 0, 3.25);
     ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8], yticks: [0, 1, 2, 3],
-               xlabel: 'Time (s)', ylabel: 'Acceleration (m/s²)' });
+               xlabel: 'Time (s)', ylabel: 'Acceleration (m/s²)', under: TALL });
     for (i = 0; i < n; i++) {
       sp = span(i * w, (i + 1) * w);
       /* the overhang first, then the block that is certainly under the curve */
@@ -883,19 +861,20 @@ W.bracket = function (node, d) {
     ax.fn(bimodal, { from: 0, to: 8.6, color: INK, width: 2.4 });
     ax.text('every rectangle fits under the curve', 0.25, 3.08,
             { color: BLUE, size: 13, weight: '700' });
-    ax.text('…and this much is the overshoot', 0.25, 2.86,
+    ax.text('…and this much is the overshoot', 0.25, TALL ? 2.8 : 2.86,
             { color: ACC, size: 13, weight: '700' });
 
     /* ---------- right: the two bounds closing in ---------- */
     if (wide) {
       var need = showTol ? needed(tol) : null;
-      ax.pl = 590; ax.pr = 26;
+      ax.pl = TALL ? 70 : 590; ax.pr = 26;
+      if (TALL) { ax.pt = 330; ax.pb = 46; }
       var YLO = 0, YHI = CURVE[2][1] * 1.06;      /* the n = 3 ceiling is the top of the picture */
       ax.setRange(0, NMAX, YLO, YHI);
       ax.frame({ grid: true, xticks: [2, 50, 100, 150, 200],
                  yticks: ticks(YLO, YHI, 4),
                  xlabel: 'number of rectangles', ylabel: 'estimated area',
-                 ylabelx: ax.pl - 66,
+                 ylabelx: TALL ? null : ax.pl - 66,
                  xfmt: function (v) { return v.toFixed(0); },
                  yfmt: function (v) { return v.toFixed(1); } });
       /* the band of everything the sum has not ruled out yet. Clipped to the
@@ -930,7 +909,7 @@ W.bracket = function (node, d) {
                 { color: ORG, size: 13 });
       }
     }
-    ax.pl = 56; ax.pr = wide ? W0 - 560 : 18;
+    ax.pl = 56; ax.pr = wide && !TALL ? W0 - 560 : 18;
 
     var gap = U - L, pc = gap / TRUE * 100;
     out.innerHTML =
@@ -1266,7 +1245,8 @@ W.lineExplorer = function (node, d) {
   var m = parseFloat(d.m || 2), b = 0, n = parseInt(d.n || 1, 10);
   function draw() {
     var f = function (t) { return m * Math.pow(t, n) + b; };
-    var hi = Math.max(10, f(10) * 1.1, b * 1.3);
+    /* one scale for every slope: it only changes with the exponent */
+    var hi = [0, 70, 520, 5200][n];
     ax.setRange(0, 10.4, 0, hi);
     ax.clear();
     ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8, 10], yticks: ticks(0, hi, 5), xlabel: 'time (s)', ylabel: 'velocity (m/s)', yfmt: function (v) { return v.toFixed(0); } });
@@ -1363,16 +1343,17 @@ W.seriesReveal = function (node, d) {
 /* --- 14. tangent explorer: local zoom shows "best straight line" --- */
 W.tangentZoom = function (node) {
   var u = build(node);
-  var ax = new Axes(u.cv, { w: 1100, h: 330, padl: 70, padr: 400, xmin: 0, xmax: 6.35, ymin: -2, ymax: 36 });
+  var TALL = !!window.DECK_PORTRAIT;
+  var ax = new Axes(u.cv, { w: 1100, h: TALL ? 520 : 330, padl: TALL ? 64 : 70, padr: TALL ? 14 : 400, padb: TALL ? 254 : 46, xmin: 0, xmax: 6.35, ymin: -2, ymax: 36 });
   var out = readout(u.ctl);
-  var t = 1.8, zoom = 1.2, playing = false, raf, dir = 1;
+  var t = 1.8, zoom = 1.5, playing = false, raf, dir = 1;
 
   function draw() {
     var c = ax.c;
     ax.clear();
     /* ---- main curve ---- */
     ax.frame({ grid: true, xticks: [0, 1, 2, 3, 4, 5, 6], yticks: [0, 8, 16, 24, 32],
-      xlabel: 'time (s)', ylabel: 'displacement (m)' });
+      xlabel: 'time (s)', ylabel: 'displacement (m)', under: TALL });
     ax.fn(D, { from: 0, to: 6, color: INK, width: 2.4 });
     var m = V(t);
     ax.fn(function (x) { return D(t) + m * (x - t); },
@@ -1384,7 +1365,7 @@ W.tangentZoom = function (node) {
       { stroke: BLUE, width: 1.6, dash: [4, 3] });
 
     /* ---- zoom inset, drawn in raw pixels on the right ---- */
-    var ix = ax.W - 386, iy = 16, iw = 360, ih = 196;
+    var ix = TALL ? 14 : ax.W - 386, iy = TALL ? 336 : 16, iw = TALL ? ax.W - 28 : 360, ih = TALL ? 178 : 196;
     c.save();
     c.fillStyle = PLATE; c.strokeStyle = BLUE; c.lineWidth = 1.6;
     c.fillRect(ix, iy, iw, ih); c.strokeRect(ix + .5, iy + .5, iw, ih);
@@ -1424,8 +1405,6 @@ W.tangentZoom = function (node) {
 
   var st = slider(u.ctl, 'Point on the curve', 0.1, 5.9, 0.02, t,
     function (v) { return v.toFixed(2) + ' s'; }, function (v) { t = v; draw(); });
-  slider(u.ctl, 'Zoom window width', 0.15, 3, 0.05, zoom,
-    function (v) { return v.toFixed(2) + ' s'; }, function (v) { zoom = v; draw(); });
   var b = playBtn(u.ctl, '▶ Slide along');
   b.addEventListener('click', function () {
     playing = !playing; b.textContent = playing ? '❚❚ Pause' : '▶ Slide along';
@@ -1616,19 +1595,19 @@ function segAccels(r) {
 }
 
 W.sprint = function (node) {
-  var u = build(node);
-  u.cv.parentNode.parentNode.classList.add('isplit', 'isprint');
-  var side = el('div', 'icalc');
-  u.cv.parentNode.parentNode.insertBefore(side, u.ctl);
+  var TALL = !!window.DECK_PORTRAIT;
+  var u = build(node), wrap = u.cv.parentNode.parentNode;
+  wrap.classList.add('i3');
+  var side = el('div', 'i3-side');
   var tab = el('div', 'isp-tab');
-  u.cv.parentNode.parentNode.insertBefore(tab, u.ctl);
+  side.appendChild(tab); side.appendChild(u.ctl); wrap.appendChild(side);
 
   var TMAX = 9.84;
-  var ax = new Axes(u.cv, { w: 940, h: 380, padl: 64, padr: 70, xmin: -0.1, xmax: 10.1, ymin: 0, ymax: 100 });
-  var out = readout(u.ctl);
-  var t = TMAX, playing = false, raf, last = 0, show = 'all';
-  var LANES = 58;
-  var P = [ { pt: LANES + 4, pb: 238 }, { pt: 160, pb: 140 }, { pt: 258, pb: 42 } ];
+  var ax = new Axes(u.cv, { w: 700, h: TALL ? 460 : 446, padl: 66, padr: TALL ? 14 : 20, xmin: -0.1, xmax: 10.1, ymin: 0, ymax: 100 });
+  var t = RUNNERS[0].time, playing = false, raf, last = 0, show = 'bolt', card = PLATE;
+  /* three graphs of the same height, one under the other on one clock */
+  var TOP = 8, BOT = 46, GAP = 16, PH = (ax.H - TOP - BOT - 2 * GAP) / 3;
+  var P = [0, 1, 2].map(function (i) { var pt = TOP + i * (PH + GAP); return { pt: pt, pb: ax.H - pt - PH }; });
 
   function colour(r) { return r.key === 'bolt' ? ACC : (r.key === 'gay' ? BLUE : ORG); }
   function visible(r) { return show === 'all' || show === r.key; }
@@ -1636,161 +1615,103 @@ W.sprint = function (node) {
     return show === 'all' ? RUNNERS[0] : RUNNERS.filter(function (r) { return r.key === show; })[0];
   }
 
-  function panel(i, f, lo, hi, ticks, label, xlab) {
+  function panel(i, f, lo, hi, ticks, label) {
     ax.setRange(-0.1, 10.1, lo, hi); ax.pt = P[i].pt; ax.pb = P[i].pb;
     ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8, 10], yticks: ticks,
-      xlabel: xlab || null, ylabel: label, ysize: 12.5 });
+      xfmt: i < 2 ? function () { return ''; } : null,
+      xlabel: i === 2 ? 'time (s)' : null, ylabel: label, ysize: 14.5 });
     RUNNERS.forEach(function (r) {
       if (!visible(r)) return;
       ax.fn(function (x) { return f(r, x); },
-        { from: 0, to: Math.min(t, r.time), color: colour(r), width: 2.5,
+        { from: 0, to: Math.min(t, r.time), color: colour(r), width: 3,
           dash: r.measured ? null : [7, 4] });
       if (t < r.time) ax.fn(function (x) { return f(r, x); },
-        { from: t, to: r.time, color: SOFT, width: 1.4, dash: [5, 4] });
-      ax.dots([[Math.min(t, r.time), f(r, t)]], { color: colour(r), r: 4.8 });
+        { from: t, to: r.time, color: SOFT, width: 1.6, dash: [5, 4] });
     });
   }
+  function head(f) {
+    RUNNERS.forEach(function (r) {
+      if (visible(r)) ax.dots([[Math.min(t, r.time), f(r, t)]], { color: colour(r), r: 6.5 });
+    });
+  }
+  /* the word that matters, on the graph it belongs to, with the number now */
+  function tag(word, how, solid, right, bottom, value) {
+    var c = ax.c, x = right ? ax.W - ax.pr - 8 : ax.pl + 14, y = bottom ? ax.H - ax.pb - 52 : ax.pt + 10;
+    c.save(); c.font = '700 15px ui-sans-serif,system-ui,sans-serif';
+    var w = c.measureText(word).width + 20, hw, vw, full;
+    c.font = '600 15px ui-sans-serif,system-ui,sans-serif'; hw = how ? c.measureText(how).width + 10 : 0;
+    c.font = '750 17px ui-sans-serif,system-ui,sans-serif'; vw = c.measureText(value).width;
+    full = Math.max(w + hw, vw); if (right) x -= full;
+    c.fillStyle = card; c.globalAlpha = .86; c.fillRect(x - 5, y - 3, full + 10, 48); c.globalAlpha = 1;
+    c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, 23, 7); else c.rect(x, y, w, 23);
+    c.fillStyle = solid ? INK : card; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = solid ? card : INK; c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.font = '700 15px ui-sans-serif,system-ui,sans-serif'; c.fillText(word, x + 10, y + 12);
+    if (how) { c.fillStyle = INK; c.font = '600 15px ui-sans-serif,system-ui,sans-serif'; c.fillText(how, x + w + 9, y + 12); }
+    c.fillStyle = colour(focusRunner()); c.font = '750 17px ui-sans-serif,system-ui,sans-serif'; c.fillText(value, x, y + 36);
+    c.restore();
+  }
+
+  function END() { return show === 'all' ? TMAX : focusRunner().time; }
 
   function draw() {
-    var c = ax.c, i;
     ax.clear();
-    ax.setRange(-0.1, 10.1, 0, 100); ax.pt = P[0].pt; ax.pb = P[0].pb;
-    var lx0 = ax.pl, lx1 = ax.W - ax.pr - 58;
-
-    /* ---------- the lanes, seen from above ---------- */
-    c.save();
-    c.font = '600 12px ui-sans-serif,system-ui,sans-serif';
-    RUNNERS.forEach(function (r, k) {
-      var ly = 10 + k * 17, lh = 12, on = visible(r);
-      c.globalAlpha = on ? 1 : 0.2;
-      c.fillStyle = PANEL; c.fillRect(lx0, ly, lx1 - lx0, lh);
-      c.strokeStyle = SOFT; c.lineWidth = 1;
-      for (i = 1; i < 10; i++) {
-        var gx = lx0 + (lx1 - lx0) * i / 10;
-        c.beginPath(); c.moveTo(gx, ly); c.lineTo(gx, ly + lh); c.stroke();
-      }
-      var d = runD(r, t);
-      c.fillStyle = colour(r);
-      c.beginPath(); c.arc(lx0 + (lx1 - lx0) * d / 100, ly + lh / 2, 5.5, 0, 7); c.fill();
-      c.textAlign = 'right'; c.textBaseline = 'middle';
-      c.fillStyle = on ? colour(r) : MUT;
-      c.fillText(r.name, lx0 - 8, ly + lh / 2);
-      c.textAlign = 'left'; c.fillStyle = MUT;
-      c.fillText(d >= 100 ? r.time.toFixed(2) + ' s' : d.toFixed(1) + ' m', lx1 + 7, ly + lh / 2);
-      c.globalAlpha = 1;
-    });
-    c.restore();
-
-    /* ---------- the three graphs ---------- */
-    panel(0, runD, 0, 100, [0, 50, 100], 'distance (m)');
-    if (visible(RUNNERS[0]) && RUNNERS[0].measured) {
-      ax.dots(RUNNERS[0].splits.map(function (tt, k) { return [tt, SPLIT_D[k]]; }), { color: INK, r: 3.2 });
-    }
+    card = getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || PLATE;
+    var f = focusRunner(), d = runD(f, t), v = runV(f, t), a = runA(f, t), B = RUNNERS[0], real = visible(B) && B.measured;
+    function past(q) { return q[0] <= t + 0.001; }
+    panel(0, runD, 0, 104, [0, 50, 100], 'distance (m)');
+    if (real) ax.dots(B.splits.map(function (tt, k) { return [tt, SPLIT_D[k]]; }).filter(past), { color: INK, r: 4.6 });
+    head(runD); tag(f.measured ? 'measured' : 'modelled', '', f.measured, false, false, Math.min(100, d).toFixed(1) + ' m');
     panel(1, runV, 0, 14, [0, 4, 8, 12], 'speed (m/s)');
-    RUNNERS.forEach(function (r) {
-      if (visible(r) && r.measured) ax.dots(segSpeeds(r), { color: INK, r: 3.2 });
-    });
-    panel(2, runA, -1, 11, [0, 4, 8], 'accel (m/s²)', 'time (s)');
-    RUNNERS.forEach(function (r) {
-      if (visible(r) && r.measured) ax.dots(segAccels(r), { color: INK, r: 3.2 });
-    });
+    if (real) ax.dots(segSpeeds(B).filter(past), { color: INK, r: 4.6 });
+    head(runV); tag('calculated', 'Δd / Δt', false, true, true, v.toFixed(2) + ' m/s');
+    panel(2, runA, -1, 11, [0, 4, 8], 'accel (m/s²)');
+    if (real) ax.dots(segAccels(B).filter(past), { color: INK, r: 4.6 });
+    head(runA); tag('calculated', 'Δv / Δt', false, true, false, a.toFixed(2) + ' m/s²');
     ax.pt = P[0].pt; ax.pb = P[0].pb;
 
-    /* ---------- the calculations, at this instant ---------- */
-    var f = focusRunner();
-    var d = runD(f, t), v = runV(f, t), a = runA(f, t);
-    var html = '<div class="icalc-h">at <span class="v">t = ' + t.toFixed(2) + ' s</span>' +
-      ' &nbsp;<span style="color:' + colour(f) + '">' + f.name + '</span></div>';
-    html += '<div class="icalc-work">' +
-      '<div class="icalc-t">slope of the distance graph</div>' +
-      '<div class="icalc-eq">v = <span class="fr"><span>Δd</span><span class="dn">Δt</span></span>' +
-      ' = <b>' + v.toFixed(2) + '</b> m/s</div>' +
-      '<div class="icalc-t" style="margin-top:.5em">slope of the speed graph</div>' +
-      '<div class="icalc-eq">a = <span class="fr"><span>Δv</span><span class="dn">Δt</span></span>' +
-      ' = <b>' + a.toFixed(2) + '</b> m/s²</div></div>';
-    if (show !== 'all') {
-      html += '<div class="icalc-vals">' +
-        '<div><span>d</span><b>' + d.toFixed(1) + ' m</b></div>' +
-        '<div><span>v</span><b>' + v.toFixed(2) + '</b></div>' +
-        '<div><span>a</span><b>' + a.toFixed(2) + '</b></div></div>';
-    } else {
-      html += '<table class="icalc-tab"><thead><tr><th></th>' +
-        '<th>d (m)</th><th>v (m/s)</th><th>a (m/s²)</th></tr></thead><tbody>';
-      RUNNERS.forEach(function (r) {
-        html += '<tr><td style="color:' + colour(r) + '">' + r.name + '</td>' +
-          '<td>' + runD(r, t).toFixed(1) + '</td><td>' + runV(r, t).toFixed(2) +
-          '</td><td>' + runA(r, t).toFixed(2) + '</td></tr>';
-      });
-      html += '</tbody></table>';
-    }
-    side.innerHTML = html;
-
-    /* ---------- the measurement itself ----------
-       Everything above is calculated. This is the only thing anybody wrote
-       down at the track: the clock reading at each 10 m mark. The segment
-       time and segment speed beside it are the first two arithmetic steps,
-       so the table is also the first slope on the slide. Rows light up as
-       the race reaches them. */
-    var B = RUNNERS[0], prev = 0, k, tk, seg;
-    var rD = '', rT = '', rS = '', rV = '';
+    /* the ten split times, and the two columns worked out from them */
+    var sp = segSpeeds(B), ac = segAccels(B), k, rows = '';
     for (k = 0; k < B.splits.length; k++) {
-      tk = B.splits[k]; seg = tk - prev;
+      var tk = B.splits[k];
       var cls = t >= tk ? (t < (B.splits[k + 1] || 1e9) ? ' class="now"' : '') : ' class="off"';
-      rD += '<th' + cls + '>' + SPLIT_D[k] + '</th>';
-      rT += '<td' + cls + '>' + tk.toFixed(2) + '</td>';
-      rS += '<td' + cls + '>' + seg.toFixed(2) + '</td>';
-      rV += '<td' + cls + '>' + (10 / seg).toFixed(2) + '</td>';
-      prev = tk;
+      rows += '<tr' + cls + '><td>' + SPLIT_D[k] + '</td><td class="m">' + tk.toFixed(2) + '</td><td class="c">' +
+        sp[k][1].toFixed(2) + '</td><td>' + (k ? ac[k - 1][1].toFixed(2).replace('-', '−') : '–') + '</td></tr>';
     }
     tab.innerHTML =
-      '<div class="isp-h">Bolt\u2019s 10 m splits <span>Berlin 2009 \u2014 the only thing anyone measured</span></div>' +
-      '<table><tbody>' +
-      '<tr><th class="lab">distance (m)</th>' + rD + '</tr>' +
-      '<tr><th class="lab">clock (s)</th>' + rT + '</tr>' +
-      '<tr><th class="lab">\u0394t for the 10 m (s)</th>' + rS + '</tr>' +
-      '<tr><th class="lab">10 / \u0394t (m/s)</th>' + rV + '</tr>' +
-      '</tbody></table>';
-
-    var lead = Math.max.apply(null, RUNNERS.map(function (r) { return runD(r, t); }));
-    var gap = lead - d;
-    var phase = a > 2 ? 'still accelerating hard' : (a > 0.4 ? 'still accelerating' : 'at top speed');
-    out.innerHTML = '<b style="color:' + colour(f) + '">' + f.name + '</b> is ' + phase +
-      ' &nbsp;·&nbsp; ' + (v * 3.6).toFixed(1) + ' km/h' +
-      (show === 'all' && gap > 0.05 ? ' &nbsp;·&nbsp; <span class="gap">' + gap.toFixed(2) + ' m behind</span>' : '') +
-      '<span class="hint">Berlin 2009 final. <b>Solid + dots</b> = fitted to measured 10 m splits. ' +
-      '<b>Dashed</b> = modelled from the official finish and reaction time. ' +
-      'Each graph is the <b>slope</b> of the one above it.</span>';
+      '<table><thead><tr class="g"><th colspan="2"><span class="tg on">measured</span></th>' +
+      '<th colspan="2"><span class="tg">calculated</span></th></tr>' +
+      '<tr><th>distance<i>m</i></th><th class="m">time<i>s</i></th><th class="c">speed<i>m/s</i></th><th>accel<i>m/s²</i></th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>' +
+      '<p class="isp-n">Bolt’s 10 m splits, Berlin 2009.' +
+      (show === 'bolt' ? '' : ' Dashed: modelled from the official finish and reaction time.') + '</p>';
   }
 
   var seg = el('div', 'iseg');
-  [['all', 'All three']].concat(RUNNERS.map(function (r) {
-    return [r.key, r.name + ' ' + r.time.toFixed(2)];
-  })).forEach(function (pair) {
+  RUNNERS.map(function (r) { return [r.key, r.name + ' ' + r.time.toFixed(2)]; }).concat([['all', 'All three']]).forEach(function (pair) {
     var btn = el('button', 'iseg-b' + (pair[0] === show ? ' on' : ''), pair[1]);
     btn.addEventListener('click', function () {
       show = pair[0];
+      if (!playing && t > END()) s1.set(END());
       Array.prototype.forEach.call(seg.children, function (x) { x.classList.remove('on'); });
       btn.classList.add('on'); draw();
     });
     seg.appendChild(btn);
   });
-  var row = el('div', 'ictl-row');
-  u.ctl.appendChild(row);
-  row.appendChild(seg);
-
-  var s1 = slider(u.ctl, 'Time into the race', 0, TMAX, 0.01, t,
+  u.ctl.appendChild(seg);
+  var s1 = slider(u.ctl, 'Time', 0, TMAX, 0.01, t,
     function (v) { return v.toFixed(2) + ' s'; }, function (v) { t = v; draw(); });
-  var b = playBtn(row, '▶ Run the race');
+  var b = playBtn(u.ctl, '▶ Run the race');
   b.addEventListener('click', function () {
     playing = !playing; b.textContent = playing ? '❚❚ Pause' : '▶ Run the race';
-    if (playing) { if (t >= TMAX) { t = 0; s1.set(0); } last = 0; raf = requestAnimationFrame(loop); }
+    if (playing) { if (t >= END() - 0.005) { t = 0; s1.set(0); } last = 0; raf = requestAnimationFrame(loop); }
     else cancelAnimationFrame(raf);
   });
   function loop(ts) {
     if (!last) last = ts;
-    t = Math.min(TMAX, t + (ts - last) / 1000 * 0.8);
+    t = Math.min(END(), t + (ts - last) / 1000 * 0.8);
     last = ts; s1.input.value = t; s1.sync();
-    if (t >= TMAX) { playing = false; b.textContent = '↻ Run again'; return; }
+    if (t >= END()) { playing = false; b.textContent = '↻ Run again'; return; }
     raf = requestAnimationFrame(loop);
   }
   node._stop = function () { playing = false; cancelAnimationFrame(raf); b.textContent = '▶ Run the race'; };
@@ -1800,27 +1721,29 @@ W.sprint = function (node) {
 
 /* --- 17. displacement → velocity → acceleration, all by slope --- */
 W.tripleSlope = function (node) {
-  var u = build(node);
-  u.cv.parentNode.parentNode.classList.add('isplit');
+  var TALL = !!window.DECK_PORTRAIT;
+  var u = build(node), wrap = u.cv.parentNode.parentNode, col = el('div', 'i3-side');
+  wrap.classList.add('i3');
   var side = el('div', 'icalc');
-  u.cv.parentNode.parentNode.insertBefore(side, u.ctl);
+  col.appendChild(side); col.appendChild(u.ctl); wrap.appendChild(col);
 
-  var ax = new Axes(u.cv, { w: 980, h: 372, padl: 68, xmin: 0, xmax: 6.3, ymin: 0, ymax: 36 });
-  var out = readout(u.ctl);
+  var ax = new Axes(u.cv, { w: 700, h: TALL ? 460 : 446, padl: 66, xmin: 0, xmax: 6.3, ymin: 0, ymax: 36 });
   var t = 1.4, playing = false, raf, dir = 1;
-  var P = [ { pt: 8, pb: 222 }, { pt: 114, pb: 116 }, { pt: 216, pb: 42 } ];
+  var TOP = 8, BOT = 46, GAP = 16, PH = (ax.H - TOP - BOT - 2 * GAP) / 3;
+  var P = [0, 1, 2].map(function (i) { var pt = TOP + i * (PH + GAP); return { pt: pt, pb: ax.H - pt - PH }; });
 
   function panel(i, f, slope, lo, hi, ticks, label, col, showTan) {
     ax.setRange(0, 6.3, lo, hi); ax.pt = P[i].pt; ax.pb = P[i].pb;
     ax.frame({ grid: true, zero: true, xticks: [0, 1, 2, 3, 4, 5, 6], yticks: ticks,
-      xlabel: i === 2 ? 'time (s)' : null, ylabel: label, ysize: 13 });
-    ax.fn(f, { from: 0, to: 6, color: col, width: 2.6 });
+      xfmt: i < 2 ? function () { return ''; } : null,
+      xlabel: i === 2 ? 'time (s)' : null, ylabel: label, ysize: 15 });
+    ax.fn(f, { from: 0, to: 6, color: col, width: 3 });
     if (showTan) {
       var m = slope(t), y = f(t);
       ax.fn(function (x) { return y + m * (x - t); },
         { from: Math.max(0, t - 1.0), to: Math.min(6.3, t + 1.0), color: ACC, width: 2.6 });
     }
-    ax.dots([[t, f(t)]], { color: ACC, r: 5.2 });
+    ax.dots([[t, f(t)]], { color: ACC, r: 6.5 });
     return ax.Y(f(t));
   }
 
@@ -1866,11 +1789,6 @@ W.tripleSlope = function (node) {
         '<div><span>a</span><b>' + A(t).toFixed(2) + ' m/s²</b></div>' +
       '</div>';
 
-    var note = V(t) > 0.2 ? 'moving away' : (V(t) < -0.2 ? 'coming back' : 'momentarily stopped');
-    out.innerHTML = 'Each graph is the <b>slope</b> of the one above it — ' + note +
-      ', and slowing at a steady rate' +
-      '<span class="hint">acceleration is a straight line here because displacement is a cubic: ' +
-      'differentiating drops the power by one each time</span>';
   }
 
   var s1 = slider(u.ctl, 'Time', 0, 6, 0.02, t, function (v) { return v.toFixed(2) + ' s'; },
@@ -1901,26 +1819,54 @@ function ytId(v) {
   return m ? m[1] : '';
 }
 W.video = function (node, d) {
-  /* The 2009 Berlin final has embedding turned off by its owner, so an iframe
-     answers with "Video unavailable — error 153". A link is the honest thing:
-     the thumbnail still serves, and the race opens on YouTube in a new tab. */
+  /* The race plays on the slide, from data-start seconds. YouTube only plays
+     inside a page that comes from a website (a page opened as a file gets its
+     "error 153"). So a deck opened as a file shows player.html from the public
+     site, which holds the player. If that page cannot be reached (no internet,
+     not pushed yet) the card links to the same moment on YouTube. */
   var id = ytId(d.video || window.EPHE341_RACE_VIDEO || 'ol9fiOAditk');
-  var href = 'https://www.youtube.com/watch?v=' + id;
+  var from = parseInt(d.start || 0, 10), web = /^https?:$/.test(window.location.protocol);
+  var PLAYER = 'https://klimstram.github.io/Biomechanics-EPHE-341/course/lectures/03-calculus-and-kinematics/player.html';
+  var viaSite = false;
   var wrap = el('div', 'ivideo');
-  wrap.innerHTML =
-    '<a class="ivideo-card" target="_blank" rel="noopener" href="' + href + '">' +
-      '<span class="ivideo-thumb">' +
-        '<img src="https://img.youtube.com/vi/' + id + '/hqdefault.jpg" alt="" ' +
-             'onerror="this.style.display=\'none\'">' +
-        '<span class="ivideo-play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>' +
-      '</span>' +
-      '<span class="ivideo-cap">' +
-        '<b>' + (d.title || 'Watch the race') + '</b>' +
-        '<i>' + (d.note || 'opens on YouTube in a new tab') + '</i>' +
-      '</span>' +
-    '</a>';
   node.appendChild(wrap);
+  function card() {
+    wrap.innerHTML =
+      '<a class="ivideo-card" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + id + (from ? '&t=' + from + 's' : '') + '">' +
+        '<span class="ivideo-thumb">' +
+          '<img src="https://img.youtube.com/vi/' + id + '/hqdefault.jpg" alt="" ' +
+               'onerror="this.style.display=\'none\'">' +
+          '<span class="ivideo-play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>' +
+        '</span>' +
+        '<span class="ivideo-cap">' +
+          '<b>' + (d.title || 'Watch the race') + '</b>' +
+          '<i>' + (d.note ? d.note + ' ' : '') + (web || viaSite ? 'Press play.' : 'Opens on YouTube at the start of the race.') + '</i>' +
+        '</span>' +
+      '</a>';
+    if (web || viaSite) wrap.firstChild.addEventListener('click', function (e) { e.preventDefault(); play(); });
+  }
+  function play() {
+    var f = document.createElement('iframe');
+    f.className = 'ivideo-frame';
+    f.title = d.title || 'Watch the race';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.src = viaSite ? PLAYER : 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0&start=' + from;
+    var t = wrap.querySelector('.ivideo-thumb');
+    t.innerHTML = ''; t.appendChild(f);
+    var a = wrap.firstChild, box = el('div', 'ivideo-card');
+    while (a.firstChild) box.appendChild(a.firstChild);
+    wrap.replaceChild(box, a);
+  }
+  node._stop = function () { if (wrap.querySelector('iframe')) card(); };   /* leaving the slide stops it */
   node._draw = function () {};
+  card();
+  if (!web && window.fetch) {
+    fetch(PLAYER, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      if (r.ok) { viaSite = true; card(); }
+    }).catch(function () {});
+  }
 };
 
 /* --- 19. the phone-accelerometer trial: integrate it, and watch the error integrate too --- */
@@ -2069,14 +2015,12 @@ W.imu = function (node, d) {
           '<div><span>v</span><b>' + series.v[c].toFixed(2) + '</b></div>' +
           '<div><span>d</span><b>' + series.d[c].toFixed(2) + '</b></div>' +
         '</div>' +
-        '<div class="idrift' + (Math.abs(endD) > 0.5 ? ' bad' : ' ok') + '">' +
+        '<div class="idrift' + (Math.abs(endD + 0.46) > 0.1 ? ' bad' : ' ok') + '">' +
           '<span>where the phone ends up</span><b>' +
           (Math.abs(endD) > 999 ? endD.toFixed(0) : endD.toFixed(2)) + ' m</b>' +
           '<i>' + (raw
             ? 'gravity was never removed — the whole trace is integrated twice'
-            : (Math.abs(endD) > 0.5
-               ? 'the offset is wrong by ' + ((offset - S.rest) * 1000).toFixed(1) + ' mG'
-               : 'back where it started, as it should be')) + '</i>' +
+            : 'the video shows it stopped at −0.46 m') + '</i>' +
         '</div>';
     }
 
@@ -2085,7 +2029,7 @@ W.imu = function (node, d) {
       ' &nbsp;·&nbsp; a = <b>' + series.a[c].toFixed(2) + '</b> m/s²' +
       ' &nbsp;·&nbsp; v = <b>' + series.v[c].toFixed(2) + '</b> m/s' +
       ' &nbsp;·&nbsp; d = <b class="r">' + (Math.abs(series.d[c]) > 999 ? series.d[c].toFixed(0) : series.d[c].toFixed(2)) + '</b> m' +
-      '<span class="hint">a phone moved up and down by hand, 729 samples at 100 Hz · ' +
+      '<span class="hint">a phone moved down by hand, 729 samples at 100 Hz · ' +
       'faint line = the whole trial, solid = up to the cursor</span>';
   }
 
@@ -2775,96 +2719,54 @@ function eqInput(host, value, placeholder, onChange) {
 }
 
 W.grapher = function (node, d) {
-  var wrap = el('div', 'iwrap');
-  var stage = el('div', 'istage');
-  var cv = el('canvas'); stage.appendChild(cv);
-  var eqbox = el('div', 'ieqbox');
-  var ctl = el('div', 'ictls');
-  wrap.appendChild(stage); wrap.appendChild(eqbox); wrap.appendChild(ctl);
-  node.appendChild(wrap);
+  /* The function on top, its derivative under it, on one clock. The slider puts
+     a time into both equations, which is all "evaluating the equation" means. */
+  var T = polyParse(d.eq || '-t^3 + 6t^2') || [], Td = polyDiff(T);
+  var f = function (x) { return polyEval(T, x); }, g = function (x) { return polyEval(Td, x); };
+  var u = build(node), t = 2, X1 = 6;
+  var ax = new Axes(u.cv, { w: 620, h: window.DECK_PORTRAIT ? 420 : 350, padl: 66, padr: 16, xmin: 0, xmax: X1, ymin: 0, ymax: 1 });
+  var TOP = 10, BOT = 44, GAP = 20, PH = (ax.H - TOP - BOT - GAP) / 2;
+  var P = [0, 1].map(function (i) { var pt = TOP + i * (PH + GAP); return { pt: pt, pb: ax.H - pt - PH }; });
+  var eqs = el('div', 'geqs'); u.ctl.parentNode.insertBefore(eqs, u.ctl);
 
-  var ax = new Axes(cv, { w: 690, h: 320, padl: 50, padb: 38, padt: 12,
-                          xmin: -0.4, xmax: 5.2, ymin: -10, ymax: 40 });
-  var K = [0, 0, 0, 0];                       /* K[p] is the coefficient of t^p */
-  var showD = d.deriv !== '0';
-  var dOn = false;
-
-  function terms() {
-    var o = [], p;
-    for (p = 3; p >= 0; p--) if (Math.abs(K[p]) > 1e-12) o.push({ c: K[p], n: p });
-    return o;
+  function span(h) {
+    var lo = 0, hi = 0, x; for (x = 0; x <= X1; x += 0.05) { lo = Math.min(lo, h(x)); hi = Math.max(hi, h(x)); }
+    var pad = (hi - lo) * 0.09; return [lo - (lo < 0 ? pad : pad * 0.4), hi + pad];
   }
-  function setFrom(T) {
-    K = [0, 0, 0, 0];
-    T.forEach(function (t) { if (t.n >= 0 && t.n <= 3) K[t.n] = t.c; });
-    sl.forEach(function (s, i) { s.quiet(K[3 - i]); });
-    draw();
+  var R = [span(f), span(g)];
+  function panel(i, h, col, ticks, label) {
+    ax.pt = P[i].pt; ax.pb = P[i].pb; ax.setRange(0, X1 + 0.15, R[i][0], R[i][1]);
+    ax.frame({ grid: true, zero: true, xticks: [0, 1, 2, 3, 4, 5, 6], yticks: ticks,
+      xfmt: i ? null : function () { return ''; }, xlabel: i ? 'time, t' : null, ylabel: label, ysize: 15 });
+    ax.fn(h, { from: 0, to: X1, color: col, width: 3.2 });
   }
+  function put(poly, x) {        /* the equation with the time put into it */
+    return poly.map(function (q, i) {
+      var c = Math.abs(q.c), one = Math.abs(c - 1) < 1e-9 && q.n > 0;
+      return (q.c < 0 ? (i ? ' − ' : '−') : (i ? ' + ' : '')) + (one ? '' : pnum(c)) +
+        (q.n > 0 ? '(' + x.toFixed(1) + ')' + (q.n > 1 ? '<sup>' + q.n + '</sup>' : '') : '');
+    }).join('');
+  }
+  function num(v) { return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('-', '−'); }
 
   function draw() {
-    var T = terms(), Td = polyDiff(T);
-    var f = function (t) { return polyEval(T, t); };
-    var g = function (t) { return polyEval(Td, t); };
-    var lo = Infinity, hi = -Infinity, t, y;
-    for (t = -0.4; t <= 5.2; t += 0.05) {
-      y = f(t); if (y < lo) lo = y; if (y > hi) hi = y;
-      if (dOn) { y = g(t); if (y < lo) lo = y; if (y > hi) hi = y; }
-    }
-    if (!isFinite(lo) || hi - lo < 1e-6) { lo = -1; hi = 1; }
-    var pad = (hi - lo) * 0.12;
-    ax.setRange(-0.4, 5.2, lo - pad, hi + pad);
     ax.clear();
-    ax.frame({
-      grid: true, zero: true, xticks: [0, 1, 2, 3, 4, 5],
-      yticks: axisTicks(lo - pad, hi + pad), xlabel: 't',
-      yfmt: function (v) { return Math.abs(v) < 1e-9 ? '0' : (Math.abs(v) >= 1 ? v.toFixed(0) : v.toFixed(1)); }
-    });
-    if (dOn) ax.fn(g, { color: ORG, width: 2, dash: [6, 4], n: 420 });
-    ax.fn(f, { color: BLUE, width: 2.8, n: 420 });
-    eqbox.innerHTML =
-      '<div class="ieqrow curve"><span class="ieqlab">the function</span>' +
-        '<span class="eq big">y = ' + polyHTML(T) + '</span></div>' +
-      '<div class="ieqrow slope' + (dOn ? ' on' : '') + '"><span class="ieqlab">its slope, term by term</span>' +
-        '<span class="eq big"><span class="frac"><span>dy</span><span class="den">dt</span></span> = ' +
-        polyHTML(Td) + '</span></div>';
-    if (!eq.input.matches(':focus')) eq.input.value = polyHTML(T)
-      .replace(/<sup>/g, '^').replace(/<\/sup>/g, '').replace(/−/g, '-');
+    panel(0, f, BLUE, axisTicks(R[0][0], R[0][1]), 'y');
+    var m = g(t);
+    ax.fn(function (x) { return f(t) + m * (x - t); }, { from: Math.max(0, t - 0.9), to: Math.min(X1, t + 0.9), color: ORG, width: 3 });
+    ax.dots([[t, f(t)]], { color: ORG, r: 6.5 });
+    panel(1, g, ORG, axisTicks(R[1][0], R[1][1]), 'dy/dt');
+    ax.dots([[t, g(t)]], { color: ORG, r: 6.5 });
+    ax.pt = P[0].pt; ax.pb = P[0].pb;
+    eqs.innerHTML =
+      '<div class="geq f"><span>the function</span><b class="eq">y = ' + polyHTML(T) + '</b>' +
+        '<i class="eq">= ' + put(T, t) + ' = <b>' + num(f(t)) + '</b></i></div>' +
+      '<div class="geq g"><span>its derivative</span><b class="eq"><span class="frac"><span>dy</span><span class="den">dt</span></span> = ' + polyHTML(Td) + '</b>' +
+        '<i class="eq">= ' + put(Td, t) + ' = <b>' + num(g(t)) + '</b></i></div>';
   }
-
-  /* setFrom moves the sliders with quiet(), which deliberately does not fire
-     their onChange — so the redraw has to be asked for here, or typing a new
-     equation changes the coefficients and leaves the curve where it was. */
-  var eq = eqInput(ctl, d.eq || '-t^3 + 6t^2', '-t^3 + 6t^2', function (T) { setFrom(T); draw(); });
-
-  var grid = el('div', 'ictls g2'); ctl.appendChild(grid);
-  var sl = ['a', 'b', 'c', 'd'].map(function (name, i) {
-    var p = 3 - i;
-    return slider(grid, name + ' <span class="ieqvar">t' + (p > 1 ? '<sup>' + p + '</sup>' : (p === 1 ? '' : '<sup>0</sup>')) + '</span>',
-      -10, 10, 0.1, 0, function (v) { return pnum(v); },
-      function (v) { K[p] = v; draw(); });
-  });
-
-  var row = el('div', 'ictl-row'); ctl.appendChild(row);
-  var seg = el('div', 'iseg');
-  [['−t³ + 6t²', '-t^3+6t^2'], ['2t', '2t'], ['t²', 't^2'], ['−6t + 12', '-6t+12']]
-  .forEach(function (pr) {
-    var b = el('button', 'iseg-b', pr[0]);
-    b.addEventListener('click', function () { eq.set(pr[1]); });
-    seg.appendChild(b);
-  });
-  row.appendChild(seg);
-  if (showD) {
-    var db = el('button', 'ibtn', 'Show the derivative');
-    db.addEventListener('click', function () {
-      dOn = !dOn; db.classList.toggle('on', dOn);
-      db.textContent = dOn ? 'Hide the derivative' : 'Show the derivative';
-      draw();
-    });
-    row.appendChild(db);
-  }
-
+  slider(u.ctl, 'Time <i>t</i>', 0, X1, 0.1, t, function (v) { return v.toFixed(1); }, function (v) { t = v; draw(); });
   node._draw = draw;
-  setFrom(polyParse(d.eq || '-t^3 + 6t^2') || []);
+  draw();
 };
 
 
@@ -2952,76 +2854,79 @@ W.eqparts = function (node, d) {
    data-eq : starting equation     data-plot : "0" to hide the little graph
    ------------------------------------------------------------------ */
 W.termsplit = function (node, d) {
-  var wrap = el('div', 'itermsplit');
-  var ctl = el('div', 'ictls');
-  var eqline = el('div', 'ieqline2 eq big');
-  var tab = el('div', 'itermtab');
-  var stage = el('div', 'istage'); var cv = el('canvas'); stage.appendChild(cv);
-  var showPlot = d.plot !== '0';
-  wrap.appendChild(eqline); wrap.appendChild(tab);
-  if (showPlot) wrap.appendChild(stage);
-  wrap.appendChild(ctl);
+  /* Every term is a function with its own graph. Under them the same two
+     heights are put end to end at one time, and land on the whole function. */
+  var SETS = (d.presets || 'x(t):-t^3+6t^2|v(t):-3t^2+12t|a(t):-6t+12').split('|').map(function (p) {
+    var q = p.split(':'); return { name: q[0], T: polyParse(q[1]) || [] };
+  });
+  var S = SETS[0], t = 3, X1 = 4;
+  var wrap = el('div', 'iwrap itermsplit'), eqline = el('div', 'ieqline2 eq big');
+  var stage = el('div', 'istage'), cv = el('canvas'), sums = el('div', 'iterm-sum eq'), ctl = el('div', 'ictls');
+  stage.appendChild(cv); wrap.appendChild(eqline); wrap.appendChild(stage); wrap.appendChild(sums); wrap.appendChild(ctl);
   node.appendChild(wrap);
+  var P = !!window.DECK_PORTRAIT;
+  var ax = new Axes(cv, { w: 580, h: P ? 460 : 372, xmin: 0, xmax: 1, ymin: 0, ymax: 1 });
+  var W0 = ax.W, H0 = ax.H, TH = P ? 128 : 104, T0 = 26, mid = 30, L0 = 50, half = (W0 - mid) / 2;
 
-  var ax = showPlot ? new Axes(cv, { w: 470, h: 168, padl: 46, padb: 34, padt: 10,
-                                     xmin: -0.2, xmax: 5.2, ymin: -10, ymax: 40 }) : null;
-  var T = polyParse(d.eq || '-t^3 + 6t^2') || [];
-  var hotI = -1;
-
-  function colOf(i) { return [BLUE, GRN, ORG, VIO, ACC, DEEP][i % 6]; }
+  function cols() { return [BLUE, GRN]; }
+  function val(q, x) { return q.c * Math.pow(x, q.n); }
+  function rng(fs) {
+    var lo = 0, hi = 0, x; fs.forEach(function (f) { for (x = 0; x <= X1 + 1e-9; x += 0.05) { lo = Math.min(lo, f(x)); hi = Math.max(hi, f(x)); } });
+    var p = (hi - lo) * 0.08; return [lo - (lo < 0 ? p : 0), hi + p];
+  }
+  function box(l, r, top, bot, R) { ax.pl = l; ax.pr = W0 - r; ax.pt = top; ax.pb = H0 - bot; ax.setRange(0, X1 + 0.12, R[0], R[1]); }
+  function bar(x, a, b, col) {      /* an arrow from height a to height b */
+    var c = ax.c, X = ax.X(x), A = ax.Y(a), B = ax.Y(b), s = B < A ? 1 : -1, len = Math.abs(A - B), h = Math.min(9, len);
+    c.save(); c.strokeStyle = c.fillStyle = col; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(X, A); c.lineTo(X, B + s * h * 0.8); c.stroke();
+    if (len > 1) { c.beginPath(); c.moveTo(X, B); c.lineTo(X - 7, B + s * h); c.lineTo(X + 7, B + s * h); c.closePath(); c.fill(); }
+    c.restore();
+  }
+  function fmt(v) { return (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('-', '−'); }
+  function uni(q) { return termHTML(q, true).replace(/<sup>(.*?)<\/sup>/, function (m, k) { return sup(k); }); }
 
   function draw() {
-    eqline.innerHTML = (d.name || 'x(t)') + ' = ' + polyHTMLParts(T, 't', 'iterm');
-    Array.prototype.forEach.call(eqline.querySelectorAll('.iterm'), function (s, i) {
-      s.classList.add(PARTCOL[i % 6]);
-      if (i === hotI) s.classList.add('hot');
-      s.addEventListener('mouseenter', function () { hotI = i; draw(); });
-      s.addEventListener('mouseleave', function () { hotI = -1; draw(); });
-    });
-    tab.innerHTML = '<table><thead><tr><th>term</th><th>c</th><th>n</th></tr></thead><tbody>' +
-      (T.length ? T.map(function (t, i) {
-        return '<tr class="' + PARTCOL[i % 6] + (i === hotI ? ' hot' : '') + '" data-i="' + i + '">' +
-          '<td class="eq">' + termHTML(t, true) + '</td><td>' + pnum(t.c) + '</td><td>' + t.n + '</td></tr>';
-      }).join('') : '<tr><td colspan="3" class="muted">no terms</td></tr>') + '</tbody></table>';
-    Array.prototype.forEach.call(tab.querySelectorAll('tr[data-i]'), function (tr, i) {
-      tr.addEventListener('mouseenter', function () { hotI = i; draw(); });
-      tr.addEventListener('mouseleave', function () { hotI = -1; draw(); });
-    });
-    if (!ax) return;
-    /* the sum sets the window; individual terms may run off the top, which is
-       itself the point — big terms cancel */
-    var lo = Infinity, hi = -Infinity, t, y;
-    for (t = -0.2; t <= 5.2; t += 0.05) {
-      y = polyEval(T, t); if (y < lo) lo = y; if (y > hi) hi = y;
-    }
-    if (!isFinite(lo) || hi - lo < 1e-6) { lo = -1; hi = 1; }
-    var pad = (hi - lo) * 0.22;
-    ax.setRange(-0.2, 5.2, lo - pad, hi + pad);
+    var T = S.T, col = cols(), a = T[0], b = T[1];
+    var fa = function (x) { return val(a, x); }, fb = function (x) { return val(b, x); }, f = function (x) { return fa(x) + fb(x); };
+    eqline.innerHTML = S.name + ' = ' + polyHTMLParts(T, 't', 'iterm');
+    Array.prototype.forEach.call(eqline.querySelectorAll('.iterm'), function (s, i) { s.style.color = col[i]; });
     ax.clear();
-    ax.frame({ grid: true, zero: true, xticks: [0, 1, 2, 3, 4, 5],
-      yticks: axisTicks(lo - pad, hi + pad), xlabel: 'time t',
-      yfmt: function (v) { return Math.abs(v) < 1e-9 ? '0' : v.toFixed(0); } });
-    T.forEach(function (q, i) {
-      ax.fn(function (t) { return q.c * Math.pow(t, q.n); },
-        { color: colOf(i), width: i === hotI ? 2.6 : 1.6, dash: [5, 4], n: 320 });
+    var R = rng([fa, fb]), yt = axisTicks(R[0], R[1]), xt = [0, 1, 2, 3, 4];
+    [a, b].forEach(function (q, i) {
+      var l = i * (half + mid), g = i ? fb : fa;
+      box(l + L0, l + half, T0, T0 + TH, R);
+      ax.frame({ grid: true, zero: true, xticks: xt, yticks: yt, yfmt: function (v) { return v.toFixed(0); } });
+      ax.fn(g, { from: 0, to: X1, color: col[i], width: 3.2 });
+      bar(t, 0, g(t), col[i]);
+      ax.text(uni(q), l + L0 + 4, 9, { px: true, size: 18, weight: '700', color: col[i] });
+      ax.text('c = ' + pnum(q.c) + ', n = ' + q.n, l + half, 9, { px: true, size: 14, weight: '600', color: MUT, align: 'right' });
     });
-    ax.fn(function (t) { return polyEval(T, t); }, { color: INK, width: 2.8, n: 360 });
-    ax.text('each term', ax.pl + 8, ax.pt + 2, { px: true, size: 12, weight: '700', color: MUT, base: 'top' });
-    ax.text('their sum', ax.pl + 8, ax.pt + 18, { px: true, size: 12, weight: '800', color: INK, base: 'top' });
+    ax.text('+', half + mid / 2 + 2, T0 + TH / 2, { px: true, size: 26, weight: '700', align: 'center' });
+    var top = T0 + TH + 58;
+    ax.text('added together:  ' + S.name, L0 + 4, top - 14, { px: true, size: 16, weight: '700' });
+    var R2 = rng([fa, f]);
+    box(L0, W0, top, H0 - 44, R2);
+    ax.frame({ grid: true, zero: true, xticks: xt, yticks: axisTicks(R2[0], R2[1]), xlabel: 'time, t', yfmt: function (v) { return v.toFixed(0); } });
+    ax.fn(fa, { from: 0, to: X1, color: col[0], width: 1.8, dash: [6, 5] });
+    ax.fn(f, { from: 0, to: X1, color: INK, width: 3.2 });
+    var off = 7 * (X1 + 0.12) / (W0 - L0);
+    bar(t - off, 0, fa(t), col[0]); bar(t + off, fa(t), f(t), col[1]);
+    ax.dots([[t, f(t)]], { color: ACC, r: 6 });
+    function n(v, i) { return '<b style="color:' + col[i] + '">' + fmt(v) + '</b>'; }
+    sums.innerHTML = S.name.replace('t', t.toFixed(1)) + ' = ' + n(fa(t), 0) + ' + ' +
+      (fb(t) < -0.05 ? '(' + n(fb(t), 1) + ')' : n(fb(t), 1)) + ' = <b class="r">' + fmt(f(t)) + '</b>';
   }
-
-  var eq = eqInput(ctl, d.eq || '-t^3 + 6t^2', '-t^3 + 6t^2', function (P) { T = P; draw(); });
-  eq.row.querySelector('.ieqin-l').innerHTML = (d.name || 'x(t)') + ' =';
-  var row = el('div', 'ictl-row'); ctl.appendChild(row);
+  slider(ctl, 'Time <i>t</i>', 0, X1, 0.1, t, function (v) { return v.toFixed(1); }, function (v) { t = v; draw(); });
   var seg = el('div', 'iseg');
-  (d.presets || '-t^3+6t^2|2t|t^2|-3t^2+12t|-6t+12').split('|').forEach(function (p) {
-    var P = polyParse(p) || [];
-    var b = el('button', 'iseg-b'); b.innerHTML = polyHTML(P);
-    b.addEventListener('click', function () { eq.set(p); });
+  SETS.forEach(function (q, i) {
+    var b = el('button', 'iseg-b eq' + (i ? '' : ' on')); b.innerHTML = q.name + ' = ' + polyHTML(q.T);
+    if (!i) b.setAttribute('data-reset', '1');
+    b.addEventListener('click', function () {
+      S = q; Array.prototype.forEach.call(seg.children, function (x) { x.classList.toggle('on', x === b); }); draw();
+    });
     seg.appendChild(b);
   });
-  row.appendChild(seg);
-
+  ctl.appendChild(seg);
   node._draw = draw;
   draw();
 };
@@ -3174,12 +3079,66 @@ W.curvefit = function (node, d) {
 };
 
 
+/* the transfer, one row per step: the rule beside a real term */
+function transferSteps(node, d) {
+  var diff = d.mode !== 'int', c = parseFloat(d.c == null ? 6 : d.c), n = parseInt(d.n == null ? 2 : d.n, 10);
+  var LAST = 3, stage = LAST, timers = [];
+  var wrap = el('div', 'itrans steps'), tab = el('div', 'itr'), ctl = el('div', 'ictls');
+  wrap.appendChild(tab); wrap.appendChild(ctl); node.appendChild(wrap);
+  function N(x) { return '<b class="n">' + x + '</b>'; }
+  function K(x) { return '<b class="k">' + x + '</b>'; }
+  function frac(a, b) { return '<span class="frac"><span>' + a + '</span><span class="den">' + b + '</span></span>'; }
+  function rows() {
+    var C = Math.abs(c) === 1 && n > 0 ? (c < 0 ? '−' : '') : pnum(c), P = c < 0 ? '(' : '', Q = c < 0 ? ')' : '';
+    var end = diff ? { c: c * n, n: n - 1 } : { c: c / (n + 1), n: n + 1 };
+    var ans = Math.abs(end.c) < 1e-12 ? '0' : termHTML(end, true);
+    if (diff) return [
+      ['start', '', 'c t<sup>' + N('n') + '</sup>', C + 't<sup>' + N(n) + '</sup>'],
+      ['1', 'multiply by ' + N('n'), N('n') + ' × c t<sup>n</sup>', N(n) + ' × ' + P + C + 't<sup>' + n + '</sup>' + Q],
+      ['2', 'subtract ' + K('1') + ' from the exponent', 'n × c t<sup>n ' + K('− 1') + '</sup>', n + ' × ' + P + C + 't<sup>' + n + ' ' + K('− 1') + '</sup>' + Q],
+      ['end', 'the derivative', 'n c t<sup>n − 1</sup>', '<b class="a">' + ans + '</b>']];
+    return [
+      ['start', '', 'c t<sup>' + N('n') + '</sup>', C + 't<sup>' + N(n) + '</sup>'],
+      ['1', 'add ' + K('1') + ' to the exponent', 'c t<sup>n ' + K('+ 1') + '</sup>', C + 't<sup>' + n + ' ' + K('+ 1') + '</sup>'],
+      ['2', 'divide by ' + N('n + 1'), frac('c t<sup>n + 1</sup>', N('n + 1')), frac(C + 't<sup>' + (n + 1) + '</sup>', N(n + 1))],
+      ['end', 'the integral', frac('c t<sup>n + 1</sup>', 'n + 1') + ' + b<sub>o</sub>', '<b class="a">' + ans + '</b> + b<sub>o</sub>']];
+  }
+  function draw() {
+    tab.innerHTML = rows().map(function (r, i) {
+      var lab = r[0] === 'start' ? 'start with' : (r[0] === 'end' ? r[1] : '<i>' + r[0] + '</i>' + '<span>' + r[1] + '</span>');
+      return '<div class="itr-r' + (i > stage ? ' off' : '') + (i === stage && i < LAST ? ' now' : '') + (i === LAST ? ' end' : '') + '"><span class="l">' + lab +
+        '</span><span class="eq">' + r[2] + '</span><span class="eq">' + r[3] + '</span></div>';
+    }).join('');
+  }
+  function clear() { timers.forEach(clearTimeout); timers = []; }
+  function play() {
+    clear(); if (/print-pdf|view=print/.test(location.search)) { stage = LAST; draw(); return; }
+    stage = 0; draw();
+    [1, 2, 3].forEach(function (s, i) { timers.push(setTimeout(function () { stage = s; draw(); }, 900 + i * 1300)); });
+  }
+  var row = el('div', 'ictl-row'), pb = el('button', 'ibtn', '▶ Run the transfer');
+  pb.addEventListener('click', play); row.appendChild(pb); ctl.appendChild(row);
+  var g = el('div', 'iseg-lab'), seg = el('div', 'iseg'); g.innerHTML = '<span>use the term</span>';
+  [[6, 2], [-1, 3], [12, 1], [-6, 1], [4, 0]].forEach(function (p) {
+    var b = el('button', 'iseg-b' + (p[0] === c && p[1] === n ? ' on' : '')); b.innerHTML = termHTML({ c: p[0], n: p[1] }, true);
+    b.addEventListener('click', function () {
+      c = p[0]; n = p[1]; Array.prototype.forEach.call(seg.children, function (x) { x.classList.toggle('on', x === b); }); play();
+    });
+    seg.appendChild(b);
+  });
+  g.appendChild(seg); row.appendChild(g);
+  node._draw = draw; node._start = play;
+  node._stop = function () { clear(); stage = LAST; draw(); };
+  draw();
+}
+
 /* --- the transfer function, animated -------------------------------
    data-mode : diff | int      data-c, data-n : the worked instance
    The rule plays in four beats: the exponent is spotted, it moves to the
    front as a multiplier, the exponent steps down, and the term is done.
    ------------------------------------------------------------------ */
 W.transfer = function (node, d) {
+  if (d.controls !== '0' && d.compact !== '1') { transferSteps(node, d); return; }
   var mode = d.mode === 'int' ? 'int' : 'diff';
   var wrap = el('div', 'itrans');
   var rule = el('div', 'itrans-rule eq');
@@ -3212,7 +3171,7 @@ W.transfer = function (node, d) {
     var to = mode === 'diff' ? { c: c * n, n: n - 1 } : { c: c / (n + 1), n: n + 1 };
     var mid;
     if (mode === 'diff') {
-      mid = '(' + (st >= 2 ? '<b>' + pnum(n) + '</b>' : 'n') + ')(' + pnum(c) + 't)' +
+      mid = '(' + (st >= 2 ? '<b>' + pnum(n) + '</b>' : 'n') + ')(' + pnum(c) + ')t' +
             '<sup>' + pnum(n) + (st >= 3 ? ' − 1' : '') + '</sup>';
     } else {
       mid = '(' + pnum(c) + 't<sup>' + pnum(n) + (st >= 3 ? ' + 1' : '') + '</sup>)' +
@@ -3260,6 +3219,110 @@ W.transfer = function (node, d) {
   draw();
 };
 
+/* --- video analysis: finding the same points in every frame -----------
+   The body is drawn from the motion-capture swing in data/golf.js, once with
+   reflective markers on it and once as a pose-estimation model sees it. Either
+   way the result is a list of positions: the left wrist's, on the right.
+   ------------------------------------------------------------------ */
+W.videoTrack = function (node) {
+  var G = golfData();
+  if (!G) { node.innerHTML = '<p class="small muted">Motion capture data not loaded.</p>'; return; }
+  var wrap = el('div', 'iwrap'), stage = el('div', 'istage igolf itrack'), ctl = el('div', 'ictls');
+  var boxA = el('div'), boxB = el('div'), cvA = el('canvas'), cvB = el('canvas');
+  boxA.appendChild(cvA); boxB.appendChild(cvB); stage.appendChild(boxA); stage.appendChild(boxB);
+  wrap.appendChild(stage); wrap.appendChild(ctl); node.appendChild(wrap);
+  var P = !!window.DECK_PORTRAIT, FW = 380, FH = 420, SPAN = 2.72;       /* metres from top to bottom of the picture */
+  var half = SPAN * FW / FH / 2;
+  var fig = new Axes(cvA, { w: FW, h: FH, padl: 0, padr: 0, padt: 0, padb: 0, xmin: -0.12 - half, xmax: -0.12 + half, ymin: -0.24, ymax: SPAN - 0.24 });
+  var gr = new Axes(cvB, { w: 420, h: P ? 360 : 420, padl: 64, padr: 12, xmin: 0, xmax: 1, ymin: 0, ymax: 1 });
+  var out = readout(ctl), mode = 'mark', k = 165, PT = 'lwr', PXM = 1080 / SPAN;    /* a picture 1080 pixels high */
+  var dark;
+
+  var JO = null; function J(n) { return JO && JO[n] || [G.J[n][0][k], G.J[n][1][k]]; }
+  function mix(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+  function limb(a, b, w, col) {
+    var c = fig.c; c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = w * FH / SPAN;
+    c.beginPath(); c.moveTo(fig.X(a[0]), fig.Y(a[1])); c.lineTo(fig.X(b[0]), fig.Y(b[1])); c.stroke();
+  }
+  function person() {
+    var c = fig.c, skin = dark ? '#b08d74' : '#c79f83', shirt = dark ? '#5d7390' : '#7d93ad', shirt2 = dark ? '#506580' : '#6c829c',
+        leg = dark ? '#47536a' : '#59647a', leg2 = dark ? '#3c475c' : '#4b566b', shoe = dark ? '#222b3a' : '#2f3642', pole = dark ? '#cbd5e1' : '#4b5563';
+    limb(J('rhee'), J('rtoe'), .085, shoe); limb(J('lhee'), J('ltoe'), .085, shoe);
+    limb(J('rhip'), J('rkne'), .15, leg2); limb(J('rkne'), J('rank'), .105, leg2);
+    limb(J('lhip'), J('lkne'), .15, leg); limb(J('lkne'), J('lank'), .105, leg);
+    limb(J('rsho'), J('relb'), .095, shirt2); limb(J('relb'), J('rwr'), .07, skin);
+    c.fillStyle = c.strokeStyle = shirt; c.lineJoin = 'round'; c.lineWidth = .13 * FH / SPAN; c.beginPath();
+    ['rhip', 'lhip', 'lsho', 'rsho'].forEach(function (n, i) { var q = J(n); c[i ? 'lineTo' : 'moveTo'](fig.X(q[0]), fig.Y(q[1])); });
+    c.closePath(); c.fill(); c.stroke();
+    limb(J('neck'), J('head'), .1, skin);
+    var h = J('head'); c.fillStyle = skin; c.beginPath(); c.ellipse(fig.X(h[0]), fig.Y(h[1] + .03), .088 * FH / SPAN, .115 * FH / SPAN, 0, 0, 7); c.fill();
+    limb(J('hand'), J('tip'), .017, pole); limb(mix(J('hand'), J('tip'), .97), J('tip'), .055, pole);
+    limb(J('lsho'), J('lelb'), .095, shirt2); limb(J('lelb'), J('lwr'), .07, skin);
+    var hd = J('hand'); c.fillStyle = skin; c.beginPath(); c.arc(fig.X(hd[0]), fig.Y(hd[1]), .055 * FH / SPAN, 0, 7); c.fill();
+  }
+  var BONES = [['lsho', 'rsho', 0], ['lhip', 'rhip', 0], ['lsho', 'lhip', 0], ['rsho', 'rhip', 0], ['neck', 'head', 0],
+    ['lsho', 'lelb', 1], ['lelb', 'lwr', 1], ['rsho', 'relb', 2], ['relb', 'rwr', 2], ['lhip', 'lkne', 1], ['lkne', 'lank', 1], ['rhip', 'rkne', 2], ['rkne', 'rank', 2]];
+  var JOINTS = ['head', 'lsho', 'rsho', 'lelb', 'relb', 'lwr', 'rwr', 'lhip', 'rhip', 'lkne', 'rkne', 'lank', 'rank'];
+  function dot(p, r, fill, edge) {
+    var c = fig.c; c.beginPath(); c.arc(fig.X(p[0]), fig.Y(p[1]), r, 0, 7); c.fillStyle = fill; c.fill();
+    if (edge) { c.strokeStyle = edge; c.lineWidth = 1.4; c.stroke(); }
+  }
+  function drawFig() {
+    var c = fig.c, i, H = G.J[PT]; fig.clear();
+    c.save(); c.beginPath(); c.rect(0, 0, FW, FH); c.clip();
+    c.fillStyle = dark ? '#1f2c44' : '#e6e9ee'; c.fillRect(0, 0, FW, FH);
+    c.fillStyle = dark ? '#26405a' : '#cfd9d0'; c.fillRect(0, fig.Y(0.10), FW, FH);
+    JO = null; var G3 = golfer3(c, G, k, fig, FH / SPAN, dark); if (!G3) person(); else if (G3.B) { JO = {}; ['l', 'r'].forEach(function (d) { [['sho', 'sh'], ['elb', 'el'], ['wr', 'wr'], ['hip', 'hip'], ['kne', 'knee'], ['ank', 'ank'], ['toe', 'toe']].forEach(function (q) { JO[d + q[0]] = G3.B.j[q[1] + d.toUpperCase()]; }); }); JO.head = G3.B.j.head; JO.neck = G3.B.j.neck; delete JO[PT]; }
+    if (mode === 'mark') {
+      JOINTS.concat(['ltoe', 'rtoe', 'neck']).forEach(function (n) { dot(J(n), 5, '#ffffff', '#111827'); });
+      [['lhip', 'lkne'], ['rhip', 'rkne'], ['lkne', 'lank'], ['rkne', 'rank']].forEach(function (p) { dot(mix(J(p[0]), J(p[1]), .5), 5, '#ffffff', '#111827'); });
+      [.3, .55, .8].forEach(function (f) { dot(mix(J('hand'), J('tip'), f), 5, '#ffffff', '#111827'); });
+    } else {
+      var CC = ['#facc15', '#22d3ee', '#f472b6'];
+      BONES.forEach(function (b) { limb(J(b[0]), J(b[1]), .022, CC[b[2]]); });
+      JOINTS.forEach(function (n) { dot(J(n), 4.6, '#111827', '#ffffff'); });
+    }
+    for (i = 0; i <= k; i += 5) dot([H[0][i], H[1][i]], 2.6, '#c2410c');          /* evenly spaced in time */
+    var q = J(PT); c.strokeStyle = '#c2410c'; c.lineWidth = 3.4; c.beginPath(); c.arc(fig.X(q[0]), fig.Y(q[1]), 10.5, 0, 7); c.stroke();
+    c.fillStyle = 'rgba(17,24,39,.78)'; c.fillRect(0, 0, 118, 27);
+    fig.text('frame ' + k, 10, 14, { px: true, size: 16, weight: '700', color: '#ffffff' });
+    c.restore();
+  }
+  function drawGr() {
+    gr.clear();
+    var top = 24, bot = 46, gap = 40, ph = (gr.H - top - bot - gap) / 2, E = G.t[G.n - 1];
+    [[0, 'across, x (m)', BLUE], [1, 'up, y (m)', GRN]].forEach(function (m, pi) {
+      var arr = G.J[PT][m[0]], r = niceRange(arr), pts = [], i;
+      gr.pt = top + pi * (ph + gap); gr.pb = gr.H - gr.pt - ph; gr.setRange(0, E * 1.02, r[0], r[1]);
+      gr.frame({ grid: true, zero: true, xticks: [0, 0.5, 1, 1.5, 2], yticks: axisTicks(r[0], r[1]), xfmt: pi ? null : function () { return ''; },
+        xlabel: pi ? 'time (s)' : null, yfmt: function (v) { return v.toFixed(1); } });
+      gr.text(m[1], gr.pl, gr.pt - 11, { px: true, size: 15, weight: '700', color: m[2] });
+      for (i = 0; i <= k; i += 5) pts.push([G.t[i], arr[i]]);
+      gr.dots(pts, { color: m[2], r: 2.9 });
+      gr.dots([[G.t[k], arr[k]]], { color: ACC, r: 6 });
+    });
+  }
+  function draw() {
+    dark = document.documentElement.getAttribute('data-theme') !== 'light';
+    drawFig(); drawGr();
+    var q = J(PT), px = Math.round((q[0] - fig.xmin) * PXM), py = Math.round((q[1] - fig.ymin) * PXM);
+    function m(v) { return v.toFixed(2).replace('-', '−'); }
+    out.innerHTML = 'left wrist &nbsp;·&nbsp; pixel <b>' + px + '</b> across, <b>' + py + '</b> up &nbsp;→&nbsp; <b class="r">x = ' + m(q[0]) + ' m, y = ' + m(q[1]) + ' m</b>' +
+      '<span class="hint">a known length in the picture turns pixels into metres: here 1 m = ' + Math.round(PXM) + ' pixels</span>';
+  }
+  var seg = el('div', 'iseg');
+  [['mark', 'Physical markers'], ['pose', 'Pose estimation']].forEach(function (p, i) {
+    var b = el('button', 'iseg-b' + (i ? '' : ' on'), p[1]); if (!i) b.setAttribute('data-reset', '1');
+    b.addEventListener('click', function () { mode = p[0]; Array.prototype.forEach.call(seg.children, function (x) { x.classList.toggle('on', x === b); }); draw(); });
+    seg.appendChild(b);
+  });
+  ctl.appendChild(seg);
+  slider(ctl, 'Frame', 0, G.n - 1, 1, k, function (v) { return String(v); }, function (v) { k = Math.round(v); draw(); });
+  node._draw = draw;
+  draw();
+};
+
+
 /* --- the transfer function applied to a whole equation, step by step --
    data-eq, data-mode (diff|int), data-from, data-to : the two labels
    ------------------------------------------------------------------ */
@@ -3278,7 +3341,7 @@ W.transferwork = function (node, d) {
   function maxStep() { return T.length + 2; }
 
   function work(t) {
-    /* the original slide's own wording: (n)(c t)^(n−1)  and  (c t^(n+1)) / (n+1) */
+    /* the rule on the slide: (n)(c) t^(n−1)  and  (c t^(n+1)) / (n+1) */
     function ct(c) {
       var a = Math.abs(c);
       return (c < 0 ? '−' : '') + (Math.abs(a - 1) < 1e-12 ? '' : pnum(a)) + 't';
@@ -3288,7 +3351,7 @@ W.transferwork = function (node, d) {
         '</b> — a constant has no slope, so it transfers to <b>0</b>', out: null };
       var o = { c: t.c * t.n, n: t.n - 1 };
       return { html: 'for <b>' + termHTML(t, true) + '</b> we transfer to (' + pnum(t.n) + ')(' +
-        ct(t.c) + ')<sup>' + pnum(t.n) + ' − 1</sup> = <b>' + termHTML(o, true) + '</b>', out: o };
+        pnum(t.c) + ')t<sup>' + pnum(t.n) + ' − 1</sup> = <b>' + termHTML(o, true) + '</b>', out: o };
     }
     var oi = { c: t.c / (t.n + 1), n: t.n + 1 };
     return { html: 'for <b>' + termHTML(t, true) + '</b> we transfer to (' + ct(t.c) +
@@ -3358,7 +3421,277 @@ W.transferwork = function (node, d) {
   draw();
 };
 
+/* ---------------- the people -----------------------------------------------
+   Drawn live in 3D by ../../hub/people.js (MakeHuman body, CC0). Walking, running,
+   the squat and the jumps are measured; the other movements are solved from the
+   positions of the hands and the feet. Where 3D cannot be drawn a simple body of
+   round limbs takes its place. */
+window.CAST = {"stand": "arjun", "golf": "kenji"};
+var PON = false, PALL = /print-pdf/i.test(location.search);
+function pnear() { var all = window.Reveal && Reveal.getSlides ? Reveal.getSlides() : [], i = all.indexOf(window.Reveal && Reveal.getCurrentSlide ? Reveal.getCurrentSlide() : null), q = PALL || i < 0 ? all : all.slice(Math.max(0, i - 1), i + 3), o = []; q.forEach(function (s) { Array.prototype.push.apply(o, s.querySelectorAll('.iplot')); }); return o; }
+function pdraw() { pnear().forEach(function (n) { if (n._draw) { try { n._draw(); } catch (e) {} } }); }
+function pslide() { PON = true; pdraw(); }
+if (window.Reveal) { Reveal.on('ready', pslide); Reveal.on('slidechanged', pslide); if (Reveal.isReady && Reveal.isReady()) setTimeout(pslide, 0); } window.addEventListener('load', function () { setTimeout(pslide, 60); });
+document.addEventListener('people-ready', function () { setTimeout(pdraw, 30); });
+/* the body without 3D */
+function plain(c, B, S) {
+  var J = B.j, q = function (k) { return [J[k][0] * S, -J[k][1] * S]; }, L = function (a, b, w, col) { a = q(a); b = q(b); c.strokeStyle = col; c.lineWidth = w * S; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }, sk = '#a9714b', sh = '#334155', st = '#1f8a8f'; c.save(); c.lineCap = 'round';
+  L('shL', 'elL', .085, sk); L('elL', 'wrL', .07, sk); L('wrL', 'tipL', .06, sk); L('hipL', 'kneeL', .14, sh); L('kneeL', 'ankL', .10, sk); L('heelL', 'toeL', .07, '#475569'); L('neck', 'top', .11, sk); var h = q('head'); c.fillStyle = sk; c.beginPath(); c.arc(h[0], h[1], .10 * S, 0, 7); c.fill(); L('neck', 'hips', .26, st); L('hipR', 'kneeR', .15, sh); L('kneeR', 'ankR', .11, sk); L('heelR', 'toeR', .075, '#475569'); L('shR', 'elR', .09, sk); L('elR', 'wrR', .075, sk); L('wrR', 'tipR', .06, sk); c.restore();
+}
+/* draw a person: u is the part of the cycle or of the clip, x and gy the place of the origin, S pixels per metre.
+   o: flip, alpha, who, add (turned joints), az (seen from another side), tl, floor (y of the ground, for a shadow), rot and about (the whole picture turned about a point), box (only this part of the picture plane, in metres).
+   Gives back a function: name of a joint -> [x, y]; .com is the centre of gravity and .B the whole body */
+function guy(c, name, u, x, gy, S, o) {
+  o = o || {}; var none = function () { return [x, gy]; }, B, f = o.flip ? -1 : 1, k, x0 = 9, x1 = -9, z0 = 9, z1 = -9, rot = o.rot || 0, ab = o.about || [0, 0]; none.com = [x, gy]; none.B = null; if (!window.P3 || !P3.body) return none; if (o.az != null || o.tl) { var v = viewOf(name, o); o.ri = v[0]; o.up = v[1]; }
+  B = P3.body(name, u, o); if (!B) return none; for (k in B.j) { x0 = Math.min(x0, B.j[k][0]); x1 = Math.max(x1, B.j[k][0]); z0 = Math.min(z0, B.j[k][1]); z1 = Math.max(z1, B.j[k][1]); } x0 -= .24; x1 += .24; z0 -= .16; z1 += .18; if (o.box) { x0 = o.box[0]; z0 = o.box[1]; x1 = o.box[2]; z1 = o.box[3]; }
+  if (o.floor != null) { var q = Math.max(0, Math.min(1, 1 - (o.floor - gy + z0 * S * -1 - S * .1) / S / 3)); c.save(); c.fillStyle = light() ? '#0f172a' : '#000'; c.globalAlpha = (light() ? .10 : .35) * q * (o.alpha || 1); c.beginPath(); c.ellipse(x + f * B.com[0] * S, o.floor + .012 * S, .30 * S * (o.wide || 1), .035 * S, 0, 0, 7); c.fill(); c.restore(); }
+  c.save(); c.imageSmoothingQuality = 'high'; if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(x, gy); c.scale(f, 1); if (rot) { c.translate(ab[0] * S, -ab[1] * S); c.rotate(-rot); c.translate(-ab[0] * S, ab[1] * S); }
+  if (PON && !P3.wait && !P3.blit(c, name, u, x0 * S, -z1 * S, (x1 - x0) * S, (z1 - z0) * S, x0, z1, S, o)) plain(c, B, S); c.restore();
+  var at = function (p) { var X = p[0] - ab[0], Y = p[1] - ab[1], C_ = Math.cos(rot), S_ = Math.sin(rot); return [x + f * S * (ab[0] + X * C_ - Y * S_), gy - S * (ab[1] + X * S_ + Y * C_)]; }, P = function (n) { return B.j[n] ? at(B.j[n]) : [x, gy]; }; P.com = at(B.com); P.B = B; P.at = at; P.again = function (k, part) { var z = {}, q; for (q in o) z[q] = o[q]; z.part = part; z.alpha = null; z.floor = null; guy(k, name, u, x, gy, S, z); }; return P;
+}
+/* the picture plane of a clip turned by az about the vertical and tilted by tl */
+function viewOf(name, o) { var q = P3.clip(name), m = q && (q.m || q.f), r = m ? m.v[0] : [1, 0, 0], a = o.az || 0, t = o.tl || 0, R = [r[0] * Math.cos(a) - r[1] * Math.sin(a), r[0] * Math.sin(a) + r[1] * Math.cos(a), 0], l = Math.hypot(R[0], R[1]) || 1; R = [R[0] / l, R[1] / l, 0]; var E = [R[1], -R[0], 0]; return [R, [-E[0] * Math.sin(t), -E[1] * Math.sin(t), Math.cos(t)]]; }
+/* a body that sways about its ankles by the angle a (forwards is positive), the feet stay on the ground */
+function sway(c, name, x, gy, S, a, o) { o = o || {}; var ad = [{ b: 'pelvis', ax: [0, 1, 0], a: a }, { b: 'foot_l', ax: [0, 1, 0], a: -a }, { b: 'foot_r', ax: [0, 1, 0], a: -a }], A, B; o.add = ad.concat(o.more || []); if (!window.P3 || !P3.body || !(A = P3.body(name, 0, { who: o.who }))) return guy(c, name, 0, x, gy, S, o); B = P3.body(name, 0, o); var k = B.j.ankR, q = A.j.ankR; return guy(c, name, 0, x + (q[0] - k[0]) * S * (o.flip ? -1 : 1), gy + (k[1] - q[1]) * S, S, o); }
+
+/* the golfer in 3D, face on, at the frame k of the recording; the club is the measured one: behind the body or in front of it */
+function golfer3(c, G, k, fig, S, dark) {
+  if (!window.P3 || !P3.body || !P3.clip('golf')) return null; var B = P3.body('golf', 0, {}); if (!B) return null; var far = (G.p3[1][k] + G.h3[1][k]) / 2 < -.24, club = function () { var a = [fig.X(G.J.hand[0][k]), fig.Y(G.J.hand[1][k])], b = [fig.X(G.J.tip[0][k]), fig.Y(G.J.tip[1][k])], dx = b[0] - a[0], dy = b[1] - a[1]; a = [a[0] - dx * .10, a[1] - dy * .10]; c.save(); c.lineCap = 'round'; c.strokeStyle = dark ? '#cbd5e1' : '#4b5563'; c.lineWidth = .013 * S; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.strokeStyle = dark ? '#94a3b8' : '#1f2937'; c.lineWidth = .026 * S; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(a[0] + dx * .20, a[1] + dy * .20); c.stroke(); c.lineWidth = .055 * S; c.beginPath(); c.moveTo(b[0] - dx * .035, b[1] - dy * .035); c.lineTo(b[0], b[1]); c.stroke(); c.restore(); };
+  if (far) club(); var P = guy(c, 'golf', k / (G.n - 1), fig.X(0), fig.Y(0), S, { who: 'kenji' }); if (!far) { club(); } return P;
+}
+/* a measured movement drawn on the 3D body. P is a projector, P(x, y, z) in metres (x forwards, y to the left, z up) gives a point of the canvas;
+   the hips stand above the point px, py of the floor. k makes the body larger */
+function bodyP(c, name, u, P, px, py, k, o) {
+  o = o || {}; if (!window.P3 || !P3.body) return null; var a = P(0, 0, 0), x = P(1, 0, 0), y = P(0, 1, 0), z = P(0, 0, 1), S = Math.sqrt(Math.pow(x.x - a.x, 2) + Math.pow(y.x - a.x, 2) + Math.pow(z.x - a.x, 2)), ri = [(x.x - a.x) / S, (y.x - a.x) / S, (z.x - a.x) / S], up = [-(x.y - a.y) / S, -(y.y - a.y) / S, -(z.y - a.y) / S], B = P3.body(name, u, { who: o.who, ri: ri, up: up }); if (!B) return null;
+  var h = B.v.hips, q = P(px, py, 0), gx = h[0] * ri[0] + h[1] * ri[1], gz = h[0] * up[0] + h[1] * up[1]; S *= k || 1; return guy(c, name, u, q.x - gx * S, q.y + gz * S, S, { who: o.who, ri: ri, up: up, alpha: o.alpha, shirt: o.shirt });
+}
+/* a pose seen from the side. J(name) gives a joint on the canvas, S pixels per metre: the 3D body takes the angles of the thighs, the legs,
+   the feet, the arms and the trunk, and its feet stand where the feet of the pose stand */
+function hang(a, b) { return Math.atan2(b[0] - a[0], a[1] - b[1]); }
+function poseSag(c, J, S, o) {
+  o = o || {}; var W = o.who || castOf_('stand'), B0 = window.P3 && P3.body ? P3.body('stand', 0, { who: W, ri: [1, 0, 0], up: [0, 0, 1] }) : null; if (!B0) return null; var f = J('toeR')[0] + J('toeL')[0] >= J('heelR')[0] + J('heelL')[0] ? 1 : -1; if (o.dir) f = o.dir; var T = function (n) { var p = J(n); return [f * p[0] / S, -p[1] / S]; }, N = B0.j, nz = function (v) { while (v > Math.PI) v -= 2 * Math.PI; while (v < -Math.PI) v += 2 * Math.PI; return v; }, D_ = function (a, b) { return -nz(hang(T(a), T(b)) - hang(N[a], N[b])); }, hm = function (F) { var a = F('hipR'), b = F('hipL'); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }, F0 = function (n) { return N[n]; }, up_ = function (F) { var h = hm(F), s = F('neck'); return Math.atan2(s[0] - h[0], s[1] - h[1]); }, dT = nz(up_(T) - up_(F0)), pe = .6 * dT, ad = [['pelvis', pe], ['spine_01', .2 * dT], ['spine_02', .2 * dT]], hd = nz(Math.atan2(T('head')[0] - T('neck')[0], T('head')[1] - T('neck')[1]) - Math.atan2(N.head[0] - N.neck[0], N.head[1] - N.neck[1])); ad.push(['neck_01', Math.max(-.7, Math.min(.7, .7 * nz(hd - dT)))]);
+  ['R', 'L'].forEach(function (s) { var l = s.toLowerCase(), th = D_('hip' + s, 'knee' + s), ca = D_('knee' + s, 'ank' + s), ft = D_('heel' + s, 'toe' + s), ua = D_('sh' + s, 'el' + s), fa = D_('el' + s, 'wr' + s); ad.push(['thigh_' + l, nz(th - pe)], ['calf_' + l, nz(ca - th)], ['foot_' + l, nz(ft - ca)], ['upperarm_' + l, ua - dT], ['lowerarm_' + l, nz(fa - ua)]); });
+  ad = ad.map(function (q) { return { b: q[0], ax: [0, 1, 0], a: q[1] }; }); var B = P3.body('stand', 0, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1] }), low = function (F) { return Math.min(F('heelR')[1], F('toeR')[1], F('heelL')[1], F('toeL')[1]); }, FB = function (n) { return B.j[n]; }, z0 = low(F0), t = low(T), bl = low(FB), ht = hm(T), hb = hm(FB), k = o.k || Math.max(.90, Math.min(1.12, (ht[1] - t) / Math.max(.2, hb[1] - bl))), fl = t - (o.sole == null ? .035 : o.sole), Sk = S * k; if (o.big) Sk *= o.big;
+  /* placed by its centre of mass; tall is the height of the centre of mass above the soles, in metres */
+  if (o.tall) Sk = S * o.tall / (B.com[1] - bl + z0); if (o.com) return guy(c, 'stand', 0, o.com[0] - f * B.com[0] * Sk, o.com[1] + B.com[1] * Sk, Sk, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1], flip: f < 0, alpha: o.alpha, shirt: o.shirt });
+  return guy(c, 'stand', 0, f * ht[0] * S - f * hb[0] * Sk, -fl * S + (bl - z0) * Sk, Sk, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1], flip: f < 0, alpha: o.alpha, shirt: o.shirt });
+}
+function castOf_(n) { return window.CAST[n] || 'mateo'; }
+/* pictures that do not change while something else moves: drawn once, then copied */
+function keep3(c, store, key, x, y, w, h, alpha, fn) {
+  var id = key + (light() ? 'l' : 'd'), q = store[id]; if (!window.P3 || !P3.body || P3.wait || !PON) { c.save(); c.globalAlpha *= alpha; fn(c, x, y); c.restore(); return; }
+  if (!q) { q = document.createElement('canvas'); q.width = Math.ceil(w * 3); q.height = Math.ceil(h * 3); var k = q.getContext('2d'); k.scale(3, 3); fn(k, 0, 0); store[id] = q; } c.save(); c.imageSmoothingQuality = 'high'; c.globalAlpha *= alpha; c.drawImage(q, x, y, w, h); c.restore();
+}
+
+
 /* ---------------- boot ---------------- */
+/* ============================================================
+   ONE SQUAT, RECORDED TWO WAYS (made-up data, slides 53 to 57)
+   The true movement is an equation, so every calculated curve can be held
+   against the right answer. The hip starts 0.95 m up, drops 0.50 m and comes
+   back between 1 s and 3 s.
+     video          30 a second, height, each one off by about 2 mm
+     accelerometer  100 a second, acceleration with gravity taken away
+   ============================================================ */
+var SQ = null;
+function squatData() {
+  if (SQ) return SQ;
+  var H0 = 0.95, DEP = 0.5, T0 = 1, T = 2, K = Math.PI / T, END = 5;
+  function inn(t) { return t > T0 && t < T0 + T; }
+  function y(t) { return inn(t) ? H0 - DEP * Math.pow(Math.sin(K * (t - T0)), 4) : H0; }
+  function v(t) { var s = Math.sin(K * (t - T0)), c = Math.cos(K * (t - T0)); return inn(t) ? -4 * DEP * K * s * s * s * c : 0; }
+  function a(t) { var s = Math.sin(K * (t - T0)), c = Math.cos(K * (t - T0)); return inn(t) ? -4 * DEP * K * K * (3 * s * s * c * c - s * s * s * s) : 0; }
+  function normal(r) { return Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()); }
+  var r = rng32(341), i, vt = [], vy = [], at = [], aa = [];
+  /* the camera runs a little before and after, so the averages have frames on both sides */
+  var xt = [], xy = [], PAD = 18;
+  for (i = -PAD; i <= END * 30 + PAD; i++) { xt.push(i / 30); xy.push(y(i / 30) + 0.002 * normal(r)); }
+  vt = xt.slice(PAD, -PAD); vy = xy.slice(PAD, -PAD);
+  for (i = 0; i <= END * 100; i++) { at.push(i / 100); aa.push(a(i / 100) + 0.03 * normal(r)); }
+  return (SQ = { y: y, v: v, a: a, H0: H0, END: END, vt: vt, vy: vy, xt: xt, xy: xy, PAD: PAD, at: at, aa: aa });
+}
+/* differences between neighbouring points, plotted half way between them */
+function sqDiff(t, y) {
+  var T = [], V = [], i;
+  for (i = 1; i < t.length; i++) { T.push((t[i] + t[i - 1]) / 2); V.push((y[i] - y[i - 1]) / (t[i] - t[i - 1])); }
+  return [T, V];
+}
+function sqMean(y, n) {              /* average of n neighbouring frames */
+  var h = (n - 1) / 2;
+  return y.map(function (_, i) { var k = Math.min(h, i, y.length - 1 - i), s = 0, j; for (j = i - k; j <= i + k; j++) s += y[j]; return s / (2 * k + 1); });
+}
+function sqSum(t, y, b) {            /* the integral sum, starting from b */
+  var o = [b], i; for (i = 1; i < t.length; i++) o.push(o[i - 1] + (y[i] + y[i - 1]) / 2 * (t[i] - t[i - 1])); return o;
+}
+function sqVideo(n) {
+  var S = squatData(), y = sqMean(S.xy, n), V = sqDiff(S.xt, y), A = sqDiff(V[0], V[1]);
+  function cut(p) { var o = [[], []]; p[0].forEach(function (t, i) { if (t > -1e-6 && t < S.END + 1e-6) { o[0].push(t); o[1].push(p[1][i]); } }); return o; }
+  return { y: cut([S.xt, y]), v: cut(V), a: cut(A) };
+}
+function sqAccel(off, v0, y0) {
+  var S = squatData(), a = S.aa.map(function (q) { return q + off; }), v = sqSum(S.at, a, v0);
+  return { a: [S.at, a], v: [S.at, v], y: [S.at, sqSum(S.at, v, y0)] };
+}
+function sqZip(p) { return p[0].map(function (t, i) { return [t, p[1][i]]; }); }
+function sqRms(p, f, t0, t1) {
+  var s = 0, n = 0; p[0].forEach(function (t, i) { if (t >= t0 && t <= t1) { s += Math.pow(p[1][i] - f(t), 2); n++; } }); return Math.sqrt(s / n);
+}
+function sqNum(v, k) { var s = v.toFixed(k); if (parseFloat(s) === 0) s = s.replace('-', ''); return s.replace('-', '−'); }
+/* panels under each other on one clock. defs: {lab, col, r:[lo,hi], ticks, dec, share, truth, draw} */
+function sqPanels(ax, defs) {
+  var top = 25, bot = 44, gap = 29, H = ax.H - bot - top - gap * (defs.length - 1), tot = 0, y = top;
+  defs.forEach(function (d) { tot += d.share || 1; });
+  ax.clear();
+  defs.forEach(function (d, i) {
+    var h = H * (d.share || 1) / tot, last = i === defs.length - 1, c = ax.c;
+    ax.pt = y; ax.pb = ax.H - y - h; ax.setRange(0, 5.05, d.r[0], d.r[1]); y += h + gap;
+    ax.frame({ grid: true, zero: true, xticks: [0, 1, 2, 3, 4, 5], yticks: d.ticks, xfmt: last ? null : function () { return ''; },
+      xlabel: last ? 'time (s)' : null, yfmt: function (v) { return sqNum(v, d.dec || 0); } });
+    ax.text(d.lab, ax.pl, ax.pt - 12, { px: true, size: 15, weight: '700', color: d.col || INK });
+    if (d.right) ax.text(ax.portrait ? 'grey: true' : d.right, ax.W - ax.pr, ax.pt - 12, { px: true, size: 14, weight: '600', color: MUT, align: 'right' });
+    c.save(); c.beginPath(); c.rect(ax.pl, ax.pt - 2, ax.W - ax.pl - ax.pr, h + 4); c.clip();
+    if (d.truth) ax.fn(d.truth, { from: 0, to: 5, color: SOFT, width: 6, n: 500 });
+    d.draw(ax);
+    c.restore();
+  });
+}
+function sqAxes(cv, o) {
+  var P = !!window.DECK_PORTRAIT; o = o || {};
+  return new Axes(cv, { w: o.w || 720, h: P ? (o.ph || 520) : (o.h || 410), padl: 54, padr: 12, xmin: 0, xmax: 5, ymin: 0, ymax: 1 });
+}
+
+/* --- 53: the two recordings --- */
+W.squatSetup = function (node) {
+  var S = squatData(), t = 2, P = !!window.DECK_PORTRAIT;
+  var wrap = el('div', 'iwrap'), stage = el('div', 'istage igolf isquat'), ctl = el('div', 'ictls');
+  var A = el('div'), B = el('div'), cA = el('canvas'), cB = el('canvas');
+  A.appendChild(cA); B.appendChild(cB); stage.appendChild(A); stage.appendChild(B); wrap.appendChild(stage); wrap.appendChild(ctl); node.appendChild(wrap);
+  var FW = 280, FH = 420, SP = 2.05, hw = SP * FW / FH / 2;
+  var fig = new Axes(cA, { w: FW, h: FH, padl: 0, padr: 0, padt: 0, padb: 0, xmin: 0.02 - hw, xmax: 0.02 + hw, ymin: -0.16, ymax: SP - 0.16 });
+  var ax = sqAxes(cB, { w: 470, h: 420, ph: 400 });
+  function limb(a, b, w, col) {
+    var c = fig.c; c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = w * FH / SP;
+    c.beginPath(); c.moveTo(fig.X(a[0]), fig.Y(a[1])); c.lineTo(fig.X(b[0]), fig.Y(b[1])); c.stroke();
+  }
+  function person() {
+    var dark = document.documentElement.getAttribute('data-theme') !== 'light', c = fig.c;
+    c.fillStyle = dark ? '#1f2c44' : '#e6e9ee'; c.fillRect(0, 0, FW, FH);
+    c.fillStyle = dark ? '#26405a' : '#cfd9d0'; c.fillRect(0, fig.Y(0), FW, FH);
+    var skin = dark ? '#b08d74' : '#c79f83', G3, shirt = dark ? '#5d7390' : '#7d93ad', sleeve = dark ? '#506580' : '#6c829c', leg = dark ? '#47536a' : '#59647a', shoe = dark ? '#222b3a' : '#2f3642';
+    var h = S.y(t), q = (S.H0 - h) / 0.5, ank = [-0.03, 0.08], hip = [-0.03 - 0.30 * q, h], L = 0.44;
+    var dx = hip[0] - ank[0], dy = hip[1] - ank[1], D = Math.min(Math.sqrt(dx * dx + dy * dy), 2 * L - 1e-4), m = Math.sqrt(L * L - D * D / 4);
+    var kne = [ank[0] + dx / 2 + m * dy / D, ank[1] + dy / 2 - m * dx / D];             /* the knee bends forward */
+    var th = 0.05 + 0.72 * q, sho = [hip[0] + 0.5 * Math.sin(th), hip[1] + 0.5 * Math.cos(th)];
+    var hd = [sho[0] + 0.02 + 0.2 * Math.sin(th * 0.55), sho[1] + 0.2 * Math.cos(th * 0.55)];
+    var arm = -1.45 + 1.4 * q, elb = [sho[0] + 0.28 * Math.cos(arm), sho[1] + 0.28 * Math.sin(arm)], wri = [elb[0] + 0.26 * Math.cos(arm + 0.1), elb[1] + 0.26 * Math.sin(arm + 0.1)];
+    var JJ = { hip: hip, knee: kne, ank: ank, heel: [ank[0] - .06, .03], toe: [ank[0] + .17, .03], sh: [sho[0] - .02 * Math.sin(th), sho[1] - .02 * Math.cos(th)], el: elb, wr: wri, neck: [sho[0] + .02, sho[1] + .06], head: [hd[0] + .02, hd[1] + .04] };
+    G3 = poseSag(c, function (n) { var q = JJ[n] || JJ[n.slice(0, -1)]; return [fig.X(q[0]), fig.Y(q[1])]; }, FH / SP, { who: 'arjun', k: 1.03, dir: 1, sole: .03 }); if (G3 && G3.B) { var hq_ = G3('hipR'); JJ.off = [hq_[0], hq_[1]]; }
+    if (!G3) {
+    limb([ank[0] - 0.05, 0.035], [ank[0] + 0.17, 0.035], 0.075, shoe);
+    limb(ank, kne, 0.105, leg); limb(kne, hip, 0.15, leg);
+    limb([hip[0] + 0.03 * Math.sin(th), hip[1] + 0.03 * Math.cos(th)], [sho[0] - 0.04 * Math.sin(th), sho[1] - 0.04 * Math.cos(th)], 0.2, shirt);
+    limb(sho, hd, 0.09, skin);
+    c.fillStyle = skin; c.beginPath(); c.ellipse(fig.X(hd[0] + 0.01), fig.Y(hd[1] + 0.03), 0.09 * FH / SP, 0.115 * FH / SP, 0, 0, 7); c.fill();
+    limb(sho, elb, 0.085, sleeve); limb(elb, wri, 0.065, skin);
+    }
+    /* the sensor on the belt, with the marker on it */
+    var X = fig.X(hip[0]), Y = fig.Y(hip[1]);
+    c.fillStyle = '#111827'; c.fillRect(X - 11, Y - 11, 22, 22); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(X, Y, 7, 0, 7); c.fill();
+    c.strokeStyle = '#c2410c'; c.lineWidth = 3; c.stroke();
+    c.strokeStyle = '#c2410c'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(X - 24, fig.Y(0)); c.lineTo(X - 24, Y); c.stroke(); c.setLineDash([]);
+  }
+  function upto(p, step) { return sqZip(p).filter(function (q, i) { return i % step === 0 && q[0] <= t + 1e-6; }); }
+  function draw() {
+    fig.clear(); person();
+    var v = [S.vt, S.vy], a = [S.at, S.aa], iv = Math.round(t * 30), ia = Math.round(t * 100);
+    sqPanels(ax, [
+      { lab: 'video: height of the hip (m)', col: GRN, r: [0.38, 1.03], ticks: [0.4, 0.6, 0.8, 1], dec: 1,
+        draw: function (g) { g.dots(upto(v, 1), { color: GRN, r: 2.7 }); g.dots([[S.vt[iv], S.vy[iv]]], { color: ACC, r: 6 }); } },
+      { lab: 'accelerometer: acceleration (m/s²)', col: ORG, r: [-4, 6], ticks: [-3, 0, 3, 6],
+        draw: function (g) { g.dots(upto(a, 1), { color: ORG, r: 1.7 }); g.dots([[S.at[ia], S.aa[ia]]], { color: ACC, r: 6 }); } }]);
+  }
+  slider(ctl, 'Time', 0, 5, 0.1, t, function (v) { return v.toFixed(1) + ' s'; }, function (v) { t = v; draw(); });
+  node._draw = draw; draw();
+};
+
+/* --- 54: differentiate the video twice --- */
+W.squatDiff = function (node) {
+  var S = squatData(), u = build(node), ax = sqAxes(u.cv), out = readout(u.ctl), n = 1;
+  function draw() {
+    var R = sqVideo(n), pk = -Infinity;
+    R.a[1].forEach(function (q, i) { if (R.a[0][i] > 1.7 && R.a[0][i] < 2.3) pk = Math.max(pk, q); });
+    sqPanels(ax, [
+      { lab: 'height (m), measured', col: GRN, r: [0.38, 1.03], ticks: [0.4, 0.7, 1], dec: 1, share: 0.8, truth: S.y, right: 'grey: the true movement', draw: function (g) { g.poly(sqZip(R.y), { color: GRN, width: 2 }); } },
+      { lab: 'velocity (m/s), calculated', col: BLUE, r: [-1.4, 1.4], ticks: [-1, 0, 1], share: 0.8, truth: S.v, draw: function (g) { g.poly(sqZip(R.v), { color: BLUE, width: 2 }); } },
+      { lab: 'acceleration (m/s²), calculated', col: ORG, r: [-15, 15], ticks: [-10, 0, 10], share: 1.7, truth: S.a, draw: function (g) { g.poly(sqZip(R.a), { color: ORG, width: 2 }); } }]);
+    out.innerHTML = 'standing still, the acceleration should be 0: it is off by about <b class="r">' + sqRms(R.a, S.a, 0, 0.5).toFixed(1) + ' m/s²</b>' +
+      '<span class="hint">' + (n === 1 ? 'the real peak at the bottom of the squat is ' + S.a(2).toFixed(1) + ' m/s², hidden in the noise'
+        : 'peak at the bottom of the squat: ' + pk.toFixed(1) + ' m/s², and the true one is ' + S.a(2).toFixed(1) + ' m/s²') + '</span>';
+  }
+  slider(u.ctl, 'Frames averaged', 1, 31, 2, n, function (v) { return v === 1 ? 'none' : String(v); }, function (v) { n = v; draw(); });
+  node._draw = draw; draw();
+};
+
+/* --- 55: integrate the accelerometer twice --- */
+W.squatInt = function (node) {
+  var S = squatData(), u = build(node), ax = sqAxes(u.cv), out = readout(u.ctl), mg = 5;
+  function draw() {
+    var e = mg * 9.81 / 1000, R = sqAccel(e, 0, 0), end = R.y[1][R.y[1].length - 1];
+    sqPanels(ax, [
+      { lab: 'acceleration (m/s²), measured', col: ORG, r: [-4, 6], ticks: [-3, 0, 3, 6], share: 0.9, truth: S.a, right: 'grey: the true movement', draw: function (g) { g.poly(sqZip(R.a), { color: ORG, width: 1.7 }); } },
+      { lab: 'velocity (m/s), calculated', col: BLUE, r: [-1.6, 1.6], ticks: [-1, 0, 1], share: 0.9, truth: S.v, draw: function (g) { g.poly(sqZip(R.v), { color: BLUE, width: 2.2 }); } },
+      { lab: 'change in height (m), calculated', col: GRN, r: [-1.5, 1.5], ticks: [-1, 0, 1], share: 1.3, truth: function (t) { return S.y(t) - S.H0; }, draw: function (g) { g.poly(sqZip(R.y), { color: GRN, width: 2.4 }); g.dots([[5, end]], { color: ACC, r: 6 }); } }]);
+    out.innerHTML = 'after 5 s the hip should be back at 0: it is at <b class="r">' + sqNum(end, 2) + ' m</b>' +
+      '<span class="hint">½ × error × t² = ½ × ' + sqNum(e, 3) + ' × 5² = ' + sqNum(0.5 * e * 25, 2) + ' m</span>';
+  }
+  slider(u.ctl, 'Error in gravity', -10, 10, 1, mg, function (v) { return sqNum(v / 1000, 3) + ' g'; }, function (v) { mg = v; draw(); });
+  node._draw = draw; draw();
+};
+
+/* --- 56: the starting values --- */
+W.squatStart = function (node) {
+  var S = squatData(), u = build(node), ax = sqAxes(u.cv, { h: 380, ph: 440 }), out = readout(u.ctl), v0 = 0, y0 = 0;
+  function draw() {
+    var R = sqAccel(0, v0, y0), end = R.y[1][R.y[1].length - 1], ok = Math.abs(v0) < 1e-9 && Math.abs(y0 - S.H0) < 1e-9;
+    sqPanels(ax, [
+      { lab: 'velocity (m/s)', col: BLUE, r: [-1.6, 1.6], ticks: [-1, 0, 1], share: 0.8, truth: S.v, right: 'grey: the true movement', draw: function (g) { g.poly(sqZip(R.v), { color: BLUE, width: 2.2 }); g.dots([[0, v0]], { color: ACC, r: 6 }); } },
+      { lab: 'height of the hip (m)', col: GRN, r: [-1.7, 2.7], ticks: [-1, 0, 1, 2], share: 1.5, truth: S.y, draw: function (g) { g.poly(sqZip(R.y), { color: GRN, width: 2.4 }); g.dots([[0, y0]], { color: ACC, r: 6 }); } }]);
+    out.innerHTML = ok ? '<b class="g">standing still, 0.95 m up</b>: with the right starting values the curve sits on the true movement'
+      : 'starts at <b class="r">' + sqNum(y0, 2) + ' m</b> and ends at <b class="r">' + sqNum(end, 2) + ' m</b>; the true hip starts and ends at <b>0.95 m</b>';
+  }
+  slider(u.ctl, 'Starting velocity (m/s)', -0.3, 0.3, 0.05, v0, function (v) { return sqNum(v, 2); }, function (v) { v0 = Math.round(v * 100) / 100; draw(); });
+  slider(u.ctl, 'Starting height (m)', 0, 1.2, 0.05, y0, function (v) { return v.toFixed(2); }, function (v) { y0 = Math.round(v * 100) / 100; draw(); });
+  node._draw = draw; draw();
+};
+
+/* --- 57: both, against the right answer --- */
+W.squatBoth = function (node) {
+  var S = squatData(), u = build(node), ax = sqAxes(u.cv, { h: 372 }), tab = el('div', 'isq-tab'), fixed = false;
+  u.ctl.parentNode.insertBefore(tab, u.ctl);
+  function draw() {
+    var i, m = 0, e = 5 * 9.81 / 1000;
+    for (i = 0; i < 100; i++) m += (S.aa[i] + e) / 100;               /* the first second, standing still */
+    var V = sqVideo(fixed ? 9 : 1), A = sqAccel(fixed ? e - m : e, 0, fixed ? S.H0 : 0);
+    function two(k, w) { return function (g) { g.poly(sqZip(V[k]), { color: BLUE, width: w || 2 }); g.poly(sqZip(A[k]), { color: ORG, width: w || 2 }); }; }
+    sqPanels(ax, [
+      { lab: 'height (m)', r: [-0.7, 1.3], ticks: [-0.5, 0, 0.5, 1], dec: 1, truth: S.y, right: 'grey: the true movement', draw: two('y', 2.4) },
+      { lab: 'velocity (m/s)', r: [-1.5, 1.5], ticks: [-1, 0, 1], truth: S.v, draw: two('v') },
+      { lab: 'acceleration (m/s²)', r: [-9, 9], ticks: [-5, 0, 5], share: 1.2, truth: S.a, draw: two('a', 1.7) }]);
+    function r(R, k, d) { return sqRms(R[k], S[k], 0, 5).toFixed(d); }
+    tab.innerHTML = '<table><thead><tr><th>typical error</th><th>height (m)</th><th>velocity (m/s)</th><th>acceleration (m/s²)</th></tr></thead><tbody>' +
+      '<tr class="v"><th>video</th><td class="m">' + r(V, 'y', 3) + '</td><td>' + r(V, 'v', 2) + '</td><td>' + r(V, 'a', 2) + '</td></tr>' +
+      '<tr class="a"><th>accelerometer</th><td>' + r(A, 'y', 3) + '</td><td>' + r(A, 'v', 2) + '</td><td class="m">' + r(A, 'a', 2) + '</td></tr></tbody></table>';
+  }
+  var seg = el('div', 'iseg');
+  [['Straight from the recordings', false], ['After the corrections', true]].forEach(function (p, i) {
+    var b = el('button', 'iseg-b' + (i ? '' : ' on'), p[0]); if (!i) b.setAttribute('data-reset', '1');
+    b.addEventListener('click', function () { fixed = p[1]; Array.prototype.forEach.call(seg.children, function (x) { x.classList.toggle('on', x === b); }); draw(); });
+    seg.appendChild(b);
+  });
+  u.ctl.appendChild(seg);
+  node._draw = draw; draw();
+};
+
 var MAP = {
   imu: W.imu,
   grapher: W.grapher,
@@ -3367,7 +3700,9 @@ var MAP = {
   transfer: W.transfer,
   transferwork: W.transferwork,
   termsplit: W.termsplit,
-  golf: W.golf,
+  golf: W.golf, 'video-track': W.videoTrack,
+  'squat-setup': W.squatSetup, 'squat-diff': W.squatDiff, 'squat-int': W.squatInt,
+  'squat-start': W.squatStart, 'squat-both': W.squatBoth,
   vkin: W.vkin,
   video: W.video,
   sprint: W.sprint, 'triple-slope': W.tripleSlope,

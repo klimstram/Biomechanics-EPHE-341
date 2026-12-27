@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20260930">
+<link rel="stylesheet" href="theme.css?v=20261225h">
+<link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
 (function(){
@@ -50,23 +51,19 @@
 
 <!-- 2 -->
 <section>
-  <h2>Learning outcomes</h2>
-  <div class="cols b top">
-    <div>
-      <ul class="small">
-        <li>Understand how <strong>calculus</strong> can be used to relate kinematic variables.</li>
-        <li>What to do when we <strong>measure one kinematic variable</strong> and need to calculate others.</li>
-      </ul>
-      <p class="small muted">A 100 m race is timed at ten marks on the track. That is the whole measurement —
+<h2>Learning outcomes</h2>
+<div class="cols tc half">
+    <div class="box points">
+      <p>Understand how <strong>calculus</strong> can be used to relate kinematic variables.</p>
+      <p>What to do when we <strong>measure one kinematic variable</strong> and need to calculate others.</p>
+      <p class="muted">A 100 m race is timed at ten marks on the track. That is the whole measurement —
         distance and time. Every other number we care about has to be <strong>calculated</strong> from it.</p>
-      <div class="fig photo" style="text-align:left"><img src="assets/s02_4.jpg" alt="Sprinter winning a 100 m final"></div>
+      <div class="pt"><div class="fig photo" style="text-align:left"><img src="assets/s02_4.jpg" alt="Sprinter winning a 100 m final"/></div></div>
     </div>
     <div>
-      <div class="iplot" data-widget="video" data-video="ol9fiOAditk"
-           data-title="Berlin 2009 — the 100 m final"
-           data-note="9.58 s. Opens on YouTube in a new tab."></div>
-      <p class="tiny muted center" style="margin-top:.5em">The race behind the numbers on the next slide.</p>
-    </div>
+<div class="iplot" data-widget="video" data-video="ol9fiOAditk" data-title="Berlin 2009 — the 100 m final" data-start="313" data-note="9.58 s."></div>
+<p class="tiny muted center" style="margin-top:.5em">The race behind the numbers on the next slide.</p>
+</div>
   </div>
   <aside class="notes">Play the race first, then move on and take it apart.
 The video panel remembers whichever clip you load, so it is a one-time setup on this machine.
@@ -78,7 +75,7 @@ Point out before moving on: all anyone measured was where he was at ten marks, a
   <h2>Measuring a 100 m sprint</h2>
   <p class="lead">Ten split times are the only measurement. Speed and acceleration are <strong>calculated</strong> from them — each graph is the slope of the one above it.</p>
   <div class="iplot wide" data-widget="sprint"></div>
-  <aside class="notes">Real data: the 2009 Berlin final. Blue dots are Bolt's measured 10 m splits; reaction time 0.146 s.
+  <aside class="notes">Real data: the 2009 Berlin final. Black dots are Bolt's measured 10 m splits; reaction time 0.146 s.
 His segment speeds peak at 12.35 m/s over 60–70 m, matching the reported top speed of 12.32 m/s.
 Gay and Powell are modelled from their official finish and reaction times — drawn dashed.
 Ask: we only ever measured distance and time. Where did the speed and acceleration graphs come from?</aside>
@@ -86,10 +83,11 @@ Ask: we only ever measured distance and time. Where did the speed and accelerati
 
 <!-- 3 -->
 <section>
-  <h2>Relationship between displacement and velocity</h2>
-  <p class="lead">Graphing can help us determine some important relationships between kinematic variables.</p>
-  <div class="cols b top">
-    <div>
+<h2>Relationship between displacement and velocity</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">Graphing can help us determine some important relationships between kinematic variables.</p>
       <p>Here is a graph of <strong>displacement</strong> of an object with respect to time. We can use this graph to determine what the velocity of an object is over different intervals.</p>
       <p>We know:</p>
       <p class="eq eq-in"><span>velocity</span><span class="op">=</span><span class="frac"><span>Δ displacement</span><span class="den">Δ time</span></span><span class="op">=</span><span class="frac"><span>rise</span><span class="den">run</span></span></p>
@@ -102,10 +100,11 @@ Ask: we only ever measured distance and time. Where did the speed and accelerati
 
 <!-- 4 -->
 <section>
-  <h2>Relationship between velocity and acceleration</h2>
-  <p class="lead">Graphing can help us determine some important relationships between kinematic variables.</p>
-  <div class="cols b top">
-    <div>
+<h2>Relationship between velocity and acceleration</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">Graphing can help us determine some important relationships between kinematic variables.</p>
       <p>Here is a graph of the <strong>velocity</strong> of an object with respect to time. We can use this graph to determine what the acceleration of the object is over different intervals.</p>
       <p>We know:</p>
       <p class="eq eq-in"><span>acceleration</span><span class="op">=</span><span class="frac"><span>Δ velocity</span><span class="den">Δ time</span></span><span class="op">=</span><span class="frac"><span>rise</span><span class="den">run</span></span></p>
@@ -117,6 +116,49 @@ Ask: we only ever measured distance and time. Where did the speed and accelerati
 </section>
 
 <!-- 5 -->
+<section>
+<h2>Average and instantaneous</h2>
+<div class="cols tc w23">
+    <div class="box points">
+      <p>The kinematics equations take only two values, final and initial, so they give an
+      <strong>average</strong> — and over the whole trip that average is
+      <span class="eq">v = Δd/Δt = 0 / 6 = 0 m/s</span>, which is correct and useless.</p>
+      <p>Break the trip into <strong>2 sections</strong> and average each. Or 3… 4… 5… 6… How many sections do we
+      need before each average is the <em class="key">instantaneous</em> velocity?</p>
+    </div>
+    <div class="iplot wide" data-widget="sections" data-start="1"></div>
+  </div>
+  <aside class="notes">Start at 1 section — average velocity is zero, which is correct and useless.
+Step up through 2, 3, 4 … and let them watch each chord tuck in closer to the curve.
+The chips show every section's answer; click one to see the full calculation for that interval.
+The question to land on: how many sections do we need? The answer is the limit — which is calculus.</aside>
+</section>
+
+<!-- 9 -->
+<section>
+<h2>Calculus and kinematics</h2>
+<div class="box points full">
+      <p>But what if we wanted to find the slope of a line over an <strong>infinitely small</strong> time interval? This is where calculus comes in handy.</p>
+      <p class="fragment"><strong>Time derivative</strong> — the instantaneous change in some quantity with respect to time; the change in a kinematic variable over the theoretically smallest change in time.</p>
+      <p class="fragment"><strong>Differentiation</strong> is the process of calculating derivatives. It can be accomplished using three methods:</p>
+      <p class="sub fragment">Graphical method</p>
+      <p class="sub fragment">Analytical method</p>
+      <p class="sub fragment">Finite difference</p>
+    </div>
+  </section>
+
+<!-- 10 -->
+<section>
+  <h2>Tangents</h2>
+  <p class="lead">Before we go any further we need to review tangents. A tangent is a line that:
+    <span class="inline-list">is the best "straight" line approximation of the curve at that point &nbsp;·&nbsp; is the instantaneous slope of the line at any point.</span></p>
+  <div class="iplot wide" data-widget="tangent-zoom"></div>
+  <aside class="notes">Slide the point along and watch the tangent tip over as the curve changes direction.
+The box beside the graph is zoomed in: that close, the curve and the tangent are nearly the same line.
+That is the whole idea behind a derivative — zoom in far enough and every smooth curve is straight.</aside>
+</section>
+
+<!-- 6 -->
 <section>
   <h2>Displacement, velocity and acceleration</h2>
   <p class="lead">All three are related by the <strong>slopes</strong> of their graphs: the slope of the
@@ -130,57 +172,17 @@ Acceleration is a straight line the whole way — it is the slope of a parabola,
 Point out that we have not used a single formula yet; this is all read off the slopes.</aside>
 </section>
 
-<!-- 6 -->
-<section>
-  <h2>Average and instantaneous</h2>
-  <div class="textstrip tiny">
-    <p class="firstcol">The kinematics equations take only two values, final and initial, so they give an
-      <strong>average</strong> — and over the whole trip that average is
-      <span class="eq">v = Δd/Δt = 0 / 6 = 0 m/s</span>, which is correct and useless.</p>
-    <p>Break the trip into <strong>2 sections</strong> and average each. Or 3… 4… 5… 6… How many sections do we
-      need before each average is the <em class="key">instantaneous</em> velocity?</p>
-  </div>
-  <div class="iplot wide" data-widget="sections" data-start="1"></div>
-  <aside class="notes">Start at 1 section — average velocity is zero, which is correct and useless.
-Step up through 2, 3, 4 … and let them watch each chord tuck in closer to the curve.
-The chips show every section's answer; click one to see the full calculation for that interval.
-The question to land on: how many sections do we need? The answer is the limit — which is calculus.</aside>
-</section>
-
-<!-- 9 -->
-<section>
-  <h2>Calculus and kinematics</h2>
-  <p>But what if we wanted to find the slope of a line over an <strong>infinitely small</strong> time interval? This is where calculus comes in handy.</p>
-  <ul>
-    <li class="fragment"><strong>Time derivative</strong> — the instantaneous change in some quantity with respect to time; the change in a kinematic variable over the theoretically smallest change in time.</li>
-    <li class="fragment"><strong>Differentiation</strong> is the process of calculating derivatives. It can be accomplished using three methods:
-      <ul>
-        <li class="fragment">Graphical method</li>
-        <li class="fragment">Analytical method</li>
-        <li class="fragment">Finite difference</li>
-      </ul>
-    </li>
-  </ul>
-</section>
-
-<!-- 10 -->
-<section>
-  <h2>Tangents</h2>
-  <p class="lead">Before we go any further we need to review tangents. A tangent is a line that:
-    <span class="inline-list">is the best "straight" line approximation of the curve at that point &nbsp;·&nbsp; is the instantaneous slope of the line at any point.</span></p>
-  <div class="iplot wide" data-widget="tangent-zoom"></div>
-  <aside class="notes">Slide the point along and watch the tangent tip over as the curve changes direction.
-Then shrink the zoom window: inside a small enough window the curve and the tangent are indistinguishable.
-That is the whole idea behind a derivative — zoom in far enough and every smooth curve is straight.</aside>
-</section>
-
 <!-- 11 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <h3>Graphical method</h3>
-  <p class="small">The smaller the distance between points A and B, the closer we get to an instantaneous value (a tangent).</p>
-  <div class="iplot" data-widget="tangent"></div>
-  <p class="small muted">The line drawn on the curve is a <strong>tangent line</strong>.</p>
+<h2>Calculus and kinematics</h2>
+<h3>Graphical method</h3>
+<div class="cols tc wide roomy">
+    <div class="box points">
+      <p>The smaller the distance between points A and B, the closer we get to an instantaneous value (a tangent).</p>
+      <p class="muted">The line drawn on the curve is a <strong>tangent line</strong>.</p>
+    </div>
+    <div class="iplot" data-widget="tangent"></div>
+  </div>
   <aside class="notes">Instantaneous velocity is equal to the slope of the tangent line on a displacement vs time graph.
 Instantaneous acceleration is equal to the slope of the tangent line on a velocity vs time graph.
 But… can we determine velocity from an acceleration–time graph, or displacement from a velocity–time graph?</aside>
@@ -188,44 +190,43 @@ But… can we determine velocity from an acceleration–time graph, or displacem
 
 <!-- 12 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <h3>Graphical method</h3>
-  <p class="small">A graphical method of differentiation is really just <strong>drawing tangents</strong> on the graph at different points on the function/data. The slope of the tangent at one point on the curve is the <strong>instantaneous time derivative</strong> — plot it on a second graph and repeat. <span class="muted">But this is a time consuming process.</span></p>
-  <div class="iplot wide" data-widget="slope-transfer"></div>
+<h2>Calculus and kinematics</h2>
+<h3>Graphical method</h3>
+<div class="box topcard">
+    <div><p>A graphical method of differentiation is really just <strong>drawing tangents</strong> on the graph at different points on the function/data. The slope of the tangent at one point on the curve is the <strong>instantaneous time derivative</strong> — plot it on a second graph and repeat. <span class="muted">But this is a time consuming process.</span></p></div>
+  </div>
+<div class="iplot wide" data-widget="slope-transfer"></div>
   <aside class="notes">GRAPHICAL METHOD: consists of calculating the slope of tangent lines drawn at various points on a plotted curve.</aside>
 </section>
 
 <!-- 13 -->
 <section id="w-grapher">
-  <h2>Calculus and kinematics</h2>
-  <div class="cols a top">
-    <div>
+<h2>Calculus and kinematics</h2>
+<div class="cols tc half roomy">
+    <div class="box points">
       <h3>Analytical method</h3>
-      <ul class="small">
-        <li>Every graph of displacement, velocity and acceleration can be represented both graphically and with an equation (function).</li>
-        <li>Think about drawing a line with a graphing calculator — it uses equations.</li>
-        <li>The analytical method involves evaluating the equations that define the graph of the kinematic value.</li>
-      </ul>
+      <p>Every graph of displacement, velocity and acceleration can be represented both graphically and with an equation (function).</p>
+      <p>Think about drawing a line with a graphing calculator — it uses equations.</p>
+      <p>The analytical method involves evaluating the equations that define the graph of the kinematic value.</p>
     </div>
     <div class="iplot" data-widget="grapher" data-eq="-t^3 + 6t^2"></div>
   </div>
-  <aside class="notes">This is the graphing calculator the slide talks about. Type an equation, or drag a, b, c, d — the curve follows.
-The second line is the derivative, built term by term from whatever is on the first line. Turn it on and the dashed curve appears.
-Worth doing live: set everything to zero, then bring b up on its own so you get a pure t² — the slope line is a straight line through the origin. Then add c and watch it lift.
+  <aside class="notes">The top graph is the function and the one under it is its derivative, on the same clock.
+Move the slider: putting the time into each equation gives the point on each graph. The number from the second equation is the slope of the line touching the first graph.
+Worth doing live: stop at t = 4, where the first graph is flat and the derivative is zero.
 GRAPHICAL METHOD: consists of calculating the slope of tangent lines drawn at various points on a plotted curve.</aside>
 </section>
 
 <!-- 14 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <p class="lead">We know the equation for a straight line. <span class="muted">Hover any symbol.</span></p>
-  <div class="cols a top">
-    <div class="stack">
-      <div class="iplot" data-widget="eqparts" data-of="a straight line"
-           data-spec="y~is the y value|=|m~is the slope|x~is the x value|+|b~is the y-intercept"></div>
-      <p class="small" style="margin:.2em 0 0">If this were the graph of velocity with respect to time:</p>
-      <div class="iplot" data-widget="eqparts" data-of="the same line, as velocity"
-           data-spec="v(t)~is the velocity|=|m~is the slope|t~is the time|+|b~is the y-intercept"></div>
+<h2>Calculus and kinematics</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">We know the equation for a straight line. <span class="muted">Hover any symbol.</span></p>
+      <div class="pt"><div class="iplot" data-widget="eqparts" data-of="a straight line" data-spec="y~is the y value|=|m~is the slope|x~is the x value|+|b~is the y-intercept"></div></div>
+      <p>If this were the graph of velocity with respect to time:</p>
+      <div class="pt"><div class="iplot" data-widget="eqparts" data-of="the same line, as velocity" data-spec="v(t)~is the velocity|=|m~is the slope|t~is the time|+|b~is the y-intercept"></div></div>
     </div>
     <div class="iplot" data-widget="line-explorer" data-m="2" data-n="1" data-names="line"></div>
   </div>
@@ -236,90 +237,88 @@ Point at m in both: it is the same number, and on the graph beside it, it is the
 
 <!-- 15 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <p class="small">All kinematic equations (or functions) are made up of one or more terms with the form
+<h2>Calculus and kinematics</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">All kinematic equations (or functions) are made up of one or more terms with the form
     <span class="muted">— hover the symbols, then change the equation.</span></p>
-  <div class="cols a top">
-    <div class="stack">
-      <div class="iplot" data-widget="eqparts" data-of="every term looks like this"
-           data-spec="c~is a numeric coefficient|t~is the time|^{n}~is the exponent"></div>
-      <div class="box small">
-        <p style="margin:0">For example, take <span class="eq">x(t) = −t<sup>3</sup> + 6t<sup>2</sup></span>.
-        There are 2 terms: <span class="eq">−t<sup>3</sup></span> and <span class="eq">6t<sup>2</sup></span>.<br>
-        For <span class="eq">−t<sup>3</sup></span>: c = −1, n = 3. &nbsp;
+      <div class="pt"><div class="iplot" data-widget="eqparts" data-of="every term looks like this" data-spec="c~is a numeric coefficient|t~is the time|^{n}~is the exponent"></div></div>
+      <p>For example, take <span class="eq">x(t) = −t<sup>3</sup> + 6t<sup>2</sup></span>.
+        There are 2 terms: <span class="eq">−t<sup>3</sup></span> and <span class="eq">6t<sup>2</sup></span>.<br/>
+        For <span class="eq">−t<sup>3</sup></span>: c = −1, n = 3.  
         For <span class="eq">6t<sup>2</sup></span>: c = 6, n = 2.</p>
-      </div>
     </div>
-    <div class="iplot" data-widget="termsplit" data-eq="-t^3 + 6t^2" data-name="x(t)"></div>
+    <div class="iplot" data-widget="termsplit" ></div>
   </div>
   <aside class="notes">The rule on the left is the whole idea: any kinematic function is a sum of c-t-to-the-n terms.
-On the right, type any equation and it is split for you — each term gets its own colour in the equation, in the table, and as a dashed curve on the graph. The solid curve is their sum.
-Good one to do live: start with 6t-squared, then add minus-t-cubed and watch the sum peel away from the parabola. That is what "a term" does to a graph.</aside>
+On the right each term has its own graph, because each term is a function of its own. The bottom graph puts them together: at the time on the slider, start at zero, follow the blue arrow to the value of the first term, then the green arrow adds the second, and you land on the whole function.
+Move the slider slowly from 0 to 4. The first term keeps pulling down while the second keeps pushing up, and the curve is what is left. The buttons do the same for the velocity and the acceleration.</aside>
 </section>
 
 <!-- 16 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <p class="lead">Back to the equation for a straight line, using velocity.</p>
-  <div class="cols a top">
-    <div class="small">
-      <p class="eq big eq-in"><span>y</span><span class="op">=</span><span>mx</span><span class="op">+</span><span>b</span>
-        <span class="op" style="margin:0 .7em">→</span>
-        <span>v(t)</span><span class="op">=</span><span>2t</span><span class="op">+</span><span>b</span></p>
-      <ul class="tiny">
-        <li><strong>v(t)</strong> is the velocity as a function of time</li>
-        <li><strong>t</strong> is time &nbsp;·&nbsp; <strong>b</strong> is zero</li>
-      </ul>
+<h2>Calculus and kinematics</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">Back to the equation for a straight line, using velocity.</p>
+      <p class="eq eq-in"><span>y</span><span class="op">=</span><span>mx</span><span class="op">+</span><span>b</span>
+<span class="op" style="margin:0 .7em">→</span>
+<span>v(t)</span><span class="op">=</span><span>2t</span><span class="op">+</span><span>b</span></p>
+      <p><strong>v(t)</strong> is the velocity as a function of time</p>
+      <p><strong>t</strong> is time  ·  <strong>b</strong> is zero</p>
       <p>Because b is zero there is really only one term, <span class="eq">2t</span> — so <strong>c = 2</strong> and <strong>n = 1</strong>.</p>
       <p class="muted">Said another way: for every increase in time the velocity increases by time multiplied by 2.</p>
     </div>
     <div class="iplot" data-widget="line-explorer" data-m="2" data-n="1"></div>
   </div>
-</section>
+  </section>
 
 <!-- 17 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <p class="lead">What about a more complex equation for velocity?</p>
-  <div class="cols a top">
-    <div class="small">
-      <p class="eq big">y = mx<sup>2</sup> + b &nbsp;&nbsp;→&nbsp;&nbsp; v(t) = t<sup>2</sup> + b</p>
-      <ul class="tiny">
-        <li><strong>v(t)</strong> is the velocity as a function of time</li>
-        <li><strong>t</strong> is time &nbsp;·&nbsp; <strong>b</strong> is zero</li>
-      </ul>
+<h2>Calculus and kinematics</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">What about a more complex equation for velocity?</p>
+      <p class="eq">y = mx<sup>2</sup> + b   →   v(t) = t<sup>2</sup> + b</p>
+      <p><strong>v(t)</strong> is the velocity as a function of time</p>
+      <p><strong>t</strong> is time  ·  <strong>b</strong> is zero</p>
       <p>There is only one term, <span class="eq">t<sup>2</sup></span> — so <strong>c = 1</strong> and <strong>n = 2</strong>.</p>
       <p class="muted">Said another way: for every increase in time the velocity increases by time-squared.</p>
     </div>
     <div class="iplot" data-widget="line-explorer" data-m="1" data-n="2"></div>
   </div>
-</section>
+  </section>
 
 <!-- 18 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <h3>Analytical method</h3>
-  <p>If we know the equation of a graph of data in the form <span class="eq">c t<sup>n</sup></span>, then we can determine the equation of the <strong>slope of that line at any time</strong>.</p>
-  <div class="callout">
-    <p style="margin:0 0 .3em"><strong>What is the implication of this in human movement?</strong></p>
-    <p style="margin:0">If we can determine an equation for the slope of that line at any time, then we can</p>
-    <ul style="margin:.3em 0 0 1em">
-      <li class="fragment">solve for <strong>velocity</strong> if we have displacement;</li>
-      <li class="fragment">solve for <strong>acceleration</strong> if we have velocity.</li>
-    </ul>
+<h2>Calculus and kinematics</h2>
+<h3>Analytical method</h3>
+<div class="box topcard">
+    <div><p>If we know the equation of a graph of data in the form <span class="eq">c t<sup>n</sup></span>, then we can determine the equation of the <strong>slope of that line at any time</strong>.</p></div>
   </div>
-</section>
+<div class="callout">
+<p style="margin:0 0 .3em"><strong>What is the implication of this in human movement?</strong></p>
+<p style="margin:0">If we can determine an equation for the slope of that line at any time, then we can</p>
+<ul style="margin:.3em 0 0 1em">
+<li class="fragment">solve for <strong>velocity</strong> if we have displacement;</li>
+<li class="fragment">solve for <strong>acceleration</strong> if we have velocity.</li>
+</ul>
+</div>
+  </section>
 
 <!-- 19 -->
 <section id="w-curvefit">
-  <h2>Side note on curve fitting</h2>
-  <div class="cols c top">
-    <ul class="small">
-      <li>In the previous examples it was easy to determine the functions that define the kinematic data.</li>
-      <li>In biomechanics data collection we may have data points but can't figure out the equation.</li>
-      <li>There are many programs that can <strong>fit curves</strong> to data and develop an equation that can approximate the data. Excel is one of those programs.</li>
-      <li class="muted">We will discuss more about this when we talk about signals.</li>
-    </ul>
+<h2>Side note on curve fitting</h2>
+<div class="cols tc half roomy">
+    <div class="box points">
+      <p>In the previous examples it was easy to determine the functions that define the kinematic data.</p>
+      <p>In biomechanics data collection we may have data points but can't figure out the equation.</p>
+      <p>There are many programs that can <strong>fit curves</strong> to data and develop an equation that can approximate the data. Excel is one of those programs.</p>
+      <p class="muted">We will discuss more about this when we talk about signals.</p>
+    </div>
     <div class="iplot" data-widget="curvefit"></div>
   </div>
   <aside class="notes">A random scatter of points with a gentle trend underneath. The blue curve is a least-squares polynomial fit; the red lines are the residuals.
@@ -329,40 +328,36 @@ Order 1 cannot bend. Order 2 or 3 catches the shape. Push to order 9 and R² cli
 
 <!-- 20 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <h3>Differentiation transfer function</h3>
-  <div class="cols top">
-    <div>
-      <p class="small">To find the time derivative for a kinematic equation, apply the differentiation
+<h2>Calculus and kinematics</h2>
+<h3>Differentiation transfer function</h3>
+<div class="cols tc step2 roomy1">
+    <div class="box points">
+      <p>To find the time derivative for a kinematic equation, apply the differentiation
          transfer function to <strong>each term</strong> in the equation.</p>
-      <div class="box accent center" style="margin:.5em 0">
-        <div class="iplot" data-widget="transfer" data-mode="diff" data-c="6" data-n="2"></div>
-      </div>
-      <p class="small">That is, multiply each term <span class="eq">ct<sup>n</sup></span> by
+      <div class="pt"><div class="iplot" data-widget="transfer" data-mode="diff" data-c="6" data-n="2"></div></div>
+      <p>That is, multiply each term <span class="eq">ct<sup>n</sup></span> by
          <strong>n</strong>, then subtract 1 from the exponent — which lets you</p>
-      <ul class="small" style="margin-top:.3em">
-        <li>determine an equation for <strong>velocity</strong> using displacement;</li>
-        <li>determine an equation for <strong>acceleration</strong> using velocity.</li>
-      </ul>
+      <p>determine an equation for <strong>velocity</strong> using displacement;</p>
+      <p>determine an equation for <strong>acceleration</strong> using velocity.</p>
     </div>
     <div class="iplot" data-widget="power-rule" data-mode="diff"></div>
   </div>
-  <aside class="notes">Press "Run the transfer" and the rule plays in beats: the exponent is spotted, it drops to the front as a multiplier, then the exponent itself steps down by one.
-The line underneath applies the same beats to a real term, so the abstract rule and the concrete case move together. The chips try it on other terms — the constant is worth doing: n = 0, so the whole term goes to zero.</aside>
+  <aside class="notes">Press "Run the transfer" and the steps appear one row at a time: multiply by the exponent, then subtract 1 from the exponent.
+The rule is on the left and a real term beside it, so each step can be read across. The buttons use other terms — the constant is worth doing: n = 0, so the whole term goes to zero.</aside>
 </section>
 
 <!-- 21 -->
 <section>
-  <h2>Differentiation transfer function</h2>
-  <p class="lead">Find the derivative of <span class="eq">d(t) = −t<sup>3</sup> + 6t<sup>2</sup></span></p>
-  <div class="cols top">
-    <ol class="small">
-      <li>First split the equation into terms: <span class="eq">−t<sup>3</sup></span> and <span class="eq">6t<sup>2</sup></span></li>
-      <li>Then use the transfer function on each term:
-        <div class="iplot" data-widget="transfer" data-mode="diff" data-compact="1" data-controls="0" data-inst="0"></div>
-      </li>
-      <li class="muted">Multiply the term by n, then subtract 1 from the exponent.</li>
-    </ol>
+<h2>Differentiation transfer function</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">Find the derivative of <span class="eq">d(t) = −t<sup>3</sup> + 6t<sup>2</sup></span></p>
+      <p class="num">First split the equation into terms: <span class="eq">−t<sup>3</sup></span> and <span class="eq">6t<sup>2</sup></span></p>
+      <p class="num">Then use the transfer function on each term:</p>
+      <div class="pt sm"><div class="iplot" data-widget="transfer" data-mode="diff" data-compact="1" data-controls="0" data-inst="0"></div></div>
+      <p class="num muted">Multiply the term by n, then subtract 1 from the exponent.</p>
+    </div>
     <div class="iplot" data-widget="transferwork" data-mode="diff" data-eq="-t^3 + 6t^2" data-from="d(t)" data-to="v(t)"></div>
   </div>
   <aside class="notes">"Work it through" advances one step at a time — split into terms, then one term per press, then the assembled v(t). "run it all" plays the whole thing.
@@ -371,16 +366,16 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 22 -->
 <section>
-  <h2>Differentiation transfer function</h2>
-  <p class="lead">We could do this again to find the equation for acceleration from velocity: <span class="eq">v(t) = −3t<sup>2</sup> + 12t</span></p>
-  <div class="cols top">
-    <ol class="small">
-      <li>First split the equation into terms: <span class="eq">−3t<sup>2</sup></span> and <span class="eq">12t</span></li>
-      <li>Then use the transfer function on each term:
-        <div class="iplot" data-widget="transfer" data-mode="diff" data-compact="1" data-controls="0" data-inst="0"></div>
-      </li>
-      <li class="muted">Multiply the term by n, then subtract 1 from the exponent.</li>
-    </ol>
+<h2>Differentiation transfer function</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">We could do this again to find the equation for acceleration from velocity: <span class="eq">v(t) = −3t<sup>2</sup> + 12t</span></p>
+      <p class="num">First split the equation into terms: <span class="eq">−3t<sup>2</sup></span> and <span class="eq">12t</span></p>
+      <p class="num">Then use the transfer function on each term:</p>
+      <div class="pt sm"><div class="iplot" data-widget="transfer" data-mode="diff" data-compact="1" data-controls="0" data-inst="0"></div></div>
+      <p class="num muted">Multiply the term by n, then subtract 1 from the exponent.</p>
+    </div>
     <div class="iplot" data-widget="transferwork" data-mode="diff" data-eq="-3t^2 + 12t" data-from="v(t)" data-to="a(t)"></div>
   </div>
   <aside class="notes">"Work it through" advances one step at a time — split into terms, then one term per press, then the assembled a(t). "run it all" plays the whole thing.
@@ -389,30 +384,27 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 23 -->
 <section>
-  <h2>Differentiation transfer function</h2>
-  <div class="cols a top">
-    <div>
-      <p class="small">This transfer function will allow us to determine an equation for the <strong>time derivative</strong> of a kinematic function.</p>
-      <div class="box accent center">
-        <div class="iplot" data-widget="transfer" data-mode="diff" data-c="-1" data-n="3" data-compact="1" data-controls="0"></div>
-      </div>
+<h2>Differentiation transfer function</h2>
+<div class="cols tc half">
+    <div class="box points">
+      <p>This transfer function will allow us to determine an equation for the <strong>time derivative</strong> of a kinematic function.</p>
+      <div class="pt"><div class="iplot" data-widget="transfer" data-mode="diff" data-c="-1" data-n="3" data-compact="1" data-controls="0"></div></div>
     </div>
-    <div class="ditable-wrap"><table class="ditable"><thead><tr><th></th><th>Integration</th><th class="lit">Differentiation</th></tr></thead><tbody><tr><th>Definition</th><td class="dim">area between the curve and the x axis</td><td class="lit">instantaneous slope of the curve</td></tr><tr><th>Transformation<br>direction</th><td class="dim"><span class="chain"><b>acceleration</b> ↓<br><b>velocity</b> ↓<br><b>displacement</b></span></td><td class="lit"><span class="chain"><b>displacement</b> ↓<br><b>velocity</b> ↓<br><b>acceleration</b></span></td></tr></tbody></table></div>
+    <div class="dic2"><div class="dic i"><b>Integration</b><svg class="g" viewBox="0 0 120 72" aria-hidden="true"><path d="M4 66 C30 64 36 14 62 14 S96 52 116 40 L116 68 L4 68 Z" fill="var(--dc)" opacity=".28"/><path d="M4 66 C30 64 36 14 62 14 S96 52 116 40" fill="none" stroke="var(--dc)" stroke-width="2.6"/><path d="M4 4V68H118" fill="none" stroke="var(--muted)" stroke-width="1.4"/></svg><p>area between the curve and the x axis</p><div class="ch"><span>acceleration</span><i>↓</i><span>velocity</span><i>↓</i><span>displacement</span></div></div><div class="dic d lit"><b>Differentiation</b><svg class="g" viewBox="0 0 120 72" aria-hidden="true"><path d="M4 66 C30 64 36 14 62 14 S96 52 116 40" fill="none" stroke="var(--muted)" stroke-width="2.2"/><path d="M15.4 66 L51 8" stroke="var(--dc)" stroke-width="3" stroke-linecap="round"/><circle cx="33.2" cy="37" r="4.4" fill="var(--dc)"/><path d="M4 4V68H118" fill="none" stroke="var(--muted)" stroke-width="1.4"/></svg><p>instantaneous slope of the curve</p><div class="ch"><span>displacement</span><i>↓</i><span>velocity</span><i>↓</i><span>acceleration</span></div></div></div>
   </div>
-</section>
+  </section>
 
 <!-- 24 -->
 <section class="section-slide-wrap">
-  <h2>Calculus and kinematics</h2>
-  <h3>3 · Finite difference equation</h3>
-  <p>Using the kinematic equations (velocity, acceleration) on <strong>time-series data</strong> derived from sensors.</p>
-  <div class="box" style="margin-top:.8em">
-    <p class="eq eq-in" style="margin:0">
-      <span>v<sub>i</sub></span><span class="op">=</span><span class="frac"><span>d<sub>i+1</sub> − d<sub>i</sub></span><span class="den">t<sub>i+1</sub> − t<sub>i</sub></span></span>
-      <span style="width:2.6em"></span>
-      <span>a<sub>i</sub></span><span class="op">=</span><span class="frac"><span>v<sub>i+1</sub> − v<sub>i</sub></span><span class="den">t<sub>i+1</sub> − t<sub>i</sub></span></span></p>
-  </div>
-</section>
+<h2>Calculus and kinematics</h2>
+<h3>3 · Finite difference equation</h3>
+<div class="box points full">
+      <p>Using the kinematic equations (velocity, acceleration) on <strong>time-series data</strong> derived from sensors.</p>
+      <p class="eq eq-in"><span>v<sub>i</sub></span><span class="op">=</span><span class="frac"><span>d<sub>i+1</sub> − d<sub>i</sub></span><span class="den">t<sub>i+1</sub> − t<sub>i</sub></span></span>
+<span style="width:2.6em"></span>
+<span>a<sub>i</sub></span><span class="op">=</span><span class="frac"><span>v<sub>i+1</sub> − v<sub>i</sub></span><span class="den">t<sub>i+1</sub> − t<sub>i</sub></span></span></p>
+    </div>
+  </section>
 
 <!-- 25 -->
 <section>
@@ -424,16 +416,14 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 26 -->
 <section>
-  <h2>Sample differentiation</h2>
-  <h3>Solution</h3>
-  <ol>
-    <li>Use the equation for acceleration.</li>
-    <li>Find the differences between successive points of time and velocity respectively.</li>
-    <li>Divide the difference in velocity by the difference in time.</li>
-  </ol>
-  <div class="box accent center" style="margin-top:.8em">
-    <p class="eq big eq-in" style="margin:0"><span>a</span><span class="op">=</span><span class="frac"><span>Δ velocity</span><span class="den">Δ time</span></span></p>
-  </div>
+<h2>Sample differentiation</h2>
+<h3>Solution</h3>
+<div class="box points full">
+      <p class="num">Use the equation for acceleration.</p>
+      <p class="num">Find the differences between successive points of time and velocity respectively.</p>
+      <p class="num">Divide the difference in velocity by the difference in time.</p>
+      <p class="eq eq-in"><span>a</span><span class="op">=</span><span class="frac"><span>Δ velocity</span><span class="den">Δ time</span></span></p>
+    </div>
   <aside class="notes">These data were sampled at 5 Hz, which leaves 0.2 s between each data point.</aside>
 </section>
 
@@ -448,6 +438,25 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 
 <!-- 29 -->
+<section id="w-track">
+<h2>Calculus and kinematics</h2>
+<div class="cols tc trk">
+    <div class="box points">
+      <p class="def">Where the numbers come from: marker positions, captured frame by frame.</p>
+      <p><strong>Physical markers:</strong> reflective markers are stuck on the body and the club, and the cameras find each one in every frame.</p>
+      <p><strong>Pose estimation:</strong> no markers. A computer vision model finds the joints in an ordinary video.</p>
+      <p>Both measure one thing: <strong>where each point is, in every frame</strong>. That is <em class="key">displacement</em>.
+        Speed and acceleration are then <strong>calculated</strong> — one derivative each — on the next slide.</p>
+    </div>
+    <div class="iplot" data-widget="video-track"></div>
+  </div>
+  <aside class="notes">The golfer is drawn from the real motion capture on the next slide, so both views follow the same swing. One point, the left wrist, is followed on the graphs.
+Move the frame slider slowly. The orange dots are evenly spaced in time, five frames apart, so they bunch up where the wrist is slow and spread out where it is fast. That spacing IS the speed.
+Switch between the two views: the way of finding the points changes, but the result is the same kind of list, a position for every frame. Two differences to point out. Markers can go on anything, the club included, while a pose model only finds the body parts it was trained on. And pose estimation usually jitters more from frame to frame, which matters once we differentiate.
+A camera only counts pixels. Something of known length in the picture turns pixels into metres.</aside>
+</section>
+
+<!-- 29b — the original capture stills -->
 <section id="w-golf">
   <h2>Calculus and kinematics</h2>
   <p class="lead">Determine point displacement from video analysis, then differentiate to find velocity and acceleration.</p>
@@ -460,79 +469,50 @@ Then press "Compare with constant α" on the angular panels: the dashed line is 
 This is a relaxed lab swing — about 24 m/s (55 mph) at the ball, not a tour drive.</aside>
 </section>
 
-<!-- 29b — the original capture stills -->
-<section>
-  <h2>Calculus and kinematics</h2>
-  <p class="lead">Where the numbers come from: marker positions, captured frame by frame.</p>
-  <div class="cols a top">
-    <div class="imgrow">
-      <img src="assets/s29_4.png" alt="Motion capture in the lab" style="max-height:48vh">
-      <img src="assets/s29_5.png" alt="Golf swing motion capture sequence" style="max-height:34vh">
-    </div>
-    <div class="stack">
-      <div class="box">
-        <p class="small" style="margin:0"><strong>The cameras measure one thing:</strong> where each marker is, in every frame.
-        That is <em class="key">displacement</em> — nothing else is recorded.</p>
-      </div>
-      <div class="box">
-        <p class="small" style="margin:0">The fan is not an extra measurement. It is simply every frame
-        drawn on top of the last, which is why the club is <strong>bunched where it is slow</strong> and
-        <strong>spread where it is fast</strong>.</p>
-      </div>
-      <div class="box accent">
-        <p class="small" style="margin:0">Speed and acceleration of the club head are then
-        <strong>calculated</strong> — one derivative each — exactly as on the previous slide.</p>
-      </div>
-    </div>
-  </div>
-  <aside class="notes">The lab shot and the capture sequence from the original slide.
-Make the point about spacing: the strobe on the previous slide bunches near the top of the backswing and spreads out through impact, because the frames are evenly spaced in time, not in distance. That spacing IS the speed.</aside>
-</section>
-
 <!-- 30 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <p class="small">Differentiation will help to determine velocity from displacement and acceleration from velocity — but how would we determine velocity from acceleration, and displacement from velocity? <strong>First we need to rearrange our original equations to see how they fit together.</strong></p>
-  <div class="cols">
-    <div class="box">
-      <p class="small" style="margin:0 0 .3em">We know that</p>
-      <p class="eq small eq-in" style="margin:0 0 .35em"><span>acceleration</span><span class="op">=</span><span class="frac"><span>change in velocity</span><span class="den">change in time</span></span></p>
-      <p class="eq small eq-in" style="margin:0 0 .35em"><span>Therefore velocity</span><span class="op">=</span><span>acceleration</span><span class="op">×</span><span>time</span></p>
-      <p class="small muted" style="margin:0">This is the <strong>area under the acceleration–time graph</strong>.</p>
-    </div>
-    <div class="box">
-      <p class="small" style="margin:0 0 .3em">We also know that</p>
-      <p class="eq small eq-in" style="margin:0 0 .35em"><span>velocity</span><span class="op">=</span><span class="frac"><span>change in displacement</span><span class="den">change in time</span></span></p>
-      <p class="eq small eq-in" style="margin:0 0 .35em"><span>Therefore displacement</span><span class="op">=</span><span>velocity</span><span class="op">×</span><span>time</span></p>
-      <p class="small muted" style="margin:0">This is the <strong>area under the velocity–time graph</strong>.</p>
-    </div>
+<h2>Calculus and kinematics</h2>
+<div class="box topcard">
+    <div><p>Differentiation will help to determine velocity from displacement and acceleration from velocity — but how would we determine velocity from acceleration, and displacement from velocity? <strong>First we need to rearrange our original equations to see how they fit together.</strong></p></div>
   </div>
-</section>
+<div class="cols">
+<div class="box">
+<p class="small" style="margin:0 0 .3em">We know that</p>
+<p class="eq small eq-in" style="margin:0 0 .35em"><span>acceleration</span><span class="op">=</span><span class="frac"><span>change in velocity</span><span class="den">change in time</span></span></p>
+<p class="eq small eq-in" style="margin:0 0 .35em"><span>Therefore velocity</span><span class="op">=</span><span>acceleration</span><span class="op">×</span><span>time</span></p>
+<p class="small muted" style="margin:0">This is the <strong>area under the acceleration–time graph</strong>.</p>
+</div>
+<div class="box">
+<p class="small" style="margin:0 0 .3em">We also know that</p>
+<p class="eq small eq-in" style="margin:0 0 .35em"><span>velocity</span><span class="op">=</span><span class="frac"><span>change in displacement</span><span class="den">change in time</span></span></p>
+<p class="eq small eq-in" style="margin:0 0 .35em"><span>Therefore displacement</span><span class="op">=</span><span>velocity</span><span class="op">×</span><span>time</span></p>
+<p class="small muted" style="margin:0">This is the <strong>area under the velocity–time graph</strong>.</p>
+</div>
+</div>
+  </section>
 
 <!-- 31 -->
 <section>
-  <h2>Why is it the area from a graph?</h2>
-  <div class="cols c top">
-    <div class="iplot" data-widget="area-rect"></div>
-    <div>
-      <div class="box accent">
-        <p class="small" style="margin:0 0 .3em"><strong>Area of a rectangle</strong></p>
-        <p class="eq" style="margin:0">area = length (l) × width (w)</p>
-      </div>
-      <p class="small" style="margin-top:.7em">On an acceleration–time graph the length is an
+<h2>Why is it the area from a graph?</h2>
+<div class="cols tc half">
+    <div class="box points">
+      <p><strong>Area of a rectangle</strong></p>
+      <p class="eq">area = length (l) × width (w)</p>
+      <p>On an acceleration–time graph the length is an
          <strong>acceleration</strong> and the width is a <strong>time</strong>:</p>
-      <p class="eq small">velocity = time × acceleration</p>
-      <p class="tiny muted">m/s² × s = m/s. Drag either slider and watch both brackets — and the
+      <p class="eq">velocity = time × acceleration</p>
+      <p class="aside">m/s² × s = m/s. Drag either slider and watch both brackets — and the
          answer — grow with the rectangle.</p>
     </div>
+    <div class="iplot" data-widget="area-rect"></div>
   </div>
-</section>
+  </section>
 
 <!-- 32 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <div class="cols b top">
-    <div class="small">
+<h2>Calculus and kinematics</h2>
+<div class="cols tc wide roomy">
+    <div class="box points">
       <p>The kinematics equation only provides the <strong>final</strong> velocity as a factor of the
          acceleration acting over an amount of time.</p>
       <p>What if we want to know the velocity at <strong>different times along the way</strong>?</p>
@@ -546,80 +526,81 @@ Make the point about spacing: the strobe on the previous slide bunches near the 
 
 <!-- 34 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <div class="textstrip tiny">
-    <p class="firstcol">In the previous example the area under the curve was easy to calculate — but how do we
-      calculate the area under a <strong>complex</strong> plot? Fill it with rectangles and add them up.</p>
-    <p>But we are <strong>missing some area</strong> — every rectangle stops short of the curve. What should we
-      do about it?</p>
+<h2>Calculus and kinematics</h2>
+<div class="box topcard">
+    <div><p>In the previous example the area under the curve was easy to calculate — but how do we
+      calculate the area under a <strong>complex</strong> plot? Fill it with rectangles and add them up.</p><p>But we are <strong>missing some area</strong> — every rectangle stops short of the curve. What should we
+      do about it?</p></div>
   </div>
-  <div class="iplot wide" data-widget="riemann" data-start="8" data-rule="left"
-       data-rules="0" data-slow="0.22"></div>
-</section>
+<div class="iplot wide" data-widget="riemann" data-start="8" data-rule="lower" data-rules="0" data-play="0"></div>
+  </section>
 
 <!-- 35 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <ul class="small">
-    <li>The <strong>thinner</strong> the rectangles, the less error there is in the estimate of the total area under the curve.</li>
-    <li>As the rectangles become <strong>infinitely thinner</strong>, the estimate becomes more accurate.</li>
-  </ul>
-  <div class="iplot" data-widget="riemann" data-start="24" data-rules="0" data-play="0"></div>
+<h2>Calculus and kinematics</h2>
+<div class="cols tc wide roomy">
+    <div class="box points">
+      <p>The <strong>thinner</strong> the rectangles, the less error there is in the estimate of the total area under the curve.</p>
+      <p>As the rectangles become <strong>infinitely thinner</strong>, the estimate becomes more accurate.</p>
+    </div>
+    <div class="iplot" data-widget="riemann" data-start="24" data-rule="lower" data-rules="0" data-play="0"></div>
+  </div>
   <aside class="notes">Therefore, when calculating a Riemann sum, we always want to use rectangles of the smallest possible base. What is the smallest base that we can use? Consider the following example…</aside>
 </section>
 
 <!-- 36 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <ul class="small">
-    <li>This is closer to the actual area…</li>
-    <li>But how can we keep doing this?</li>
-  </ul>
-  <div class="iplot" data-widget="riemann" data-start="60" data-rules="0" data-play="0"></div>
+<h2>Calculus and kinematics</h2>
+<div class="cols tc wide roomy">
+    <div class="box points">
+      <p>This is closer to the actual area…</p>
+      <p>But how can we keep doing this?</p>
+    </div>
+    <div class="iplot" data-widget="riemann" data-start="60" data-rule="lower" data-rules="0" data-play="0"></div>
+  </div>
   <aside class="notes">Therefore, when calculating a Riemann sum, we always want to use rectangles of the smallest possible base. What is the smallest base that we can use?</aside>
 </section>
 
 <!-- 37 -->
 <section>
-  <h2>Integration</h2>
-  <p class="lead">Unless calculus can help? Of course it can.</p>
-  <p class="small"><strong>Integration</strong> — "to make into a whole" — a way to determine the area under the curve. There are 3 ways to calculate it:</p>
-  <ol class="small">
-    <li class="fragment"><strong>Riemann sum method</strong> — add up the area from rectangles.</li>
-    <li class="fragment"><strong>Integral sum</strong> — cumulatively sum all the points in the curve.
-      <ul><li>Remember that the velocity at any point in time was the cumulative sum of the acceleration.</li></ul>
-    </li>
-    <li class="fragment"><strong>Analytical method</strong> — using equations again.</li>
-  </ol>
-</section>
+<h2>Integration</h2>
+<div class="box points full">
+      <p>Unless calculus can help? Of course it can.</p>
+      <p><strong>Integration</strong> — "to make into a whole" — a way to determine the area under the curve. There are 3 ways to calculate it:</p>
+      <p class="num fragment" data-fragment-index="0"><strong>Riemann sum method</strong> — add up the area from rectangles.</p>
+      <p class="num fragment" data-fragment-index="1"><strong>Integral sum</strong> — cumulatively sum all the points in the curve.</p>
+      <p class="sub fragment" data-fragment-index="1">Remember that the velocity at any point in time was the cumulative sum of the acceleration.</p>
+      <p class="num fragment" data-fragment-index="2"><strong>Analytical method</strong> — using equations again.</p>
+    </div>
+  </section>
 
 <!-- 38 -->
 <section>
-  <h2>Integration</h2>
-  <div class="textstrip tiny">
-    <p class="firstcol">Multiply each velocity by the time between samples and you get the area of one strip.
+<h2>Integration</h2>
+<div class="cols tc wide roomy">
+    <div class="box points">
+      <p>Multiply each velocity by the time between samples and you get the area of one strip.
       Add the strips up as you go — <span class="sum-row"><span class="a">2 + 4 + 6 + 8 + …</span></span> —
       and the running total is the <strong>displacement</strong>.</p>
-    <p>Drag through the samples and watch the strips fill in above and the total climb below. But do we have
+      <p>Drag through the samples and watch the strips fill in above and the total climb below. But do we have
       <strong>too much area</strong>? Every strip is a rectangle, and the curve is not.</p>
+    </div>
+    <div class="iplot wide" data-widget="cumulative"></div>
   </div>
-  <div class="iplot wide" data-widget="cumulative"></div>
-</section>
+  </section>
 
 <!-- 39 -->
 <section>
-  <h2>Riemann sum</h2>
-  <div class="cols a top">
-    <div class="small">
+<h2>Riemann sum</h2>
+<div class="cols tc half">
+    <div class="box points">
       <p>A <strong>Riemann sum</strong> approximates the area under a curve by filling it with
          rectangles. The useful trick is to do it <strong>twice</strong>:</p>
-      <ol>
-        <li>make every rectangle short enough to fit <strong>under</strong> the curve — that total
-            is too small, so it is a <em class="key">floor</em>;</li>
-        <li>make every rectangle tall enough to poke <strong>over</strong> it — that total is too
-            big, so it is a <em class="key">ceiling</em>;</li>
-        <li>the real area has to be somewhere between the two.</li>
-      </ol>
+      <p class="num">make every rectangle short enough to fit <strong>under</strong> the curve — that total
+            is too small, so it is a <em class="key">floor</em>;</p>
+      <p class="num">make every rectangle tall enough to poke <strong>over</strong> it — that total is too
+            big, so it is a <em class="key">ceiling</em>;</p>
+      <p class="num">the real area has to be somewhere between the two.</p>
       <p class="muted">The solid block below is the floor. The pale band on top is the difference
          the ceiling adds.</p>
     </div>
@@ -641,18 +622,18 @@ Press "within 5%" and it jumps to the fewest rectangles that get the bracket tha
 
 <!-- 41 -->
 <section>
-  <h2>Riemann sum and integral sum</h2>
-  <div class="cols a top">
-    <ul class="small">
-      <li>Keep narrowing the rectangles and the floor and the ceiling are squeezed together until
-          there is only <strong>one number</strong> left between them.</li>
-      <li>That number is the <strong>integral</strong> — the exact area, defined as the limit the
-          two Riemann sums close in on.</li>
-      <li>It is written <span class="eq">∫ f(t) dt</span>, where <span class="eq">dt</span> is the
-          width of a rectangle taken to be infinitely small.</li>
-      <li class="muted">In practice we stop long before infinity: we stop when the bracket is
-          narrower than we care about.</li>
-    </ul>
+<h2>Riemann sum and integral sum</h2>
+<div class="cols tc half">
+    <div class="box points">
+      <p>Keep narrowing the rectangles and the floor and the ceiling are squeezed together until
+          there is only <strong>one number</strong> left between them.</p>
+      <p>That number is the <strong>integral</strong> — the exact area, defined as the limit the
+          two Riemann sums close in on.</p>
+      <p>It is written <span class="eq">∫ f(t) dt</span>, where <span class="eq">dt</span> is the
+          width of a rectangle taken to be infinitely small.</p>
+      <p class="muted">In practice we stop long before infinity: we stop when the bracket is
+          narrower than we care about.</p>
+    </div>
     <div class="iplot" data-widget="bracket" data-start="30" data-conv="0"></div>
   </div>
   <aside class="notes">The integral is the limit of the Riemann sums as the subdivisions become infinitely small. Worth saying out loud: nobody ever takes that limit with real data — the sample rate sets the thinnest rectangle you can build, which is the next slide.</aside>
@@ -660,14 +641,14 @@ Press "within 5%" and it jumps to the fewest rectangles that get the bracket tha
 
 <!-- 42 -->
 <section>
-  <h2>Integral sum</h2>
-  <div class="cols a top">
-    <ul class="small">
-      <li>The integral sum is similar to the Riemann sum, but we add rectangles (or trapezoids) with the <strong>smallest width possible</strong> to increase the accuracy of the estimate.</li>
-      <li>The smallest width possible is the time between each data point — i.e. <span class="eq">1 / sampling frequency</span>.</li>
-      <li>Therefore we multiply the height (y-value) by the width between data points, then <strong>cumulatively sum</strong> the results.</li>
-    </ul>
-    <div class="fig"><img src="figs/s42-integral-fill.svg" alt="Area fully filled under the curve"></div>
+<h2>Integral sum</h2>
+<div class="cols tc half">
+    <div class="box points">
+      <p>The integral sum is similar to the Riemann sum, but we add rectangles (or trapezoids) with the <strong>smallest width possible</strong> to increase the accuracy of the estimate.</p>
+      <p>The smallest width possible is the time between each data point — i.e. <span class="eq">1 / sampling frequency</span>.</p>
+      <p>Therefore we multiply the height (y-value) by the width between data points, then <strong>cumulatively sum</strong> the results.</p>
+    </div>
+    <div class="fig"><img src="figs/s42-integral-fill.svg" alt="Area fully filled under the curve"/></div>
   </div>
   <aside class="notes">The smallest base we can use is set by the sample rate of the data.</aside>
 </section>
@@ -682,100 +663,98 @@ Press "within 5%" and it jumps to the fewest rectangles that get the bracket tha
 
 <!-- 44 -->
 <section>
-  <h2>Example integration</h2>
-  <h3>Solution</h3>
-  <div class="cols c top">
-    <div>
-      <ul class="small">
-        <li>Multiply each y-value by the time between each data point (<strong>0.2 s</strong>).</li>
-        <li>To find each new point on the position plot, sum the products from the first point up to that one.</li>
-        <li>The total ends up being <strong>8.970 m</strong> — but we want a displacement <em>time series</em>,
-          not one number for the whole trip.</li>
-        <li class="muted">Note: this is the <strong>change</strong> in position. We still don't know where it
-          started.</li>
-      </ul>
-      <div class="box accent">
-        <p class="eq small" style="margin:0 0 .25em">v × Δt = 3.96 × 0.2 = <strong>0.792 m</strong></p>
-        <p class="eq small" style="margin:0 0 .25em">position(0.4) = 0.792 + 0.604 = <strong>1.396 m</strong></p>
-        <p class="eq small" style="margin:0">position(t<sub>i</sub>) = position(t<sub>i−1</sub>) + v<sub>i</sub> Δt</p>
-      </div>
+<h2>Example integration</h2>
+<h3>Solution</h3>
+<div class="cols tc half">
+    <div class="box points">
+      <p>Multiply each y-value by the time between each data point (<strong>0.2 s</strong>).</p>
+      <p>To find each new point on the position plot, sum the products from the first point up to that one.</p>
+      <p>The total ends up being <strong>8.970 m</strong> — but we want a displacement <em>time series</em>,
+          not one number for the whole trip.</p>
+      <p class="muted">Note: this is the <strong>change</strong> in position. We still don't know where it
+          started.</p>
+      <p class="eq">v × Δt = 3.96 × 0.2 = <strong>0.792 m</strong></p>
+      <p class="eq">position(0.4) = 0.792 + 0.604 = <strong>1.396 m</strong></p>
+      <p class="eq">position(t<sub>i</sub>) = position(t<sub>i−1</sub>) + v<sub>i</sub> Δt</p>
     </div>
     <table>
-      <thead><tr><th>Time (s)</th><th>v × Δt (m)</th><th>Position (m)</th></tr></thead>
-      <tbody>
-        <tr><td>0.0</td><td>—</td><td>0.000</td></tr>
-        <tr><td>0.2</td><td>0.792</td><td>0.792</td></tr>
-        <tr><td>0.4</td><td>0.604</td><td>1.396</td></tr>
-        <tr><td>0.6</td><td>0.622</td><td>2.018</td></tr>
-        <tr><td>0.8</td><td>1.106</td><td>3.124</td></tr>
-        <tr><td>1.0</td><td>1.676</td><td>4.800</td></tr>
-        <tr><td>1.2</td><td>1.642</td><td>6.442</td></tr>
-        <tr><td>1.4</td><td>1.250</td><td>7.692</td></tr>
-        <tr><td>1.6</td><td>0.912</td><td>8.604</td></tr>
-        <tr><td>1.8</td><td>0.366</td><td>8.970</td></tr>
-        <tr><td>2.0</td><td>0.000</td><td>8.970</td></tr>
-      </tbody>
-    </table>
+<thead><tr><th>Time (s)</th><th>v × Δt (m)</th><th>Position (m)</th></tr></thead>
+<tbody>
+<tr><td>0.0</td><td>—</td><td>0.000</td></tr>
+<tr><td>0.2</td><td>0.792</td><td>0.792</td></tr>
+<tr><td>0.4</td><td>0.604</td><td>1.396</td></tr>
+<tr><td>0.6</td><td>0.622</td><td>2.018</td></tr>
+<tr><td>0.8</td><td>1.106</td><td>3.124</td></tr>
+<tr><td>1.0</td><td>1.676</td><td>4.800</td></tr>
+<tr><td>1.2</td><td>1.642</td><td>6.442</td></tr>
+<tr><td>1.4</td><td>1.250</td><td>7.692</td></tr>
+<tr><td>1.6</td><td>0.912</td><td>8.604</td></tr>
+<tr><td>1.8</td><td>0.366</td><td>8.970</td></tr>
+<tr><td>2.0</td><td>0.000</td><td>8.970</td></tr>
+</tbody>
+</table>
   </div>
   <aside class="notes">These data were sampled at 5 Hz, which leaves 0.2 s between each data point.</aside>
 </section>
 
 <!-- 45 -->
 <section>
-  <h2>Example integration</h2>
-  <div class="textstrip tiny">
-    <p class="firstcol"><strong>t = 0.0 s</strong> — nothing tells us where the object started, so the position
+<h2>Example integration</h2>
+<div class="cols tc w23">
+    <div class="box points">
+      <p><strong>t = 0.0 s</strong> — nothing tells us where the object started, so the position
       at 0.0 s is taken as 0.00 m. <strong>t = 0.2 s</strong> — add the velocity times the interval:
       0.000 + 0.792 = 0.792 m.</p>
-    <p><strong>t = 0.4 s</strong> — 0.792 + 0.604 = 1.396 m, and so on to the end. The table fills in as the
+      <p><strong>t = 0.4 s</strong> — 0.792 + 0.604 = 1.396 m, and so on to the end. The table fills in as the
       strips are added, and b<sub>o</sub> slides the whole position curve up or down without changing its shape.</p>
+    </div>
+    <div class="iplot wide" data-widget="integral-sum"></div>
   </div>
-  <div class="iplot wide" data-widget="integral-sum"></div>
   <aside class="notes">This is the plot of position vs time that we arrived at by integrating a plot of velocity vs time. We didn't lose data points, like we did when we differentiated, but we had to make assumptions about the beginning position.</aside>
 </section>
 
 <!-- 46 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <h3>Analytical method</h3>
-  <p>If we know the equation of a graph of data in the form <span class="eq">c t<sup>n</sup></span>, then we can determine the <strong>integral</strong> of that equation — the area under that curve.</p>
-  <div class="callout">
-    <p style="margin:0 0 .3em"><strong>What is the implication of this in human movement?</strong></p>
-    <p style="margin:0">If we can determine an integral then we can</p>
-    <ul style="margin:.3em 0 0 1em">
-      <li>solve for <strong>velocity</strong> if we have acceleration;</li>
-      <li>solve for <strong>displacement</strong> if we have velocity.</li>
-    </ul>
+<h2>Calculus and kinematics</h2>
+<h3>Analytical method</h3>
+<div class="box topcard">
+    <div><p>If we know the equation of a graph of data in the form <span class="eq">c t<sup>n</sup></span>, then we can determine the <strong>integral</strong> of that equation — the area under that curve.</p></div>
   </div>
-</section>
+<div class="callout">
+<p style="margin:0 0 .3em"><strong>What is the implication of this in human movement?</strong></p>
+<p style="margin:0">If we can determine an integral then we can</p>
+<ul style="margin:.3em 0 0 1em">
+<li>solve for <strong>velocity</strong> if we have acceleration;</li>
+<li>solve for <strong>displacement</strong> if we have velocity.</li>
+</ul>
+</div>
+  </section>
 
 <!-- 47 -->
 <section>
-  <h2>Integral transfer function</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">To find the area under a curve for a given equation you need to use the <strong>integral transfer function</strong>.</p>
-      <div class="box accent center" style="margin:.6em 0">
-        <div class="iplot" data-widget="transfer" data-mode="int" data-c="-6" data-n="1"></div>
-      </div>
-      <p class="small">That is, you add 1 to the exponent and then divide the term by <strong>n + 1</strong>.</p>
+<h2>Integral transfer function</h2>
+<div class="cols tc step2 ">
+    <div class="box points">
+      <p>To find the area under a curve for a given equation you need to use the <strong>integral transfer function</strong>.</p>
+      <div class="pt"><div class="iplot" data-widget="transfer" data-mode="int" data-c="-6" data-n="1"></div></div>
+      <p>That is, you add 1 to the exponent and then divide the term by <strong>n + 1</strong>.</p>
     </div>
     <div class="iplot" data-widget="power-rule" data-mode="int"></div>
   </div>
-</section>
+  </section>
 
 <!-- 48 -->
 <section>
-  <h2>Integral transfer function</h2>
-  <p class="lead">Find the integral of the acceleration equation we solved for earlier: <span class="eq">a(t) = −6t + 12</span></p>
-  <div class="cols top">
-    <ol class="small">
-      <li>First split the equation into terms: <span class="eq">−6t</span> and <span class="eq">12</span></li>
-      <li>Then use the transfer function on each term:
-        <div class="iplot" data-widget="transfer" data-mode="int" data-compact="1" data-controls="0" data-inst="0"></div>
-      </li>
-      <li class="muted">Add 1 to the exponent, then divide by n + 1.</li>
-    </ol>
+<h2>Integral transfer function</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">Find the integral of the acceleration equation we solved for earlier: <span class="eq">a(t) = −6t + 12</span></p>
+      <p class="num">First split the equation into terms: <span class="eq">−6t</span> and <span class="eq">12</span></p>
+      <p class="num">Then use the transfer function on each term:</p>
+      <div class="pt sm"><div class="iplot" data-widget="transfer" data-mode="int" data-compact="1" data-controls="0" data-inst="0"></div></div>
+      <p class="num muted">Add 1 to the exponent, then divide by n + 1.</p>
+    </div>
     <div class="iplot" data-widget="transferwork" data-mode="int" data-eq="-6t + 12" data-from="a(t)" data-to="v(t)"></div>
   </div>
   <aside class="notes">"Work it through" advances one step at a time — split into terms, then one term per press, then the assembled v(t). "run it all" plays the whole thing.
@@ -784,201 +763,193 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 49 -->
 <section>
-  <h2>Integral transfer function</h2>
-  <p class="lead">We could do this again to solve for the displacement equation from <span class="eq">v(t) = −3t<sup>2</sup> + 12t</span></p>
-  <div class="cols top">
-    <ol class="small">
-      <li>First split the equation into terms: <span class="eq">−3t<sup>2</sup></span> and <span class="eq">12t</span></li>
-      <li>Then use the transfer function on each term:
-        <div class="iplot" data-widget="transfer" data-mode="int" data-compact="1" data-controls="0" data-inst="0"></div>
-      </li>
-      <li class="muted">Add 1 to the exponent, then divide by n + 1.</li>
-    </ol>
+<h2>Integral transfer function</h2>
+
+<div class="cols tc half">
+    <div class="box points">
+      <p class="def">We could do this again to solve for the displacement equation from <span class="eq">v(t) = −3t<sup>2</sup> + 12t</span></p>
+      <p class="num">First split the equation into terms: <span class="eq">−3t<sup>2</sup></span> and <span class="eq">12t</span></p>
+      <p class="num">Then use the transfer function on each term:</p>
+      <div class="pt sm"><div class="iplot" data-widget="transfer" data-mode="int" data-compact="1" data-controls="0" data-inst="0"></div></div>
+      <p class="num muted">Add 1 to the exponent, then divide by n + 1.</p>
+    </div>
     <div class="iplot" data-widget="transferwork" data-mode="int" data-eq="-3t^2 + 12t" data-from="v(t)" data-to="d(t)"></div>
   </div>
-  <aside class="notes">Note we are back to the displacement equation we started with on slide 21.</aside>
+  <aside class="notes">Note we are back to the displacement equation we started with on slide 20.</aside>
 </section>
 
 <!-- 50 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <div class="cols b top">
-    <div class="small">
+<h2>Calculus and kinematics</h2>
+<div class="cols tc wide roomy">
+    <div class="box points">
       <p><strong>Area of a rectangle</strong> = length (l) × width (w)</p>
       <p>velocity = time × acceleration</p>
-      <div class="box accent"><p style="margin:0">But this is assuming that the <strong>initial velocity was zero</strong>.</p></div>
+      <p>But this is assuming that the <strong>initial velocity was zero</strong>.</p>
     </div>
     <div class="iplot" data-widget="cumulative"></div>
   </div>
-</section>
+  </section>
 
 <!-- 51 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <p class="lead">While we know the <strong>shape</strong> of the curve, the initial values tell us where to draw the curve on the graph — and they affect every value on the graph.</p>
-  <div class="cols b top">
-    <ul class="small">
-      <li style="color:#e08b2d">…if the initial velocity was <strong>15</strong></li>
-      <li style="color:#2c6fb5">…if the initial velocity was <strong>10</strong></li>
-      <li style="color:#5c636e">…if the initial velocity was <strong>zero</strong></li>
-    </ul>
+<h2>Calculus and kinematics</h2>
+
+<div class="cols tc wide">
+    <div class="box points">
+      <p class="def">While we know the <strong>shape</strong> of the curve, the initial values tell us where to draw the curve on the graph — and they affect every value on the graph.</p>
+      <p style="color:#e08b2d">…if the initial velocity was <strong>15</strong></p>
+      <p style="color:#2c6fb5">…if the initial velocity was <strong>10</strong></p>
+      <p style="color:#5c636e">…if the initial velocity was <strong>zero</strong></p>
+    </div>
     <div class="iplot" data-widget="initial-value"></div>
   </div>
-</section>
+  </section>
 
 <!-- 52 -->
 <section>
-  <h2>Calculus and kinematics</h2>
-  <p class="small">Since we don't know what happens at <span class="eq">t = 0</span> (the initial values), we need to add an <strong>unknown</strong> to the integral transfer function.</p>
-  <div class="box accent center" style="margin:.8em 0">
-    <div class="iplot" data-widget="transfer" data-mode="int" data-c="12" data-n="1" data-compact="1" data-controls="0"></div>
-  </div>
-  <p class="small">That is, you divide the term <span class="eq">ct<sup>n</sup></span> by n + 1, add 1 to the exponent, and add a <em class="key">constant for initial values</em> (b<sub>o</sub>).</p>
-</section>
+<h2>Calculus and kinematics</h2>
+<div class="box points full">
+      <p>Since we don't know what happens at <span class="eq">t = 0</span> (the initial values), we need to add an <strong>unknown</strong> to the integral transfer function.</p>
+      <div class="pt"><div class="iplot" data-widget="transfer" data-mode="int" data-c="12" data-n="1" data-compact="1" data-controls="0"></div></div>
+      <p>That is, you divide the term <span class="eq">ct<sup>n</sup></span> by n + 1, add 1 to the exponent, and add a <em class="key">constant for initial values</em> (b<sub>o</sub>).</p>
+    </div>
+  </section>
 
 <!-- 53 -->
 <section>
-  <h2>Integral transfer function</h2>
-  <div class="cols a top">
-    <div>
-      <p class="small">This transfer function will give us a kinematic equation (function) that lets us determine the <strong>area under a curve</strong>.</p>
-      <div class="box accent center">
-        <div class="iplot" data-widget="transfer" data-mode="int" data-c="12" data-n="1" data-compact="1" data-controls="0"></div>
-      </div>
+<h2>Integral transfer function</h2>
+<div class="cols tc half">
+    <div class="box points">
+      <p>This transfer function will give us a kinematic equation (function) that lets us determine the <strong>area under a curve</strong>.</p>
+      <div class="pt"><div class="iplot" data-widget="transfer" data-mode="int" data-c="12" data-n="1" data-compact="1" data-controls="0"></div></div>
     </div>
-    <div class="ditable-wrap"><table class="ditable"><thead><tr><th></th><th class="lit">Integration</th><th>Differentiation</th></tr></thead><tbody><tr><th>Definition</th><td class="lit">area between the curve and the x axis</td><td class="dim">instantaneous slope of the curve</td></tr><tr><th>Transformation<br>direction</th><td class="lit"><span class="chain"><b>acceleration</b> ↓<br><b>velocity</b> ↓<br><b>displacement</b></span></td><td class="dim"><span class="chain"><b>displacement</b> ↓<br><b>velocity</b> ↓<br><b>acceleration</b></span></td></tr></tbody></table></div>
+    <div class="dic2"><div class="dic i lit"><b>Integration</b><svg class="g" viewBox="0 0 120 72" aria-hidden="true"><path d="M4 66 C30 64 36 14 62 14 S96 52 116 40 L116 68 L4 68 Z" fill="var(--dc)" opacity=".28"/><path d="M4 66 C30 64 36 14 62 14 S96 52 116 40" fill="none" stroke="var(--dc)" stroke-width="2.6"/><path d="M4 4V68H118" fill="none" stroke="var(--muted)" stroke-width="1.4"/></svg><p>area between the curve and the x axis</p><div class="ch"><span>acceleration</span><i>↓</i><span>velocity</span><i>↓</i><span>displacement</span></div></div><div class="dic d"><b>Differentiation</b><svg class="g" viewBox="0 0 120 72" aria-hidden="true"><path d="M4 66 C30 64 36 14 62 14 S96 52 116 40" fill="none" stroke="var(--muted)" stroke-width="2.2"/><path d="M15.4 66 L51 8" stroke="var(--dc)" stroke-width="3" stroke-linecap="round"/><circle cx="33.2" cy="37" r="4.4" fill="var(--dc)"/><path d="M4 4V68H118" fill="none" stroke="var(--muted)" stroke-width="1.4"/></svg><p>instantaneous slope of the curve</p><div class="ch"><span>displacement</span><i>↓</i><span>velocity</span><i>↓</i><span>acceleration</span></div></div></div>
   </div>
-</section>
+  </section>
 
 <!-- 54 -->
 <section>
   <div class="section-slide">
-    <h2 style="border:0">When and how to use calculus<br>in linear kinematics</h2>
+    <h2 style="border:0">Calculus experiment</h2>
   </div>
 </section>
 
 <!-- 55 -->
-<section>
-  <h2>Experimental application</h2>
-  <div class="cols a top">
-    <div class="stack">
-      <div class="box">
-        <h3 style="margin:0 0 .2em">Image analysis</h3>
-        <p class="small" style="margin:0">Measure <strong>displacement</strong> and find acceleration using a web camera.</p>
-      </div>
-      <div class="box">
-        <h3 style="margin:0 0 .2em">Accelerometer</h3>
-        <p class="small" style="margin:0">Measure <strong>acceleration</strong> and find displacement using an accelerometer.</p>
-      </div>
+<section id="w-squat">
+<h2>One squat, recorded two ways</h2>
+<div class="cols tc trk">
+    <div class="box points">
+      <p><strong>Image analysis:</strong> measure <strong>displacement</strong> and find acceleration using a web camera (30 frames a second).</p>
+      <p><strong>Accelerometer:</strong> measure <strong>acceleration</strong> and find displacement using an accelerometer (100 readings a second).</p>
+      <p>Both follow the same point on the hip, up–down only.</p>
+      <p><span class="muted">These data are made up, so we know the true movement and can see what each calculation does to it.</span></p>
     </div>
-    <div class="whitecard">
-      <div class="imgrow">
-        <img src="assets/s55_10.png" alt="Camera setup" style="max-height:19vh">
-        <img src="assets/s55_6.png" alt="Phone accelerometer" style="max-height:19vh">
-        <img src="assets/s55_9.png" alt="Experimental rig" style="max-height:19vh">
-        <img src="assets/s55_7.png" alt="Phone" style="max-height:19vh">
-      </div>
+    <div class="iplot" data-widget="squat-setup"></div>
+  </div>
+  <aside class="notes">Move the time slider: the hip drops half a metre and comes back up. The camera sees where the hip is, the sensor on the belt feels how it accelerates.
+Point out the bottom of the squat: the height is at its lowest and the acceleration is at its highest, upwards.
+Ask: each instrument gives us one variable. What do we have to do to get the other two?</aside>
+</section>
+
+<section>
+<h2>Differentiating the video</h2>
+<div class="cols tc trk">
+    <div class="box points">
+      <p>The camera finds the hip in every frame, but never perfectly. Here each height is off by about <strong>2 mm</strong>.</p>
+      <p>To differentiate, we divide the change between two frames by a very short time (<span class="eq">1/30 s</span>), so a tiny error becomes a big one. We do it <strong>twice</strong> to get acceleration.</p>
+      <p>Averaging neighbouring frames takes the noise away, but <strong>too much averaging flattens the real peak</strong>.</p>
     </div>
+    <div class="iplot" data-widget="squat-diff"></div>
   </div>
+  <aside class="notes">Start with no averaging. The height looks perfect, the velocity looks a little rough, and the acceleration is mostly noise. Nothing went wrong in the calculation: differentiating makes small, fast errors bigger.
+Then move the slider. Around 9 to 11 frames the acceleration follows the true curve. Keep going to 31 and it is smooth and wrong: the peak is much too low.
+The scale stays the same the whole time, so the change you see is real.</aside>
 </section>
 
-<!-- 56 -->
 <section>
-  <h2>Experimental application</h2>
-  <div class="whitecard" style="max-width:62em;margin:0 auto">
-    <div class="imgrow" style="gap:1.1em">
-      <img src="assets/s56_9.png" alt="Experimental setup photo" style="max-height:46vh">
-      <img src="assets/s56_10.png" alt="Experimental setup photo" style="max-height:46vh">
+<h2>Integrating the accelerometer</h2>
+<div class="cols tc trk">
+    <div class="box points">
+      <p>Here we start with acceleration and use the <strong>integral sum</strong> twice.</p>
+      <p>An accelerometer also measures gravity, so we have to take 1 g away first. If that number is off by a few <strong>thousandths of a g</strong>, the error is added again at every step.</p>
+      <p>The noise we saw in the video is not a problem here. What grows is the <strong>constant error</strong>, and in position it grows with time squared.</p>
     </div>
+    <div class="iplot" data-widget="squat-int"></div>
   </div>
+  <aside class="notes">At 5 thousandths of a g the measured acceleration looks identical to the true one. The velocity drifts in a straight line and the position curves away.
+Set the slider to zero and the curve comes back to where it started. Try a negative value and it drifts the other way.
+It also depends on how long we record: twice as long means four times the error in position.</aside>
 </section>
 
-<!-- 57 -->
 <section>
-  <h2>Experimental application</h2>
-  <ul>
-    <li>From this experiment I have data for both the <strong>image displacement</strong> and the <strong>accelerometer</strong> in the phone.</li>
-    <li>I chose to analyse linear motion in the <strong>z axis</strong> (up–down) only.</li>
-    <li>The following slides show my data analysis as I try to use the <strong>integral sum</strong> method to determine displacement from the accelerometer data (100 Hz), and to determine acceleration from video footage (60 fps).</li>
-  </ul>
-</section>
-
-<!-- 58 -->
-<section>
-  <h2>Experimental application</h2>
-  <div class="cols c top">
-    <div class="fig"><img src="assets/s58_5.png" alt="Excel analysis of IMU acceleration, velocity and displacement"></div>
-    <ul class="small">
-      <li>Some basic analysis in Excel</li>
-      <li class="muted">IMU — acceleration</li>
-      <li class="muted">Velocity</li>
-      <li class="muted">Displacement</li>
-    </ul>
+<h2>The starting values</h2>
+<div class="cols tc trk">
+    <div class="box points">
+      <p>Integration gives us the <strong>change</strong> in velocity and position. It cannot tell us what they were at <span class="eq">t = 0</span>. That is <em class="key">b<sub>o</sub></em>.</p>
+      <p>A wrong <strong>starting height</strong> moves the whole curve up or down.</p>
+      <p>A wrong <strong>starting velocity</strong> tilts it, so the error keeps growing.</p>
+      <p>This is why we start a recording with the person <strong>standing still</strong>, at a height we have measured.</p>
+    </div>
+    <div class="iplot" data-widget="squat-start"></div>
   </div>
+  <aside class="notes">The gravity error is set to zero here, so the only thing wrong is where we start.
+First set the starting height to 0.95 m, which is the height of the hip in standing, and the curve drops onto the true movement. Then change the starting velocity and watch the end of the curve.
+The accelerometer reads the same in every case. It has no way of telling us which one is right.</aside>
 </section>
 
-<!-- 59 -->
+<section>
+<h2>Against the true movement</h2>
+<div class="cols tc trk">
+    <div class="box points">
+      <p><span class="kv">Video</span> and <span class="ka">accelerometer</span>, with height, velocity and acceleration from each.</p>
+      <p><strong>Straight from the recordings</strong>, each one is only good at the variable it measured.</p>
+      <p><strong>After the corrections</strong>, both are close to the true movement: 9 frames averaged for the video; for the accelerometer, the error found from the first second of standing still, and a measured starting height.</p>
+    </div>
+    <div class="iplot" data-widget="squat-both"></div>
+  </div>
+  <aside class="notes">Read the table with the graphs. The bold numbers are the measured variables: they are small in both cases. The large errors are in what was calculated.
+Then press "After the corrections". Nothing was measured again. We thought about what each calculation would do to the errors and dealt with them first.</aside>
+</section>
+
+<section>
+<h2>What to consider</h2>
+<div class="box topcard center"><p>Measure the variable <strong>closest to the one you need</strong>. Every calculation in between changes the errors as well as the data.</p></div>
+<div class="dic2 think">
+<div class="dic d lit"><b>Before you differentiate</b>
+<p><strong>Noise grows.</strong> Small errors from one frame to the next get bigger each time.</p>
+<p><strong>Smooth first, but not too much.</strong> The real peaks can disappear with the noise.</p>
+<p><strong>A higher frame rate is not always better.</strong> The time between frames is shorter, so the same error is divided by a smaller number.</p>
+<p><strong>You lose a data point</strong> each time.</p></div>
+<div class="dic i lit"><b>Before you integrate</b>
+<p><strong>Constant errors grow.</strong> Take away gravity and any offset first.</p>
+<p><strong>Keep it short.</strong> The error in position grows with time squared.</p>
+<p><strong>You need the starting values.</strong> Begin from standing still, at a known position.</p>
+<p><strong>Check the end.</strong> If the person is standing still again, the velocity should be back to zero.</p></div>
+</div>
+<aside class="notes">Differentiating makes fast errors bigger, integrating makes slow errors bigger. That one sentence covers most of this slide.
+The next two slides show the same thing with real data from a phone.</aside>
+</section>
+
 <section>
   <h2>Experimental application</h2>
-  <p class="lead">Both instruments, one pair of axes, lined up on the same clock: the
-     <strong>video</strong> measured where the phone was, and the <strong>accelerometer</strong> was
+  <p class="lead"><strong>The same experiment with real data.</strong> A phone was moved down about half a metre by hand. The
+     <strong>video</strong> measured where it was, and its own <strong>accelerometer</strong> was
      integrated twice to say where it thought it was.</p>
   <div class="iplot wide" data-widget="vkin" data-scrub="0" data-panels="y" data-imu="1" data-overlay="1"></div>
-  <p class="center" style="margin-top:.35em"><strong>Ok… so what went wrong?</strong></p>
-  <aside class="notes">Right-hand plot is the video record itself — 92 frames at 30 fps, digitised from the Tracker output, so you can scrub through it.
-The phone falls 0.46 m and stays there. The accelerometer, integrated twice, says something different.
-"Ok, so what went wrong?" — the answer is the next three slides.</aside>
+  <div class="box topcard center"><p><strong>Ok… so what went wrong?</strong></p></div>
+  <aside class="notes">The solid line is the video record itself — 92 frames at 30 fps.
+The phone goes down 0.46 m and stays there. The accelerometer, integrated twice, says something different.
+"Ok, so what went wrong?" Let them answer from the list on the previous slide. The next slide shows it.</aside>
 </section>
 
-<!-- 60 -->
-<section>
-  <h2>Experimental application</h2>
-  <p class="lead"><strong>Acceleration</strong>, both ways: the video positions differentiated twice
-     by finite difference, and the accelerometer's own reading over the identical three seconds.</p>
-  <div class="iplot wide" data-widget="vkin" data-scrub="0" data-panels="a" data-imu="1" data-overlay="1"></div>
-  <aside class="notes">Same trial, two instruments. Press "Overlay accelerometer" and the dashed red trace is the phone's own sensor over the identical three seconds — the two land on top of each other.
-That is the point: differentiating video positions twice gives you the same acceleration the accelerometer measured directly.
-"Recompute from y" does the finite difference live, so you can show it is our arithmetic and not Tracker's magic.</aside>
-</section>
-
-<!-- 61 -->
-<section>
-  <h2>Experimental application</h2>
-  <p class="lead"><strong>Velocity</strong>, both ways: the video positions differentiated once, and the
-     accelerometer integrated once. The gap that opens up at the end is the drift.</p>
-  <div class="iplot wide" data-widget="vkin" data-scrub="0" data-panels="v" data-imu="1" data-overlay="1"></div>
-  <aside class="notes">Velocity from the video is a clean single dip to −0.92 m/s and back to zero — the phone stops.
-Overlay the accelerometer and you can see the integrated velocity does not quite come back to zero. That leftover is the drift.</aside>
-</section>
-
-<!-- 61b — the video analysis, in full -->
-<section>
-  <h2>Experimental application</h2>
-  <p class="lead">The video analysis, one frame at a time: <strong>y</strong> is measured, <strong>v</strong> and <strong>a</strong> are calculated from it.</p>
-  <div class="iplot wide" data-widget="vkin" data-scrub="0" data-panels="yva" data-controls="1" data-imu="1"></div>
-  <aside class="notes">This is the whole video analysis in one place. Only the top panel is measured — v and a are finite differences of it, and the side panel shows the arithmetic for the frame under the cursor.
-Change the step from ±1 to ±5 frames: ±1 is noisy because it divides a small position change by a small time; widening the window smooths the noise but flattens the peak. That trade-off is the practical face of "the derivative is a limit".
-Then overlay the accelerometer: two instruments, same trial, same acceleration.</aside>
-</section>
-
-<!-- 62 -->
 <section id="w-imu">
   <h2>Experimental application</h2>
   <p class="lead">An issue with integral sum is that you cumulatively sum the signal — but also <strong>any error</strong> that may be present.</p>
   <div class="iplot wide" data-widget="imu" data-scrub="0" data-rawpick="0" data-panels="avd" data-controls="1" data-video="1"></div>
-  <aside class="notes">Start on "Offset removed" with the slider at the resting value: the phone finishes within a few centimetres of where it started.
-Switch to "Raw signal" — gravity is still in the trace, so the double integration sends it hundreds of metres away.
-Then the real lesson: go back to "Offset removed" and nudge the assumed resting value by a few thousandths of a G.
-A 5 mG error — well inside the noise of the sensor — is worth more than a metre of drift over seven seconds.
-That is why integrating accelerometers to get position is hard, and why we bother with the video.</aside>
-</section>
-
-<!-- 62b -->
-<section>
-  <h2>Experimental application</h2>
-  <p class="lead">The phone was lying still, so whatever the sensor read at rest <strong>is</strong> the error —
-     a few thousandths of a G it cannot tell from gravity. Integrate that twice and see what it costs.</p>
-  <div class="iplot wide" data-widget="drift"></div>
+  <aside class="notes">The resting value was read while the phone was still, and it is taken away before integrating. The phone should finish 0.46 m below where it started, which is what the video shows. It finishes 0.09 m above.
+Move the slider by a few thousandths of a G and watch the end of the curve: a 5 mG error, well inside the noise of the sensor, is worth more than a metre over seven seconds.
+Then overlay the video. That is why integrating an accelerometer to get position is hard, and why we bother with the video.</aside>
 </section>
 
 </div>
@@ -988,8 +959,8 @@ That is why integrating accelerometers to get position is hard, and why we bothe
 <script src="reveal/plugin/notes/notes.js"></script>
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
-<script src="annotate.js?v=20260930"></script>
-<script src="mobile.js?v=20260930"></script>
+<script src="annotate.js?v=20261225h"></script>
+<script src="mobile.js?v=20261225h"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -1014,10 +985,14 @@ Reveal.initialize(Object.assign({
 <script src="data/imu.js"></script>
 <script src="data/video.js"></script>
 <script src="data/golf.js"></script>
-<script src="interactives.js?v=20260930"></script>
-<script src="deck-tools.js?v=20261005"></script>
-<script src="fit.js?v=20260930"></script>
+<script src="../../hub/people.js?v=20261227f"></script>
+<script src="interactives.js?v=20261227f"></script>
+<script src="deck-tools.js?v=20261225h"></script>
+<script src="skin.js?v=20261226d"></script>
+<script src="fit.js?v=20261225h"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
-<script src="review.js?v=20261028c"></script>
+<script src="review.js?v=20261225h"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
 </body>
 </html>

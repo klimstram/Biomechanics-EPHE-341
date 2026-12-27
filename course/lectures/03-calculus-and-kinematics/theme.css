@@ -768,3 +768,172 @@ html[data-portrait] .isp-tab th.lab{ width:7.4em; }
   }
   html[data-portrait] #uvic-badge{ top:calc(10px + env(safe-area-inset-top)); }
 }
+
+/* the new look: the small line above a section title, on navy */
+html:not(.skin-print) .section-slide .course{ color:var(--head-mut); font-size:.62em; letter-spacing:.14em; font-weight:700; text-transform:uppercase; }
+/* on paper a picture taller than the page is dropped by the browser: keep it to the page */
+.pdf-page .slide-body > .fig img{ width:auto; max-width:100%; max-height:500px !important; }
+/* on paper a picture taller than the page is dropped by the browser: keep it to the page */
+.pdf-page .cols .fig img{ width:auto; max-width:100%; max-height:430px; }
+
+/* points in one card, a rule between them */
+.reveal .box.points{ padding:.35em 1em .55em; } .reveal .box.points > p{ margin:0; padding:.62em 0; } .reveal .box.points > p + p:not(.eq){ border-top:1px solid var(--edge); }
+.reveal .box.points > p.last{ padding-bottom:.2em; } .reveal .box.points > .eq{ padding:.1em 0 .2em; }
+/* ---- text cards beside a figure, 2026-12-25: .cols.tc > .box.points + figure ---- */
+.reveal .cols.tc{ grid-template-columns:1.12fr 1fr; gap:1.1em; align-items:stretch; }
+.reveal .cols.tc.wide{ grid-template-columns:1fr 1.32fr; } .reveal .cols.tc.half{ grid-template-columns:1fr 1fr; } .reveal .cols.tc.t5{ grid-template-columns:1fr 1.1fr; } .reveal .cols.tc.disk{ grid-template-columns:1fr 1.45fr; } .reveal .cols.tc.step{ grid-template-columns:1.7fr 1fr; } .reveal .cols.tc.gauges{ grid-template-columns:1fr auto; }
+.reveal .tc > .box.points{ display:grid; align-content:space-evenly; margin:0; } .reveal .tc > .box.points p{ font-size:.84em; line-height:1.42; } .reveal .tc > .box.points p.aside{ font-size:.7em; color:var(--muted); }
+.reveal .tc > .box.points > .pt{ border-top:1px solid var(--edge); padding:.6em 0 .3em; } .reveal .tc .pt table{ margin:0 auto; width:92%; font-size:.8em; box-shadow:none; }
+.reveal .tc > .whitecard{ display:grid; align-items:center; } .reveal .tc > .fig{ margin:0; align-self:center; } .reveal .tc > .iplot{ margin:0; max-width:none; }
+.reveal .tc p.bigq{ font-family:"Cambria Math",Cambria,Georgia,serif; font-size:1.25em !important; text-align:center; color:var(--ink-strong); } .reveal .tc .eqi{ font-family:"Cambria Math",Cambria,Georgia,serif; font-size:1.12em; white-space:nowrap; color:var(--ink-strong); }
+.reveal .tc .imgrow.pair{ flex-wrap:nowrap; align-items:center; } .reveal .tc .imgrow.pair .fig:first-child{ flex:1.75; } .reveal .tc .imgrow.pair .fig:last-child{ flex:1; } .reveal .tc .imgrow.pair img{ max-height:none !important; width:100%; }
+.reveal .tc.step .fig img{ max-height:480px !important; } .reveal .tc.half > .fig img{ max-height:none !important; width:100%; }
+.reveal .box.topcard{ padding:.5em 1em .6em; margin-bottom:.5em; } .reveal .topcard p{ margin:0; font-size:.78em; line-height:1.42; } .reveal .topcard p.def{ font-size:.9em; padding-bottom:.4em; } .reveal .topcard > div{ display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--edge); padding-top:.45em; } .reveal .topcard > div p + p{ border-left:1px solid var(--edge); padding-left:1.1em; } .reveal .topcard > div p:first-child{ padding-right:1.1em; }
+.reveal .tc .imgrow.pair.even .fig:first-child,.reveal .tc .imgrow.pair.even .fig:last-child{ flex:1; } .reveal .tc .imgrow.pair.even .fig:last-child{ flex:1.22; }
+.reveal .tc.roomy2 > .box.points p{ font-size:1em; } .reveal .tc.roomy2 > .box.points p.aside{ font-size:.86em; }
+html:not([data-portrait]) .tc > .iplot:not(.wide){ display:grid; align-content:center; }
+/* hysteresis: reading, buttons and slider in one row, so the graphs get the height */
+.reveal .tc p.def > strong:first-child,.reveal .topcard p.def strong{ color:var(--brand); }
+
+/* ---- the rest of the text into cards, 2026-12-25 ---- */
+.reveal .topcard > div:first-child{ border-top:0; padding-top:.1em; } .reveal .topcard > div.t3{ grid-template-columns:1fr 1fr 1.45fr; } .reveal .topcard > div.t3 p{ padding-right:1.1em; } .reveal .topcard > div.t3 p:last-child{ padding-right:0; }
+.reveal .topcard > p.more{ border-top:1px solid var(--edge); margin-top:.45em; padding-top:.45em; } .reveal .iplot.wide + .topcard{ margin-top:.6em; } .reveal .shots + .topcard{ margin-top:.8em; }
+/* on a phone the cards stack, and their text goes up to the size of the slide's text */
+html[data-portrait] .reveal .topcard > div p + p{ border-top:1px solid var(--edge); padding:.55em 0 !important; } html[data-portrait] .reveal .topcard > div p:first-child{ padding:.35em 0 .55em !important; }
+html[data-portrait] .reveal .tc > .box.points p,html[data-portrait] .reveal .topcard p,html[data-portrait] .reveal .topcard p.def{ font-size:1em; } html[data-portrait] .reveal .tc > .box.points p.aside{ font-size:.88em; } html[data-portrait] .reveal .topcard p.eq,html[data-portrait] .reveal .tc p.bigq{ font-size:1.25em !important; }
+.reveal .topcard > p.def:only-child{ padding-bottom:.1em; }
+/* full phone slides are scaled to fit, so their card text starts larger */
+/* a widget stretched to the height of the text beside it must not keep that height */
+.reveal .tc > .iplot:not(.wide){ min-height:0 !important; }
+
+/* ---- lecture text in cards: one card on the left, the figure on the right; stacked on a phone ---- */
+.reveal .box.points > p.num{ counter-increment:pt; position:relative; padding-left:1.75em; } .reveal .box.points{ counter-reset:pt; }
+.reveal .box.points > p.num::before{ content:counter(pt); position:absolute; left:0; top:.72em; width:1.35em; height:1.35em; border-radius:50%; background:var(--brand); color:#fff; font-size:.86em; font-weight:700; line-height:1.35em; text-align:center; } html[data-theme="dark"] .reveal .box.points > p.num::before{ color:#0b1626; }
+.reveal .box.points > p.sub{ padding:.18em 0 .18em 2.4em; border-top:0 !important; position:relative; } .reveal .box.points > p.sub::before{ content:""; position:absolute; left:1.55em; top:.82em; width:.36em; height:.36em; border-radius:50%; background:var(--brand); } .reveal .box.points > p.num + p.sub{ margin-top:-.35em; }
+.reveal .box.points > p.sub:has(+ p:not(.sub)){ padding-bottom:.6em; }
+.reveal .tc .pt .iplot{ border:0; box-shadow:none; background:none; padding:0; max-width:none; } .reveal .box.points > .pt{ border-top:1px solid var(--edge); padding:.5em 0; } .reveal .box.points > .pt.sm{ border-top:0; padding-top:0; }
+.reveal .box.points > p.eq{ text-align:center; } .reveal .box.points > p.eq + p{ border-top:1px solid var(--edge); }
+.reveal .box.points.full > p{ font-size:1em; } .reveal .box.points > p.def > strong:first-child{ color:var(--brand); } .reveal .box.points > p.def{ font-weight:500; }
+.reveal .tc > .box.points > .pt img{ display:block; margin:0 auto; max-height:200px; width:auto; border-radius:10px; }
+.reveal .topcard > div:has(> p:only-child){ grid-template-columns:1fr; } .reveal .topcard > div > p:only-child{ padding-right:0; } .reveal .topcard + .cols,.reveal .topcard + .callout{ margin-top:.65em; } .reveal h3 + .topcard{ margin-top:.2em; }
+.reveal .tc > .ditable-wrap,.reveal .tc > table{ align-self:center; } .reveal .tc > .imgrow{ align-content:center; }
+.reveal .points .frac{ font-size:1em; }
+html[data-portrait] .reveal .box.points > p.sub{ font-size:.96em; } html[data-portrait] .reveal .tc > .box.points > .pt img{ max-height:300px; }
+.reveal .cols.tc.w23{ grid-template-columns:1fr 2.5fr; }
+.reveal .tc.roomy > .box.points p{ font-size:1em; } .reveal .tc.roomy1 > .box.points p{ font-size:.94em; } .reveal .tc.roomy > .box.points p.aside{ font-size:.86em; }
+.reveal .box.points > p.eq + p.eq{ border-top:0; } .reveal .box.points .pt .iplot{ border:0; box-shadow:none; background:none; padding:0; }
+.reveal .topcard + .cols{ align-items:stretch; }
+/* a widget stretched to the height of the text beside it must not keep that height (its reading and controls keep theirs) */
+.reveal .tc > .iplot{ min-height:0 !important; } html:not([data-portrait]) .reveal .tc .pt [data-widget="transfer"],html:not([data-portrait]) .reveal .tc .pt [data-widget="transfer"] .ictls{ min-height:0 !important; }
+html:not([data-portrait]) .reveal .tc .pt .ipartlist{ display:grid; grid-template-columns:1fr 1fr; gap:0 1em; min-height:0 !important; } html:not([data-portrait]) .reveal .tc .pt [data-widget="eqparts"]{ min-height:0 !important; }
+.reveal .box.points > h3{ margin:.45em 0 .1em; } .reveal .box.points > h3 + p{ border-top:0; }
+/* phones: one column, text first */
+html[data-portrait] .reveal .cols.tc{ grid-template-columns:minmax(0,1fr); gap:.6em; } html[data-portrait] .reveal .topcard > div{ grid-template-columns:minmax(0,1fr); } html[data-portrait] .reveal .topcard > div p{ border-left:0 !important; }
+html[data-portrait] .reveal .tc.roomy > .box.points p,html[data-portrait] .reveal .tc.roomy1 > .box.points p{ font-size:1em; } html[data-portrait] .reveal .tc > .box.points{ align-content:start; }
+html[data-portrait] .reveal .tc > .box.points:has(+ [data-widget="integral-sum"]) p{ font-size:1.36em; line-height:1.34; padding:.4em 0; } html[data-portrait] .reveal .tc > .box.points:has(+ [data-widget="sections"]) p{ font-size:1.14em; }
+html[data-portrait] .reveal .tc > [data-widget="integral-sum"] .istage{ max-width:72%; margin-left:auto; margin-right:auto; }
+
+/* ============================================================
+   PHONES HELD UPRIGHT: big enough to read and to touch
+   A slide that does not fit scrolls under its heading (fit.js); it is never
+   shrunk. Sizes are slide px, and 100 of them are about 54 px on the glass:
+   81 is the 44 px a finger needs.
+   ============================================================ */
+html{ --phone-scroll:1; }
+html[data-portrait] .reveal{ font-size:30px; }
+html[data-portrait] .reveal .small,html[data-portrait] .reveal .lead{ font-size:1em; } html[data-portrait] .reveal .tiny{ font-size:.9em; }
+html[data-portrait] .reveal .slides section > .slide-body{ box-sizing:border-box; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 20px 28px 6px; scrollbar-width:none; }
+html[data-portrait] .reveal .slides section > .slide-body::-webkit-scrollbar{ display:none; }
+html[data-portrait] .reveal .slides section.has-more > .slide-body{ -webkit-mask-image:linear-gradient(#000 calc(100% - 90px),transparent); mask-image:linear-gradient(#000 calc(100% - 90px),transparent); }
+.phone-more{ display:none; }
+html[data-portrait] section.has-more > .phone-more{ display:grid; place-items:center; position:absolute; right:16px; width:82px; height:82px; border-radius:50%; border:0; padding:0; z-index:5; color:#fff; background:var(--accent); box-shadow:0 4px 16px rgba(0,0,0,.28); cursor:pointer; }
+.phone-more svg{ width:44px; height:44px; }
+/* text */
+html[data-portrait] .iread{ font-size:.96em; line-height:1.42; } html[data-portrait] .iread .hint{ font-size:.88em; }
+html[data-portrait] .icalc,html[data-portrait] .iwrap.isplit .icalc,html[data-portrait] .iplot[data-widget] .icalc{ font-size:.92em; }
+html[data-portrait] .iwrap.isplit .icalc,html[data-portrait] .iplot:not(.wide) .iwrap.isplit .icalc{ grid-template-columns:minmax(0,1fr); }
+html[data-portrait] .iplot .istage canvas,html[data-portrait] .iplot .iwrap canvas{ max-width:none !important; }
+html[data-portrait] .reveal .tc > [data-widget="integral-sum"] .istage{ max-width:none; }
+html[data-portrait] .ictl-scale{ font-size:.86em; }
+/* controls */
+html[data-portrait] .iplot .ictls{ font-size:.96em; gap:.75em; }
+html[data-portrait] .iplot .ictl{ grid-template-columns:auto auto; grid-template-areas:"l v" "s s"; gap:0 .6em; align-items:end; }
+html[data-portrait] .iplot .ictl > .ictl-l{ grid-area:l; text-align:left; white-space:normal; } html[data-portrait] .iplot .ictl > .ictl-v{ grid-area:v; text-align:right; } html[data-portrait] .iplot .ictl > :not(.ictl-l):not(.ictl-v){ grid-area:s; }
+html[data-portrait] .iplot .ibtn,html[data-portrait] .iplot .iseg-b,html[data-portrait] .iplot .icalc-chip{ min-height:82px; padding:.4em .95em; font-size:1em; }
+html[data-portrait] .iplot .iseg,html[data-portrait] .iplot .icalc-chips{ gap:14px; flex-wrap:wrap; justify-content:center; } html[data-portrait] .iplot .ictl-row{ gap:14px; }
+html[data-portrait] .iplot input[type=range]{ height:82px; background:none; touch-action:pan-y; }
+html[data-portrait] .iplot input[type=range]::-webkit-slider-runnable-track{ height:14px; border-radius:8px; background:var(--rule); }
+html[data-portrait] .iplot input[type=range]::-moz-range-track{ height:14px; border-radius:8px; background:var(--rule); }
+html[data-portrait] .iplot input[type=range]::-webkit-slider-thumb{ width:54px; height:54px; margin-top:-20px; border-width:5px; }
+html[data-portrait] .iplot input[type=range]::-moz-range-thumb{ width:48px; height:48px; border-width:5px; }
+html[data-portrait] .iplot input[type=text],html[data-portrait] .iplot .ieqin input{ min-height:78px; font-size:1em; }
+/* the size of the card text no longer has to make up for a shrunken slide */
+html[data-portrait] .reveal .tc > .box.points p,html[data-portrait] .reveal .tc > .box.points:has(+ .iplot) p,html[data-portrait] .reveal .topcard p,html[data-portrait] .reveal .topcard:has(+ .iplot) p:not(.eq),html[data-portrait] .reveal .tc.ampcols > .box.points p{ font-size:1em !important; line-height:1.42; } html[data-portrait] .reveal .tc > .box.points p.aside{ font-size:.9em !important; }
+/* calibration: the buttons come right under the graph they change, then the three steps */
+html[data-portrait] .iplot[data-widget="calib"] .iwrap.isplit{ display:flex; flex-direction:column; align-items:stretch; } html[data-portrait] .iplot[data-widget="calib"] .iwrap.isplit > .ictls{ order:1; } html[data-portrait] .iplot[data-widget="calib"] .iwrap.isplit > .steps3{ order:2; }
+html[data-portrait] .iplot .icalc-chip{ display:inline-flex; align-items:center; justify-content:center; }
+html[data-portrait] .reveal .cols.tc > .fig img{ max-height:none; width:100%; }
+html[data-portrait] .ditable th,html[data-portrait] .ditable td{ padding-left:.5em; padding-right:.6em; }
+
+/* ---- three graphs on one clock, with the numbers and the controls beside them (slides 3 and 6) ---- */
+.iwrap.i3{ display:grid; grid-template-columns:minmax(0,1.62fr) minmax(0,1fr); gap:.3em 1.1em; align-items:center; }
+.iwrap.i3 .istage canvas,.iwrap.i3 .istage img{ width:100% !important; max-width:none !important; }
+.i3-side{ display:grid; gap:.55em; align-content:center; }
+html:not([data-portrait]) .iplot.wide .i3 .ictls{ font-size:.72em; gap:.5em; max-width:none; margin:0; } html:not([data-portrait]) .iplot.wide .i3 .ictl{ grid-template-columns:auto 1fr auto; gap:.7em; } .i3 .iseg{ flex-wrap:nowrap; } .i3 .ibtn{ align-self:center; } html:not([data-portrait]) .i3 .iseg-b{ padding:.3em .62em; }
+html:not([data-portrait]) .i3 .icalc{ font-size:.8em; padding:0; } html:not([data-portrait]) .iplot.wide .i3 .iread{ font-size:.98em; }
+.i3 .isp-tab{ margin:0; } .reveal .i3 .isp-tab table{ font-size:.7em; table-layout:fixed; } .reveal .i3 .isp-tab th,.reveal .i3 .isp-tab td{ padding:.17em .1em; font-size:1em; }
+.reveal .i3 .isp-tab tr:first-child th,.reveal .i3 .isp-tab thead th{ font-weight:650; color:var(--ink-strong); line-height:1.15; } .i3 .isp-tab th i{ display:block; font-style:normal; font-weight:500; font-size:.82em; color:var(--muted); }
+.reveal .i3 .isp-tab tr.g th{ border-bottom:0; padding-bottom:.35em; } .i3 .tg{ display:inline-block; padding:.12em .75em; border-radius:.5em; border:1.5px solid var(--ink-strong); color:var(--ink-strong); font-weight:700; } .i3 .tg.on{ background:var(--ink-strong); color:var(--card); }
+.reveal .i3 .isp-tab td.m{ font-weight:750; color:var(--ink-strong); } .reveal .i3 .isp-tab .c{ border-left:1.5px solid var(--rule); } .reveal .i3 .isp-tab tr.off td{ opacity:.25; } .reveal .i3 .isp-tab tr.now td{ background:color-mix(in srgb,var(--accent) 14%,transparent); }
+.reveal .i3 .isp-n{ margin:.45em 0 0; font-size:.56em; line-height:1.3; color:var(--muted); text-align:center; }
+html[data-portrait] .iwrap.i3{ grid-template-columns:minmax(0,1fr); } html[data-portrait] .i3-side{ gap:1em; } html[data-portrait] .reveal .i3 .isp-tab{ order:2; } html[data-portrait] .reveal .i3 .isp-tab table{ font-size:.92em; } html[data-portrait] .reveal .i3 .isp-n{ font-size:.86em; } html[data-portrait] .i3 .iseg{ flex-wrap:wrap; }
+.reveal .i3 .isp-tab th,.reveal .i3 .isp-tab td{ text-align:center !important; } .i3 .icalc{ grid-column:auto; } .i3-side > *{ min-width:0; } .i3-side > .ictls{ justify-self:stretch; }
+html:not([data-portrait]) .i3 .iread{ min-height:0 !important; } html:not([data-portrait]) .i3 .ictls{ min-height:0 !important; }
+
+/* ---- lecture 3, review round 2 ---- */
+:root{ --org:#b45309; } html[data-theme="dark"]{ --org:#fbbf24; }
+.reveal .ivideo-frame{ max-width:none; max-height:none; position:absolute; inset:0; width:100%; height:100%; border:0; display:block; }
+.geqs{ display:grid; gap:.45em; margin:.3em 0 .5em; } .geq{ display:grid; grid-template-columns:auto 1fr; gap:0 .8em; align-items:center; padding:.25em .8em .3em; border-radius:10px; background:var(--card-2,var(--surface)); border-left:5px solid var(--brand); }
+.geq > span{ grid-column:1 / -1; font-size:.62em; font-weight:650; color:var(--muted); } .geq > b{ font-size:1em; color:var(--brand); font-weight:600; } .geq > i{ font-style:normal; font-size:.84em; color:var(--muted); text-align:right; white-space:nowrap; } .geq > i b{ color:var(--ink-strong); }
+.geq.g{ border-left-color:var(--org); } .geq.g > b{ color:var(--org); }
+.reveal .tc > [data-widget="grapher"] canvas,.reveal .tc > [data-widget="grapher"] .istage img{ width:100% !important; max-width:none !important; }
+html[data-portrait] .geq{ grid-template-columns:1fr; } html[data-portrait] .geq > i{ text-align:left; } html[data-portrait] .geq > span{ font-size:.86em; }
+
+/* ---- lecture 3, review round 3 ---- */
+.iterm-sum{ text-align:center; font-size:1.02em; margin:.1em 0 .35em; color:var(--ink-strong); } .iterm-sum b.r{ color:var(--accent); }
+.itermsplit .ieqline2{ text-align:center; } .itermsplit .iseg-b.eq{ font-size:.66em; }
+.reveal .cols.tc.trk{ grid-template-columns:1fr 1.75fr; }
+.itrack{ grid-template-columns:minmax(0,.92fr) minmax(0,1fr) !important; } .itrack > div:first-child canvas{ border-radius:10px; }
+html[data-portrait] .itrack{ grid-template-columns:minmax(0,1fr) !important; }
+/* the transfer, step by step */
+.itrans.steps{ align-items:stretch; gap:.5em; }
+.itr-r{ display:grid; grid-template-columns:1.5fr 1fr .95fr; align-items:center; gap:.5em; padding:.06em .55em; border-radius:9px; min-height:1.55em; transition:opacity .45s ease,background-color .3s ease; }
+.itr-r + .itr-r{ border-top:1px solid var(--hair); border-radius:0; }
+.itr-r .l{ font-size:.72em; line-height:1.25; color:var(--ink); display:flex; align-items:center; gap:.55em; }
+.itr-r .l i{ font-style:normal; font-weight:700; flex:none; width:1.6em; height:1.6em; border-radius:50%; display:grid; place-items:center; background:var(--brand); color:var(--bg); }
+.itr-r .eq{ text-align:center; font-size:1.08em; color:var(--ink-strong); white-space:nowrap; }
+.itr-r b.n{ color:var(--accent); font-weight:700; } .itr-r b.k{ color:var(--brand); font-weight:700; } .itr-r .eq b.a{ color:var(--accent); font-size:1.18em; }
+.itr-r.off > .eq,.itr-r.off > .l{ opacity:.13; } .itr-r.now{ background:color-mix(in srgb,var(--accent) 9%,transparent); }
+.itr-r.end{ background:var(--surface); border-radius:0 0 9px 9px; } .itr-r.end .l{ font-weight:700; }
+/* integration and differentiation side by side */
+.dic2{ display:grid; grid-template-columns:1fr 1fr; gap:.8em; align-items:stretch; }
+.reveal .tc > .dic2{ align-self:stretch; }
+.dic{ background:var(--card,var(--surface-solid)); border:1px solid var(--hair); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.07); }
+.dic > b{ display:block; padding:.42em .3em; font-size:.84em; font-weight:700; color:#fff; } .dic.i > b{ background:#1d5f8a; } .dic.d > b{ background:#a8480c; }
+.dic svg.g{ width:82%; margin:.55em auto 0; display:block; overflow:visible; } .dic p{ margin:.35em .7em .7em !important; font-size:.68em; line-height:1.35; color:var(--ink); }
+.dic .ch{ margin:auto .8em .9em; display:grid; gap:.1em; justify-items:stretch; } .dic .ch span{ border:1.5px solid var(--dc); border-radius:.6em; padding:.26em .2em; font-size:.72em; font-weight:650; color:var(--ink-strong); } .dic .ch i{ font-style:normal; font-size:.7em; line-height:1.15; color:var(--dc); font-weight:800; }
+.dic.i{ --dc:#1d5f8a; } .dic.d{ --dc:#a8480c; } html[data-theme="dark"] .dic.i{ --dc:#7dd3fc; } html[data-theme="dark"] .dic.d{ --dc:#fdba74; }
+.dic.lit{ border:2.5px solid var(--dc); }
+html[data-portrait] .dic p{ font-size:.86em; margin:.35em .4em .7em !important; } html[data-portrait] .dic .ch{ margin:auto .4em .8em; } html[data-portrait] .dic .ch span{ font-size:.82em; } html[data-portrait] .dic2{ gap:.5em; }
+html[data-portrait] .itr-r .l{ font-size:.86em; } html[data-portrait] .itr-r{ padding:.3em .1em; gap:.35em; }
+.reveal .cols.tc.step2{ grid-template-columns:1.3fr 1fr; }
+
+/* ---- lecture 3, the squat (calculus experiment) ---- */
+.isquat{ grid-template-columns:minmax(0,.62fr) minmax(0,1fr) !important; } .isquat > div:first-child canvas{ border-radius:10px; }
+html[data-portrait] .isquat{ grid-template-columns:minmax(0,1fr) !important; } html[data-portrait] .isquat > div:first-child{ width:68%; margin:0 auto; }
+.reveal .isq-tab table{ width:100%; font-size:.6em; margin:.2em 0 .5em; } .reveal .isq-tab th,.reveal .isq-tab td{ text-align:center; padding:.28em .4em; } .reveal .isq-tab tbody th{ text-align:left; font-weight:700; } .reveal .isq-tab thead th:first-child{ text-align:left; }
+.isq-tab tr.v th{ color:var(--brand); } .isq-tab tr.a th{ color:var(--org); } .isq-tab td.m{ font-weight:750; color:var(--ink-strong); }
+html[data-portrait] .reveal .isq-tab table{ font-size:.74em; }
+.dic2.think .dic{ text-align:left; } .dic2.think .dic > b{ text-align:center; font-size:.9em; } .dic2.think .dic p{ font-size:.82em; line-height:1.4; margin:0 !important; padding:.62em .95em; } .dic2.think .dic p + p{ border-top:1px solid var(--hair); }
+.dic2.think{ margin-top:.9em; } html[data-portrait] .dic2.think{ grid-template-columns:minmax(0,1fr); } html[data-portrait] .dic2.think .dic p{ font-size:.95em; }
+.kv{ color:var(--brand); font-weight:700; } .ka{ color:var(--org); font-weight:700; }

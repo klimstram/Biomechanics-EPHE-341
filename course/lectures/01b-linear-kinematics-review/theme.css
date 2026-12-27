@@ -133,16 +133,16 @@ html[data-theme="dark"] .reveal-viewport{
    column, which stretches anything that is not exactly the box's
    aspect ratio. Width is left to follow the height instead, and
    object-fit is a backstop in case some other rule pins both. */
-.fig img,.fig svg{ max-width:100%; max-height:64vh; width:auto; height:auto;
+.fig img,.fig svg{ max-width:100%; max-height:460.8px; width:auto; height:auto;
   object-fit:contain; display:inline-block; }
-.cols .fig img{ width:auto; max-width:100%; max-height:46vh; }
-.cols .fig.small img{ width:auto; max-width:100%; max-height:29vh; object-fit:contain; }
-.fig.small img{ max-height:29vh; }
+.cols .fig img{ width:auto; max-width:100%; max-height:331.2px; }
+.cols .fig.small img{ width:auto; max-width:100%; max-height:208.8px; object-fit:contain; }
+.fig.small img{ max-height:208.8px; }
 .fig figcaption{ font-size:.62em; color:var(--muted); margin-top:.3em; }
 .reveal img{ border:0; box-shadow:none; background:none; margin:0; }
 .imgrow{ display:flex; gap:.7em; justify-content:center; align-items:center; flex-wrap:wrap; }
-.imgrow img{ max-height:52vh; max-width:100%; width:auto; height:auto; object-fit:contain; }
-.cols .imgrow img{ max-height:30vh; }
+.imgrow img{ max-height:374.4px; max-width:100%; width:auto; height:auto; object-fit:contain; }
+.cols .imgrow img{ max-height:216px; }
 
 /* line-art figures invert for the dark theme; photos get a light card instead */
 html[data-theme="dark"] .reveal img[src^="figs/"]{ filter:var(--svg-filter); }
@@ -626,7 +626,7 @@ html[data-theme="light"] .whitecard img{ box-shadow:none !important; }
 .sensorgrid{ display:grid; grid-template-columns:repeat(5,1fr); gap:.9em; align-items:end;
   margin:.6em 0 .5em; }
 .sensorgrid figure{ margin:0; display:flex; flex-direction:column; align-items:center; gap:.45em; }
-.sensorgrid img{ max-height:26vh; max-width:100%; object-fit:contain; }
+.sensorgrid img{ max-height:187.2px; max-width:100%; object-fit:contain; }
 .sensorgrid figcaption{ font-size:.58em; line-height:1.3; color:var(--muted); text-align:center; }
 .sensorgrid figcaption b{ display:block; color:var(--ink-strong); font-size:1.12em;
   font-weight:650; margin-bottom:.15em; }
@@ -878,20 +878,20 @@ html[data-portrait] .ivid video{ max-width:100%; }
    and without it these would not shrink at all. */
 .lawstack{ display:flex; flex-flow:row wrap; gap:.5em 1em;
             align-items:center; justify-content:center; }
-.lawstack img,.cols .lawstack img{ max-height:21vh; width:auto; max-width:46%; }
+.lawstack img,.cols .lawstack img{ max-height:151.2px; width:auto; max-width:46%; }
 /* two figures stacked down one column of a .cols, used where source slide pairs a
    photograph with the trace it produced (lecture 14 only) */
 .figcol{ display:flex; flex-direction:column; align-items:center; gap:.45em; }
-.figcol img,.cols .figcol img{ width:auto; max-width:100%; max-height:23vh; }
+.figcol img,.cols .figcol img{ width:auto; max-width:100%; max-height:165.6px; }
 html[data-portrait] .figcol img,
 html[data-portrait] .cols .figcol img{ max-height:165px; }
 /* a figure that IS the slide: the structural plate, the placement montage */
-.fig.big img,.cols .fig.big img{ max-height:60vh; }
+.fig.big img,.cols .fig.big img{ max-height:432px; }
 html[data-portrait] .fig.big img,
 html[data-portrait] .cols .fig.big img{ max-height:400px; }
 
 /* the wide hand-cycle drawing takes a row of its own */
-.lawstack img:last-child,.cols .lawstack img:last-child{ max-width:92%; max-height:17vh; }
+.lawstack img:last-child,.cols .lawstack img:last-child{ max-width:92%; max-height:122.4px; }
 html[data-portrait] .lawstack img,
 html[data-portrait] .cols .lawstack img{ max-height:150px; }
 
@@ -949,7 +949,7 @@ html[data-portrait] .cols .fig.cap.tight img{ max-height:300px; }
    rule and takes over its column.
    ============================================================ */
 svg.hifig{ display:block; width:100%; height:auto; }
-.figcol svg.hifig,.cols .figcol svg.hifig{ max-height:46vh; }
+.figcol svg.hifig,.cols .figcol svg.hifig{ max-height:331.2px; }
 html[data-portrait] .figcol svg.hifig,
 html[data-portrait] .cols .figcol svg.hifig{ max-height:300px; }
 
@@ -972,17 +972,17 @@ table.admin td{ text-align:left; }
 html[data-portrait] .figrow svg.hifig{ width:100% !important; }
 /* the three argument plates on 48 to 50 are nearer square than the joint
    rows, so at a full slide's width they run off the bottom of the frame */
-.figrow svg.hifig.tall{ max-height:52vh; }
+.figrow svg.hifig.tall{ max-height:374.4px; }
 html[data-portrait] .figrow svg.hifig.tall{ max-height:none; }
 /* a row of small graphs under a block of text: keep it to a strip */
 /* the three joint-action plates: leave room for the credit line under them */
-.figrow.plates svg.hifig{ max-height:50vh; width:auto; max-width:100%; }
+.figrow.plates svg.hifig{ max-height:360px; width:auto; max-width:100%; }
 html[data-portrait] .figrow.plates svg.hifig{ max-height:none; width:100%; }
-.figrow.short svg.hifig{ max-height:34vh; width:auto !important; max-width:100%; }
+.figrow.short svg.hifig{ max-height:244.8px; width:auto !important; max-width:100%; }
 html[data-portrait] .figrow.short svg.hifig{ max-height:none; width:100% !important; }
 /* a figure sharing a row with text: cap it so the text keeps its column */
 .cols .figcol svg.hifig,.figcol svg.hifig{
-  width:100% !important; height:auto; max-height:52vh; }
+  width:100% !important; height:auto; max-height:374.4px; }
 html[data-portrait] .cols .figcol svg.hifig{ max-height:300px; }
 .lead{ max-width:62em; }
 .lead p{ margin-bottom:.35em; }
@@ -1188,4 +1188,44 @@ svg .knew text, svg circle.knew{ fill:var(--accent); }
    graphs; in the printed handout the graphs give way a little */
 .pdf-page #bolt-v-fig svg{ max-height:330px !important; }
 .pdf-page .boltv p.small{ margin:.25em 0; }
-.pdf-page .boltv .workblock .tl{ margin:.05em 0; }
+.pdf-page .boltv .workblock .tl{ margin:.3em 0; }
+
+/* ---- slides that build by clicks (Dec 2026) ----------------------------
+   One slide per idea: the working and the figure come in together.
+   gx / gy grow an arrow from its tail; tip slides a finished arrow from
+   the tail to the tip.  Everything prints in its final state. */
+.reveal .slides section .fragment.gx,.reveal .slides section .fragment.gy{ transition:transform .7s ease, opacity .2s ease; }
+.reveal .slides section .fragment.gx{ transform:scaleX(.02); }
+.reveal .slides section .fragment.gy{ transform:scaleY(.02); }
+.reveal .slides section .fragment.gx.visible,.reveal .slides section .fragment.gy.visible{ transform:none; }
+.reveal .slides section .fragment.tip{ opacity:1; visibility:inherit; transform:translateX(var(--dx)); transition:transform .9s ease; }
+.reveal .slides section .fragment.tip.visible{ transform:none; }
+html[data-portrait] .fragment.tip,.pdf-page .fragment.tip,html[data-portrait] .fragment.gx,html[data-portrait] .fragment.gy,.pdf-page .fragment.gx,.pdf-page .fragment.gy{ transform:none !important; }
+@media (prefers-reduced-motion:reduce){ .reveal .slides section .fragment.gx,.reveal .slides section .fragment.gy,.reveal .slides section .fragment.tip{ transition:none; } }
+
+/* worked lines, set as one block so the equals signs line up */
+.mx{ margin:.35em 0 .6em 1em; font-size:.8em; line-height:1.25; }
+.mx .katex{ font-size:1.06em; }
+.cols.tri .mx,.workpair .mx{ margin-left:0; }
+p.wt{ margin:.7em 0 0 !important; }
+p.wtitle{ font-size:.78em; }
+.runbuild,.fieldwork{ grid-template-columns:1fr 1.05fr; gap:1em; }
+.fieldwork{ grid-template-columns:.62fr 1fr; }
+.tipbuild{ grid-template-columns:.85fr 1fr; }
+.tipbuild .box + .figcol{ margin-top:.65em; }
+.resbuild{ grid-template-columns:.82fr 1fr; }
+.resbuild .figcol{ text-align:center; }
+.stepline{ margin:0 0 .5em !important; padding-left:1.95em; text-indent:-1.95em; }
+.stepline .stepno{ text-indent:0; margin-right:.5em; }
+.cols.abcprob > .box{ align-self:stretch; }
+.reveal .slide-body p sup,.reveal .slide-body li sup,.reveal .slide-body td sup{ font-size:.68em; line-height:0; }
+.cols.workpair{ grid-template-columns:1fr 1fr; margin-top:.5em; }
+.cols.abcprob{ grid-template-columns:1.1fr 1fr; }
+.cols.boltq{ grid-template-columns:1fr 1fr; gap:1.2em; }
+.ratiopair{ display:grid; grid-template-columns:1fr; gap:.1em; }
+p.signnote{ margin:.3em 0; }
+html[data-portrait] .runbuild,html[data-portrait] .fieldwork,html[data-portrait] .tipbuild,html[data-portrait] .resbuild,
+html[data-portrait] .cols.workpair,html[data-portrait] .cols.abcprob,html[data-portrait] .cols.boltq{ grid-template-columns:1fr; }
+html[data-portrait] .mx{ overflow-x:auto; margin-left:0; }
+/* on paper and on a phone nothing is clicked, so what a click would take away is not shown */
+.pdf-page .fragment.fade-out,html[data-portrait] .fragment.fade-out{ display:none; }

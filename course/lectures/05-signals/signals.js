@@ -189,781 +189,476 @@ function rms(v) {
 }
 
 
-/* ============================================================
-   1. NYQUIST — how fast is fast enough?
-   The lecture builds this over seven slides: the same 10 Hz analog signal
-   sampled at 4, 5, 7, 10, 15 and 20 Hz. Here it is one slider, plus the
-   thing the static slides cannot show — the OTHER sine wave that fits the
-   same samples just as well when you sample too slowly. That impostor is
-   what aliasing is.
-   ============================================================ */
-D.register('nyquist', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 900, h: port ? 380 : 380,
-                            padl: 56, padr: 20, padt: 24, padb: 50 });
-  var out = readout(u.ctl);
-  var F = parseFloat(d.freq || 10);       /* the analog signal, in Hz */
-  var fs = parseFloat(d.rate || 4);
-  var joinDots = d.join !== '0';
-  var showAlias = d.alias !== '0';
-  var TMAX = 1;
-
-  function sig(t) { return Math.sin(2 * Math.PI * F * t); }
-
-  /* The frequency a too-slow sampler reports instead of the real one. */
-  function aliasFreq() {
-    var f = Math.abs(F - fs * Math.round(F / fs));
-    return f;
-  }
-
-  function draw() {
-    var c = ax.c, K = C(), i, t;
-    ax.clear();
-    ax.setRange(0, TMAX, -1.35, 1.35);
-    ax.frame({ grid: true, xticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yticks: [-1, 0, 1],
-               xlabel: 'Time (s)', ylabel: 'amplitude',
-               xfmt: function (v) { return v.toFixed(1); },
-               yfmt: function (v) { return v.toFixed(0); } });
-
-    /* the analog signal */
-    var an = [];
-    for (t = 0; t <= TMAX + 1e-9; t += 1 / 2000) an.push([t, sig(t)]);
-    ax.poly(an, { color: K.SOFT, width: 1.8 });
-    label(c, F + ' Hz analog', ax.X(0.012), ax.Y(1.22),
-          { color: K.MUT, size: 13, weight: '700' });
-
-    /* the samples themselves. They start a little way in rather than at t = 0:
-       at some rates every sample would otherwise land exactly on a zero
-       crossing, which is a true but useless picture. */
-    var pts = [], n = Math.max(2, Math.round(fs * TMAX)), PH = 0.017;
-    for (i = 0; i <= n; i++) { t = i / fs + PH; if (t > TMAX + 1e-9) break; pts.push([t, sig(t)]); }
-
-    /* What the alias looks like: the slower sine that passes through those
-       same samples. Its frequency is fixed by the sampling; its phase and
-       height are fitted to the samples by least squares, so the line really
-       does go through the dots rather than merely near them. */
-    var fa = aliasFreq();
-    if (showAlias && fs < 2 * F && fa > 0.01) {
-      var A = 0, B = 0;
-      pts.forEach(function (q) {
-        A += q[1] * Math.sin(2 * Math.PI * fa * q[0]);
-        B += q[1] * Math.cos(2 * Math.PI * fa * q[0]);
-      });
-      var mag = Math.min(1, 2 * Math.hypot(A, B) / Math.max(1, pts.length));
-      var psi = Math.atan2(B, A);
-      var al = [];
-      for (t = 0; t <= TMAX + 1e-9; t += 1 / 2000) {
-        al.push([t, mag * Math.sin(2 * Math.PI * fa * t + psi)]);
-      }
-      ax.poly(al, { color: K.ORG, width: 2.2, dash: [7, 5] });
-      label(c, 'what the samples look like: ' + fmt(fa, 1) + ' Hz',
-            ax.X(TMAX - 0.012), ax.Y(-1.2),
-            { color: K.ORG, size: 13, align: 'right', weight: '700', plate: true });
-    }
-    if (joinDots) ax.poly(pts, { color: K.BLUE, width: 2.4 });
-    ax.dots(pts, { color: K.ACC, r: 4.6 });
-
-    var ratio = fs / F;
-    var verdict = fs < 2 * F
-      ? 'below the Nyquist frequency — <b class="r">aliased</b>'
-      : (ratio < 5 ? 'above Nyquist — the shape is right but sharp turns are rounded off'
-                   : '<b class="g">5–10×</b> the signal frequency — direction changes are caught');
-    out.innerHTML =
-      'sampling at <b>' + fmt(fs, 0) + ' Hz</b> &nbsp;·&nbsp; ' + pts.length +
-      ' samples in a second &nbsp;·&nbsp; ' + fmt(ratio, 1) + '× the signal frequency' +
-      '<span class="hint">' + verdict +
-      (fs < 2 * F ? '. The dashed line is a <b>different</b> sine wave that fits every sample ' +
-                    'exactly as well. Nothing in the data can tell them apart.'
-                  : '. The Nyquist frequency here is ' + (2 * F) + ' Hz.') +
-      '</span>';
-  }
-
-  var s = slider(u.ctl, 'Sampling frequency', 2, 100, 1, fs,
-    function (v) { return fmt(v, 0) + ' Hz'; }, function (v) { fs = v; draw(); },
-    { scale: 5, tick: function (v) { return fmt(v, 0); } });
-  var ch = chips(u.ctl, [[4, '4 Hz'], [5, '5 Hz'], [7, '7 Hz'], [10, '10 Hz'],
-                         [15, '15 Hz'], [20, '20 Hz'], [100, '100 Hz']], fs,
-    function (v) { fs = +v; s.quiet(fs); draw(); });
-  var r = ctlRow(u.ctl);
-  var jb = el('button', 'ibtn' + (joinDots ? ' on' : ''), 'Join the samples');
-  jb.addEventListener('click', function () {
-    joinDots = !joinDots; jb.classList.toggle('on', joinDots); draw();
-  });
-  r.appendChild(jb);
-  node._draw = draw;
-  draw();
-});
+/* ---------------- shared by the figures of this lecture ---------------- */
+function light() { return document.documentElement.getAttribute('data-theme') === 'light'; }
+function still() { return /print-pdf/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+/* a figure that lays itself out: w × h on a screen, pw × ph on a phone.
+   ctl: false for a figure without controls */
+function fig(node, w, h, pw, ph, ctl) {
+  var u = build(node), port = D.portrait();
+  var ax = new Axes(u.cv, { w: port ? pw : w, h: port ? ph : h, padl: 0, padr: 0, padt: 0, padb: 0, xmin: 0, xmax: 1, ymin: 0, ymax: 1, fluid: false });
+  if (port) u.cv.style.maxWidth = '680px';
+  if (ctl === false) u.ctl.parentNode.removeChild(u.ctl);
+  return { ax: ax, port: port, ctl: u.ctl, W: ax.W, H: ax.H, cv: u.cv, out: ctl === 'read' ? readout(u.ctl) : null };
+}
+/* use one part of the canvas for a graph */
+function part(ax, x0, y0, x1, y1, a, b, lo, hi) { ax.pl = x0; ax.pt = y0; ax.pr = ax.W - x1; ax.pb = ax.H - y1; ax.setRange(a, b, lo, hi); }
+/* a figure that plays by itself and starts over; step(seconds). Standing still
+   (on paper, or with reduced motion) it shows step(rest) */
+function plays(node, step, rest) {
+  var raf = null, t0 = 0, now = rest;
+  function loop(ts) { if (!t0) t0 = ts; now = (ts - t0) / 1000; step(now); raf = requestAnimationFrame(loop); }
+  node._start = function () { cancelAnimationFrame(raf); if (still()) return; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { cancelAnimationFrame(raf); now = rest; step(rest); };
+  node._draw = function () { step(now); };
+  step(rest);
+}
+/* a slider that moves by itself until somebody takes hold of it */
+function selfslide(node, host, name, n, at, show, set, secs) {
+  var on = false, raf, t0 = 0, i = at;
+  var s = slider(host, name, 0, n - 1, 1, at, function (v) { return show(Math.round(v)); }, function (v) { if (!on) { i = Math.round(v); set(i); } });
+  function loop(ts) { if (!on) return; if (!t0) t0 = ts; var k = Math.floor((ts - t0) / 1000 / secs) % (n + 1); k = Math.min(n - 1, k); if (k !== i) { i = k; s.quiet(i); set(i); } raf = requestAnimationFrame(loop); }
+  function stop() { on = false; cancelAnimationFrame(raf); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { s.input.addEventListener(e, stop, { passive: true }); });
+  node._start = function () { if (still()) return; stop(); on = true; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { stop(); i = at; s.quiet(i); set(i); };
+  return s;
+}
+function arrow(c, x0, y0, x1, y1, o) {
+  var L = Math.hypot(x1 - x0, y1 - y0), w = o.width || 3, h = Math.min(L, w * 3.4), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+  if (!(L > 1)) return;
+  c.save(); c.strokeStyle = c.fillStyle = o.color; c.lineWidth = w; c.lineCap = 'butt';
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - ux * h * .8, y1 - uy * h * .8); c.stroke();
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - ux * h - uy * h * .5, y1 - uy * h + ux * h * .5); c.lineTo(x1 - ux * h + uy * h * .5, y1 - uy * h - ux * h * .5); c.closePath(); c.fill(); c.restore();
+}
+function line(c, a, col, w, dash) { c.save(); c.strokeStyle = col; c.lineWidth = w || 1.5; if (dash) c.setLineDash(dash); c.beginPath(); a.forEach(function (p, i) { i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); c.restore(); }
+function ease(q) { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }
+function d0(v) { return v.toFixed(0); } function d1(v) { return v.toFixed(1); }
+function zip(xs, ys, m) { var o = [], i; m = m == null ? xs.length : m; for (i = 0; i < m; i++) o.push([xs[i], ys[i]]); return o; }
+/* noise with a normal distribution, the same every time */
+function gauss(n, seed) {
+  var s = seed >>> 0, o = [], i;
+  function r() { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  for (i = 0; i < n; i++) o.push(Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()));
+  return o;
+}
+/* one noisy recording, used by the slides on filtering, smoothing and fitting */
+var ND = (function () {
+  var n = 110, g = gauss(n, 21), x = [], y = [], s = [], i;
+  for (i = 0; i < n; i++) { x.push(i / (n - 1) * 12.5); s.push(Math.sin(x[i] + .35)); y.push(s[i] + .42 * g[i]); }
+  return { x: x, y: y, s: s, fs: (n - 1) / 12.5 };
+})();
+function toUnit(x) { return x / 6.25 - 1; }
+function ndPoly(k) { var f = polyFit(ND.x.map(toUnit), ND.y, k); return ND.x.map(function (v) { return f(toUnit(v)); }); }
+/* signal to noise ratio against the true signal: how large the signal is, over what is left of the noise */
+function sn(y) { var a = 0, b = 0; ND.s.forEach(function (v, i) { a += v * v; b += (y[i] - v) * (y[i] - v); }); return Math.sqrt(a / b); }
 
 
 /* ============================================================
-   2. THE FOUR COMPONENTS OF A SIGNAL
-   Frequency, amplitude, offset and phase shift — one slider each, and the
-   one being moved is named on the picture.
+   THE LIMITATIONS OF A SENSOR: one true signal, recorded three times
    ============================================================ */
-D.register('components', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 860, h: port ? 360 : 360,
-                            padl: 56, padr: 20, padt: 22, padb: 50 });
-  var out = readout(u.ctl);
-  var f = 2, a = 1, off = 0, ph = 0, last = 'f';
-
-  function y(t) { return off + a * Math.sin(2 * Math.PI * f * t + ph * Math.PI / 180); }
-
-  function draw() {
-    var c = ax.c, K = C(), t;
-    ax.clear();
-    ax.setRange(0, 2, -3, 3);
-    ax.frame({ grid: true, xticks: [0, 0.5, 1, 1.5, 2], yticks: [-3, -2, -1, 0, 1, 2, 3],
-               xlabel: 'Time (s)', ylabel: 'amplitude',
-               xfmt: function (v) { return v.toFixed(1); },
-               yfmt: function (v) { return v.toFixed(0); } });
-
-    /* the reference wave, so every change is visibly a change FROM something */
-    var ref = [];
-    for (t = 0; t <= 2 + 1e-9; t += 0.002) ref.push([t, Math.sin(2 * Math.PI * 2 * t)]);
-    ax.poly(ref, { color: K.SOFT, width: 1.4, dash: [5, 4] });
-
-    var cur = [];
-    for (t = 0; t <= 2 + 1e-9; t += 0.002) cur.push([t, y(t)]);
-    ax.poly(cur, { color: K.BLUE, width: 2.8 });
-
-    /* the offset line */
-    if (Math.abs(off) > 0.01) {
-      ax.poly([[0, off], [2, off]], { color: K.GRN, width: 1.6, dash: [4, 3] });
-      label(c, 'offset ' + fmt(off, 1), ax.X(1.96), ax.Y(off) - 12,
-            { color: K.GRN, size: 13, align: 'right', plate: true });
-    }
-
-    /* one period, marked out */
-    var T = 1 / f, x0 = 0.02;
-    c.save();
-    c.strokeStyle = K.ACC; c.lineWidth = 1.4; c.setLineDash([3, 3]);
-    c.beginPath(); c.moveTo(ax.X(x0), ax.Y(2.55)); c.lineTo(ax.X(x0 + T), ax.Y(2.55)); c.stroke();
-    [x0, x0 + T].forEach(function (q) {
-      c.beginPath(); c.moveTo(ax.X(q), ax.Y(2.4)); c.lineTo(ax.X(q), ax.Y(2.7)); c.stroke();
+D.register('limits', function (node) {
+  var b = fig(node, 660, 540, 430, 560, false), ax = b.ax, n = 400, T = .5, g = gauss(n, 5), i;
+  function sig(t) { return Math.sin(2 * Math.PI * 4 * t) + .55 * Math.sin(2 * Math.PI * 8 * t + .5); }
+  var t = [], tr = [], sensor = [], hum = [], few = [];
+  for (i = 0; i < n; i++) { t.push(i / (n - 1) * T); tr.push(sig(t[i])); sensor.push(tr[i] + .17 * g[i]); hum.push(tr[i] + .24 * Math.sin(2 * Math.PI * 60 * t[i])); }
+  for (i = 0; i <= 15; i++) few.push([i / 15 * T, sig(i / 15 * T)]);
+  plays(node, function (s) {
+    var c = ax.c, K = C(), W = b.W, H = b.H, q = Math.min(1, (s % 7) / 4.6), rh = (H - 78) / 3, m = Math.max(2, Math.round(q * n)); ax.clear();
+    line(c, [[14, 16], [48, 16]], K.SOFT, 4); label(c, 'true signal', 56, 16, { color: K.MUT, size: 16 }); line(c, [[b.port ? 190 : 210, 16], [b.port ? 224 : 244, 16]], K.ACC, 4); label(c, 'what we record', b.port ? 232 : 252, 16, { color: K.ACC, size: 16 });
+    ['Sampling', 'Sensor error', 'Environmental error'].forEach(function (nm, r) {
+      var y0 = 38 + r * rh; part(ax, 14, y0 + 32, W - 12, y0 + rh - 6, 0, T, -1.75, 1.75);
+      label(c, nm, 14, y0 + 16, { color: K.BLUE, size: 18 });
+      c.save(); c.fillStyle = K.FILL0; c.fillRect(ax.pl, ax.pt, W - ax.pl - ax.pr, H - ax.pt - ax.pb); c.restore();
+      ax.poly(zip(t, tr), { color: K.SOFT, width: 5 });
+      if (r === 0) { var f = few.filter(function (p) { return p[0] <= q * T + 1e-6; }); ax.poly(f, { color: K.ACC, width: 2 }); ax.dots(f, { color: K.ACC, r: 5.5 }); }
+      else ax.poly(zip(t, r === 1 ? sensor : hum, m), { color: K.ACC, width: 1.8 });
     });
-    c.restore();
-    label(c, 'one cycle = ' + fmt(T, 2) + ' s → ' + fmt(f, 1) + ' Hz',
-          ax.X(x0 + T / 2), ax.Y(2.55) - 15,
-          { color: K.ACC, size: 13, align: 'center', plate: true });
-
-    /* the amplitude, as a height */
-    c.save();
-    c.strokeStyle = K.VIO; c.lineWidth = 1.4; c.setLineDash([3, 3]);
-    var xa = 2 - 0.16;
-    c.beginPath(); c.moveTo(ax.X(xa), ax.Y(off)); c.lineTo(ax.X(xa), ax.Y(off + a)); c.stroke();
-    c.restore();
-    label(c, 'a = ' + fmt(a, 1), ax.X(xa) - 8, ax.Y(off + a / 2),
-          { color: K.VIO, size: 13, align: 'right', plate: true });
-
-    out.innerHTML =
-      'y(t) = <b>' + fmt(off, 1) + '</b> + <b class="v">' + fmt(a, 1) +
-      '</b> · sin(2π · <b>' + fmt(f, 1) + '</b> · t + <b>' + fmt(ph, 0) +
-      '°</b>)' +
-      '<span class="hint">The dashed grey wave is the starting signal. ' +
-      'Frequency stretches it along time, amplitude stretches it up and down, offset lifts the ' +
-      'whole thing off zero, and the phase shift slides it sideways without changing its shape.' +
-      '</span>';
-  }
-
-  u.ctl.classList.add('g2');
-  slider(u.ctl, 'Frequency', 0.5, 8, 0.1, f, function (v) { return fmt(v, 1) + ' Hz'; },
-    function (v) { f = v; last = 'f'; draw(); }, { scale: 4, tick: function (v) { return fmt(v, 0); } });
-  slider(u.ctl, 'Amplitude', 0, 2.5, 0.1, a, function (v) { return fmt(v, 1); },
-    function (v) { a = v; last = 'a'; draw(); }, { scale: 4, tick: function (v) { return fmt(v, 1); } });
-  slider(u.ctl, 'Offset', -2, 2, 0.1, off, function (v) { return fmt(v, 1); },
-    function (v) { off = v; last = 'o'; draw(); }, { scale: 5, tick: function (v) { return fmt(v, 0); } });
-  slider(u.ctl, 'Phase shift', -180, 180, 5, ph, function (v) { return fmt(v, 0) + '°'; },
-    function (v) { ph = v; last = 'p'; draw(); }, { scale: 5, tick: function (v) { return fmt(v, 0); } });
-  node._draw = draw;
-  draw();
+    part(ax, 0, 0, W, H, 0, 1, 0, 1); label(c, 'half a second', W / 2, H - 12, { color: K.INK, size: 15, align: 'center' });
+  }, 5);
 });
 
 
 /* ============================================================
-   3. SMOOTHING — the moving average
-   The lecture's own example: EMG at 1010 Hz with a 51-point moving average.
-   Here the window is the slider, and the cost of a wide window is visible
-   as well as the benefit.
+   FOUR WAYS TO MINIMIZE THE NOISE, before and after
+   ============================================================ */
+D.register('fourways', function (node) {
+  var b = fig(node, 700, 540, 430, 600, false), ax = b.ax, K, c, x = ND.x;
+  function few(k) { var o = [], i; for (i = 0; i <= k; i++) { var v = i / k * 12.5; o.push([v, Math.sin(2 * v + .35)]); } return o; }
+  var tr = ND.x.map(function (v) { return [v, Math.sin(2 * v + .35)]; });
+  var R = [['Sampling properly'], ['Smoothing data', movingAverage(ND.y, 13)], ['Filtering data', butter(ND.y, .32, ND.fs, 'low')], ['Fitting data', ndPoly(7)]];
+  plays(node, function (s) {
+    c = ax.c; K = C(); ax.clear(); var W = b.W, H = b.H, s1 = s % 8, q = ease((s1 - 1.4) / 3.6), gx = b.port ? 14 : 24, w = (W - gx) / 2, h = (H - 8) / 2;
+    R.forEach(function (r, i) {
+      var x0 = (i % 2) * (w + gx), y0 = Math.floor(i / 2) * (h + 8); label(c, r[0], x0 + 2, y0 + 18, { color: K.BLUE, size: b.port ? 16 : 19 });
+      part(ax, x0 + 2, y0 + 38, x0 + w - 2, y0 + h - 8, 0, 12.5, -2.2, 2.2); c.save(); c.fillStyle = K.FILL0; c.fillRect(ax.pl, ax.pt, W - ax.pl - ax.pr, H - ax.pt - ax.pb); c.restore();
+      var X = ax.X(q * 12.5);
+      function side(a, z, f) { c.save(); c.beginPath(); c.rect(a, ax.pt, z - a, H - ax.pt - ax.pb); c.clip(); f(); c.restore(); }
+      var L = ax.pl, Rr = W - ax.pr;
+      if (i === 0) {
+        ax.poly(tr, { color: K.SOFT, width: 4 });
+        side(X, Rr, function () { ax.poly(few(9), { color: K.MUT, width: 2.2 }); ax.dots(few(9), { color: K.MUT, r: 5 }); });
+        side(L, X, function () { ax.poly(few(48), { color: K.ACC, width: 2.6 }); ax.dots(few(48), { color: K.ACC, r: 3.6 }); });
+      } else {
+        side(X, Rr, function () { ax.poly(zip(x, ND.y), { color: K.MUT, width: 1.8 }); });
+        side(L, X, function () { ax.poly(zip(x, ND.y), { color: K.SOFT, width: 1.2 }); ax.poly(zip(x, r[1]), { color: K.ACC, width: 3.6 }); });
+      }
+      if (q > .01 && q < .995) line(c, [[X, ax.pt], [X, H - ax.pb]], K.BLUE, 2.5);
+    });
+  }, 3.25);
+});
+
+
+/* ============================================================
+   THE SAME NOISY SIGNAL THROUGH A FILTER WITH FIVE CUT-OFFS
+   ============================================================ */
+var CUTS = [.05, .10, .15, .20, .25];
+function noisyPair(ax, y, K, o) {
+  ax.poly(zip(ND.x, ND.y), { color: K.SOFT, width: 1.6 }); ax.poly(zip(ND.x, y), { color: K.ACC, width: o || 4 });
+}
+D.register('clean', function (node) {
+  var b = fig(node, 700, 540, 430, 470, false), ax = b.ax, Y = CUTS.map(function (k) { return butter(ND.y, k * ND.fs / 2, ND.fs, 'low'); }), raw = sn(ND.y);
+  plays(node, function (s) {
+    var c = ax.c, K = C(), W = b.W, H = b.H, i = Math.floor(s / 1.9) % 5; ax.clear();
+    label(c, (b.port ? 'cut-off ' : 'Butterworth filter, cut-off ') + CUTS[i].toFixed(2) + ' of the Nyquist frequency', 6, 18, { size: b.port ? 16 : 20 });
+    line(c, [[8, 50], [40, 50]], K.SOFT, 4); label(c, 'raw', 48, 50, { color: K.MUT, size: 16 }); line(c, [[96, 50], [128, 50]], K.ACC, 4); label(c, 'filtered', 136, 50, { color: K.ACC, size: 16 });
+    part(ax, 48, 76, W - 12, H - (b.port ? 116 : 118), 0, 12.5, -2.2, 2.2);
+    ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8, 10, 12], yticks: [-2, -1, 0, 1, 2], yfmt: d0 }); noisyPair(ax, Y[i], K);
+    /* signal to noise, as two bars */
+    var y0 = H - 66, bw = W - (b.port ? 176 : 210), v = sn(Y[i]), k = bw / 12; part(ax, 0, 0, W, H, 0, 1, 0, 1);
+    label(c, 'S/N', 6, y0 + 26, { size: 18 });
+    [['raw', raw, K.MUT], ['filtered', v, K.ACC]].forEach(function (r, j) { var y = y0 + 8 + j * 34; label(c, r[0], b.port ? 116 : 134, y, { color: r[2], size: 16, align: 'right' }); c.fillStyle = r[2]; c.fillRect(b.port ? 124 : 144, y - 10, r[1] * k, 20); label(c, d1(r[1]), (b.port ? 124 : 144) + r[1] * k + 8, y, { color: r[2], size: 16 }); });
+  }, 2.5);
+});
+
+
+/* ============================================================
+   FILTERING, SMOOTHING AND FITTING, one small graph beside each definition
+   ============================================================ */
+D.register('method', function (node, d) {
+  var b = fig(node, 640, 150, 430, 210, false), ax = b.ax, k = d.kind;
+  var V = k === 'filter' ? [.25, .20, .15, .10] : k === 'smooth' ? [3, 5, 9, 13] : [1, 3, 5, 7], Y = V.map(function (v) { return k === 'filter' ? butter(ND.y, v * ND.fs / 2, ND.fs, 'low') : k === 'smooth' ? movingAverage(ND.y, v) : ndPoly(v); });
+  plays(node, function (s) {
+    var c = ax.c, K = C(), i = Math.floor(s / 1.6) % 4; ax.clear();
+    label(c, k === 'filter' ? 'cut-off ' + V[i].toFixed(2) + ' of the Nyquist frequency' : k === 'smooth' ? 'average of ' + V[i] + ' points' : i ? 'polynomial of degree ' + V[i] : 'straight line', 6, 14, { color: K.ACC, size: b.port ? 17 : 16 });
+    part(ax, 4, 28, b.W - 4, b.H - 4, 0, 12.5, -2.1, 2.1); ax.poly([[0, 0], [12.5, 0]], { color: K.GRID, width: 2 }); noisyPair(ax, Y[i], K, 3.6);
+  }, 5);
+});
+
+
+/* ============================================================
+   NYQUIST: how fast is fast enough?
+   The 10 Hz signal of the original slides. The wave through the samples has the
+   frequency |F − m·fs|, with m the nearest whole number: that is the slow wave
+   the samples show when there are too few of them.
+   ============================================================ */
+var RATES = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200];
+D.register('nyquist', function (node, d) {
+  var b = fig(node, 1120, d.join ? 390 : 380, 430, 400, 'read'), ax = b.ax, F = 10, i0 = RATES.indexOf(+d.rate), fs = RATES[i0], join = d.join === '1', T0 = .025;
+  function draw() {
+    var c = ax.c, K = C(), i, t, pts = []; ax.clear(); part(ax, 58, 40, b.W - 16, b.H - 52, 0, 1, -1.18, 1.18);
+    ax.frame({ grid: true, xticks: b.port ? [0, .5, 1] : [0, .2, .4, .6, .8, 1], yticks: [-1, 0, 1], xlabel: 'Time (s)', ylabel: 'amplitude', xfmt: d1, yfmt: d0, ylabelx: 4 });
+    function f(t) { return Math.sin(2 * Math.PI * F * t); }
+    ax.fn(f, { color: K.SOFT, width: 3.4, n: 1200 });
+    for (i = 0; T0 + i / fs <= 1.0001; i++) pts.push([T0 + i / fs, f(T0 + i / fs)]);
+    var m = fs >= 2 * F ? 0 : Math.round(F / fs), fa = F - m * fs, a = Math.abs(fa);
+    if (join) ax.poly(pts, { color: K.ACC, width: 2.8 });
+    else ax.fn(function (t) { return Math.sin(2 * Math.PI * F * T0 + 2 * Math.PI * fa * (t - T0)); }, { color: K.ACC, width: 2.8, n: 1200 });
+    ax.dots(pts, { color: K.BLUE, r: fs > 60 ? 4 : 6 });
+    line(c, [[60, 16], [92, 16]], K.SOFT, 4); label(c, b.port ? '10 Hz' : '10 Hz analog signal', 100, 16, { color: K.MUT, size: 17 });
+    var x1 = b.port ? 176 : 320; line(c, [[x1, 16], [x1 + 32, 16]], K.ACC, 4);
+    label(c, join ? 'samples joined' : (b.port ? 'samples: ' : 'the wave the samples show: ') + (a < .01 ? 'none' : fmt(a, 0) + ' Hz'), x1 + 40, 16, { color: K.ACC, size: 17 });
+    b.out.innerHTML = 'sampling at <b>' + fs + ' Hz</b>, <b>' + (fs / 20 >= 1 ? fmt(fs / 20, fs % 20 ? 1 : 0) + (fs === 20 ? '× the Nyquist rate: twice the signal’s 10 Hz' : '× the Nyquist rate') : 'below the Nyquist rate') + '</b> of 20 Hz' +
+      (join ? '' : a < .01 ? '. The samples show <b class="r">a flat line</b>' : fs < 20 ? '. The samples show <b class="r">' + (a > 7.5 && a < 8.5 ? 'an ' : 'a ') + fmt(a, 0) + ' Hz wave</b>' : '. The samples show the <b class="g">10 Hz</b> signal');
+    if (fs === 20) b.out.innerHTML = 'sampling at <b>20 Hz</b>, twice the 10 Hz of the signal: <b>the Nyquist rate</b>' + (join ? '' : '. The samples show the <b class="g">10 Hz</b> signal');
+  }
+  slider(b.ctl, 'Sampling frequency', 0, RATES.length - 1, 1, i0, function (v) { return RATES[Math.round(v)] + ' Hz'; }, function (v) { fs = RATES[Math.round(v)]; draw(); });
+  node._draw = draw; draw();
+});
+
+
+/* ============================================================
+   THE FOUR COMPONENTS OF A SIGNAL
+   ============================================================ */
+D.register('components', function (node) {
+  var b = fig(node, 760, 440, 430, 400), ax = b.ax, f = 2, a = 1, off = 0, ph = 0;
+  function draw() {
+    var c = ax.c, K = C(), W = 2 * Math.PI, sz = b.port ? 14 : 17; ax.clear(); part(ax, 52, 16, b.W - 12, b.H - 50, 0, 2, -3.4, 3.8);
+    ax.frame({ grid: true, xticks: [0, .5, 1, 1.5, 2], yticks: [-3, -2, -1, 0, 1, 2, 3], xlabel: 'Time (s)', xfmt: d1, yfmt: d0, zero: true });
+    ax.fn(function (t) { return Math.sin(W * 2 * t); }, { color: K.SOFT, width: 2, dash: [6, 5], n: 500 });
+    ax.fn(function (t) { return off + a * Math.sin(W * f * t + ph * Math.PI / 180); }, { color: K.BLUE, width: 3.6, n: 900 });
+    if (Math.abs(off) > .04) { ax.poly([[0, off], [2, off]], { color: K.GRN, width: 2, dash: [5, 4] }); arrow(c, ax.X(.03), ax.Y(0), ax.X(.03), ax.Y(off), { color: K.GRN, width: 3.4 }); }
+    /* where a rise through the middle is: the start of a cycle */
+    var T = 1 / f, t0 = -ph / 360 * T, y1 = 3.25; while (t0 < .04) t0 += T; if (t0 + T <= 2.001) { line(c, [[ax.X(t0), ax.Y(y1)], [ax.X(t0 + T), ax.Y(y1)]], K.ACC, 3); [t0, t0 + T].forEach(function (q) { line(c, [[ax.X(q), ax.Y(y1) - 8], [ax.X(q), ax.Y(y1) + 8]], K.ACC, 3); line(c, [[ax.X(q), ax.Y(y1) + 8], [ax.X(q), ax.Y(off)]], K.ACC, 1.2, [3, 4]); }); }
+    label(c, 'one cycle: ' + fmt(T, 2) + ' s', ax.X(Math.max(.02, Math.min(1.35, t0 + T + .05 > 1.4 ? 1.4 : t0 + T + .05))), ax.Y(y1), { color: K.ACC, size: sz, plate: true });
+    var tp = t0 + T / 4; while (tp + T < 2) tp += T; if (a > .05) arrow(c, ax.X(tp), ax.Y(off), ax.X(tp), ax.Y(off + a), { color: K.VIO, width: 3.4 });
+  }
+  b.ctl.classList.add('g2');
+  slider(b.ctl, '<b class="cA">Frequency</b>', .5, 8, .5, f, function (v) { return fmt(v, 1) + ' Hz'; }, function (v) { f = v; draw(); });
+  slider(b.ctl, '<b class="cV">Amplitude</b>', 0, 2, .1, a, function (v) { return fmt(v, 1); }, function (v) { a = v; draw(); });
+  slider(b.ctl, '<b class="cG">Offset</b>', -1, 1, .1, off, function (v) { return fmt(v, 1).replace('-', '−'); }, function (v) { off = v; draw(); });
+  slider(b.ctl, '<b class="cO">Phase shift</b>', -180, 180, 15, ph, function (v) { return fmt(v, 0).replace('-', '−') + '°'; }, function (v) { ph = v; draw(); });
+  node._draw = draw; draw();
+});
+D.register('four', function (node) {
+  var b = fig(node, 1120, 500, 430, 620, false), ax = b.ax;
+  var R = [['Frequency: ', 'f', 'cA'], ['Amplitude: ', 'a', 'cV'], ['Offset: ', 'a₀', 'cG'], ['Phase angle (shift): ', 'θ', 'cO']];
+  plays(node, function (s) {
+    var c = ax.c, K = C(), W = b.W, H = b.H, col = [K.ACC, K.VIO, K.GRN, K.ORG], q = s % 5, e = q < .6 ? 0 : q < 2 ? ease((q - .6) / 1.4) : q < 3.6 ? 1 : 1 - ease((q - 3.6) / 1.4), rh = H / 4; ax.clear();
+    R.forEach(function (r, i) {
+      var y0 = i * rh, x0 = b.port ? 6 : 250, ly = b.port ? y0 + 16 : y0 + rh / 2, gap = b.port ? 34 : 70, w = (W - x0 - gap - 6) / 2, ty = b.port ? y0 + 30 : y0 + 6;
+      label(c, r[0] + r[1], 6, ly, { color: col[i], size: b.port ? 17 : 22 });
+      if (i) line(c, [[4, y0], [W - 4, y0]], K.GRID, 1.5);
+      function wave(X0, e, color, wd, dash) { var f = 5 - (i === 0 ? 2 * e : 0), a = 1 + (i === 1 ? .9 * e : 0), o = i === 2 ? .85 * e : 0, p = i === 3 ? -Math.PI * .5 * e : 0; part(ax, X0, ty, X0 + w, y0 + rh - 6, 0, 1, -2, 2); ax.fn(function (t) { return o + a * Math.sin(2 * Math.PI * f * t + p); }, { color: color, width: wd, dash: dash, n: 400 }); }
+      if (i === 2) { part(ax, x0, ty, W - 6, y0 + rh - 6, 0, 1, -2, 2); ax.poly([[0, 0], [1, 0]], { color: K.MUT, width: 1.4 }); label(c, '0', x0 - 6, ax.Y(0), { color: K.MUT, size: 15, align: 'right' }); }
+      wave(x0, 0, K.BLUE, 3.2); wave(x0 + w + gap, 0, K.SOFT, 2, [5, 5]); wave(x0 + w + gap, e, col[i], 3.6);
+      arrow(c, x0 + w + gap * .2, ty + (y0 + rh - 6 - ty) / 2 - (i === 2 ? 12 : 0), x0 + w + gap * .8, ty + (y0 + rh - 6 - ty) / 2 - (i === 2 ? 12 : 0), { color: K.MUT, width: b.port ? 2.5 : 3.5 });
+    });
+  }, 2.8);
+});
+
+
+/* ============================================================
+   SMOOTHING: EMG at 1010 Hz with a moving average, 51 points to start with
    ============================================================ */
 var EMG = (function () {
-  /* a burst pattern with interference-EMG-like content on top */
-  var n = 900, r = rng(4242), out = [], i, t, env;
-  for (i = 0; i < n; i++) {
-    t = i / n * 3;
-    env = 0.12 +
-      0.95 * Math.exp(-Math.pow((t - 0.55) / 0.18, 2)) +
-      0.70 * Math.exp(-Math.pow((t - 1.55) / 0.22, 2)) +
-      0.85 * Math.exp(-Math.pow((t - 2.45) / 0.16, 2));
-    out.push(env * r());
-  }
-  return out;
+  var n = 4040, g = gauss(n, 77), o = [], i, t, B = [[.86, .09, .62], [1.86, .10, .34], [2.12, .12, .62], [2.42, .11, .82], [3.18, .07, .62], [3.40, .09, .85]];
+  for (i = 0; i < n; i++) { t = i / 1010; o.push(Math.abs(g[i]) * (.018 + B.reduce(function (s, b) { return Math.max(s, b[2] * .62 * Math.exp(-Math.pow((t - b[0]) / b[1], 2))); }, 0))); }
+  return o;
 })();
-
-D.register('smooth', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 900, h: port ? 400 : 400,
-                            padl: 60, padr: 20, padt: 20, padb: 46 });
-  var out = readout(u.ctl);
-  var win = 51, rect = true;
-  var P = [{ pt: 16, pb: 226 }, { pt: 196, pb: 46 }];
-  var N = EMG.length, DUR = 3;
-
+D.register('smooth', function (node) {
+  var b = fig(node, 1120, 430, 430, 520, 'read'), ax = b.ax, win = 51, N = EMG.length, S = [0], i;
+  for (i = 0; i < N; i++) S.push(S[i] + EMG[i]);
   function draw() {
-    var c = ax.c, K = C(), i;
-    ax.clear();
-    var raw = rect ? EMG.map(Math.abs) : EMG;
-    var av = movingAverage(raw, win);
-
-    /* top: the signal as recorded */
-    ax.pt = P[0].pt; ax.pb = P[0].pb;
-    ax.setRange(0, DUR, rect ? 0 : -1.2, 1.2);
-    ax.frame({ grid: true, xticks: [0, 0.5, 1, 1.5, 2, 2.5, 3],
-               yticks: rect ? [0, 0.5, 1] : [-1, 0, 1],
-               ylabel: rect ? 'rectified EMG' : 'raw EMG', ysize: 12.5,
-               xfmt: function (v) { return v.toFixed(1); },
-               yfmt: function (v) { return v.toFixed(1); } });
-    var pr = [];
-    for (i = 0; i < N; i++) pr.push([i / N * DUR, raw[i]]);
-    ax.poly(pr, { color: K.SOFT, width: 0.9 });
-
-    /* bottom: the same thing with the window run over it */
-    ax.pt = P[1].pt; ax.pb = P[1].pb;
-    ax.setRange(0, DUR, 0, 0.62);
-    ax.frame({ grid: true, xticks: [0, 0.5, 1, 1.5, 2, 2.5, 3], yticks: [0, 0.2, 0.4, 0.6],
-               xlabel: 'Time (s)', ylabel: 'moving average', ysize: 12.5,
-               xfmt: function (v) { return v.toFixed(1); },
-               yfmt: function (v) { return v.toFixed(1); } });
-    var pa = [];
-    for (i = 0; i < N; i++) pa.push([i / N * DUR, av[i]]);
-    ax.poly(pa, { color: K.ACC, width: 2.6 });
-
-    /* the window itself, drawn to scale so its width means something */
-    var wsec = win / N * DUR, cx = 1.05;
-    ax.rect(cx - wsec / 2, 0, cx + wsec / 2, 0.62, { fill: K.FILL, stroke: K.BLUE, dash: [4, 3] });
-    label(c, win + ' samples = ' + fmt(wsec * 1000, 0) + ' ms', ax.X(cx), ax.Y(0.56),
-          { color: K.BLUE, size: 12, align: 'center', plate: true });
-
-    ax.pt = P[0].pt; ax.pb = P[0].pb;
-    out.innerHTML =
-      'window of <b>' + win + '</b> samples &nbsp;·&nbsp; ' +
-      fmt(win / N * DUR * 1000, 0) + ' ms at this sample rate' +
-      '<span class="hint">A wider window is a smoother line — and a later, lower, blunter ' +
-      'one. Watch the height of the bursts fall and their edges soften as the window grows past ' +
-      'the length of the burst itself. Simple averaging gets rid of noisy spikes, but it cannot ' +
-      'tell a spike from a fast real change.</span>';
+    var c = ax.c, K = C(), H = b.H, W = b.W, h = (H - 52 - 34) / 2, av = [], raw = [], k = (win - 1) / 2; ax.clear();
+    for (i = 0; i < N; i++) { var a = Math.max(0, i - k), z = Math.min(N, i + k + 1); raw.push([i / 1010, EMG[i]]); av.push([i / 1010, (S[z] - S[a]) / (z - a)]); }
+    part(ax, 62, 10, W - 14, 10 + h, 0, 4, 0, 1.6); ax.frame({ grid: true, yticks: [0, .5, 1, 1.5], ylabel: 'EMG (mV)', yfmt: d1, ylabelx: 4, ysize: 15 }); ax.poly(raw, { color: K.MUT, width: 1 });
+    var w = win / 1010, x0 = 2.12 - w / 2; c.save(); c.fillStyle = K.ACCFILL; c.fillRect(ax.X(x0), ax.pt, Math.max(2, ax.X(x0 + w) - ax.X(x0)), h); c.restore(); label(c, 'window', ax.X(x0) - 8, ax.pt + 14, { color: K.ACC, size: 16, align: 'right' });
+    part(ax, 62, H - 52 - h, W - 14, H - 52, 0, 4, 0, .62); ax.frame({ grid: true, xticks: [0, 1, 2, 3, 4], yticks: [0, .2, .4, .6], xlabel: 'Time (s)', ylabel: 'averaged', yfmt: d1, ylabelx: 4, ysize: 15 }); ax.poly(av, { color: K.ACC, width: 2.8 });
+    b.out.innerHTML = 'every point is the average of <b>' + win + '</b> samples: <b>' + fmt(win / 1010 * 1000, 0) + ' ms</b> of EMG';
   }
-
-  slider(u.ctl, 'Window', 3, 301, 2, win, function (v) { return fmt(v, 0) + ' pts'; },
-    function (v) { win = v; draw(); }, { scale: 5, tick: function (v) { return fmt(v, 0); } });
-  var r = ctlRow(u.ctl);
-  var rb = el('button', 'ibtn' + (rect ? ' on' : ''), 'Full-wave rectified');
-  rb.addEventListener('click', function () {
-    rect = !rect; rb.classList.toggle('on', rect); draw();
-  });
-  r.appendChild(rb);
-  node._draw = draw;
-  draw();
+  slider(b.ctl, 'Window (points)', 1, 301, 2, win, function (v) { return fmt(v, 0); }, function (v) { win = v; draw(); });
+  node._draw = draw; draw();
 });
 
 
 /* ============================================================
-   4. CURVE FITTING
-   A function put through the data rather than a version of the data. The
-   order of the polynomial is the whole argument: too low and it cannot
-   follow the signal, too high and it starts following the noise.
+   CURVE FITTING
    ============================================================ */
-var FITDATA = (function () {
-  var r = rng(777), xs = [], ys = [], i, x;
-  for (i = 0; i < 40; i++) {
-    x = i / 39 * 12;
-    xs.push(x);
-    ys.push(Math.sin(2 * Math.PI * 0.12 * x) + 0.35 * Math.sin(2 * Math.PI * 0.4 * x) + 0.45 * r());
-  }
-  return { xs: xs, ys: ys };
-})();
-
-D.register('fit', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 860, h: port ? 360 : 380,
-                            padl: 58, padr: 20, padt: 20, padb: 48 });
-  var out = readout(u.ctl);
-  var order = 3, mode = 'poly';
-
+D.register('fit', function (node) {
+  var b = fig(node, 700, 420, 430, 380, 'read'), ax = b.ax, order = 3, mode = 'poly', sg;
   function draw() {
-    var c = ax.c, K = C(), i, x;
-    ax.clear();
-    ax.setRange(-0.3, 12.3, -2.2, 2.2);
-    ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8, 10, 12], yticks: [-2, -1, 0, 1, 2],
-               xlabel: 'Time (s)', ylabel: 'amplitude',
-               yfmt: function (v) { return v.toFixed(0); } });
+    var K = C(), y, i, q; ax.clear(); part(ax, 50, 14, b.W - 12, b.H - 50, 0, 12.5, -2.2, 2.2);
+    ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8, 10, 12], yticks: [-2, -1, 0, 1, 2], xlabel: 'Time (s)', yfmt: d0 });
+    var pts = zip(ND.x, ND.y); ax.poly(pts, { color: K.SOFT, width: 1.2 }); ax.dots(pts, { color: K.MUT, r: 3.4 });
+    if (mode === 'spline') {
+      var sp = [], Y = ND.y; for (i = 0; i < Y.length - 1; i++) for (q = 0; q < 8; q++) { var t = q / 8, p0 = Y[Math.max(0, i - 1)], p1 = Y[i], p2 = Y[i + 1], p3 = Y[Math.min(Y.length - 1, i + 2)]; sp.push([ND.x[i] + (ND.x[i + 1] - ND.x[i]) * t, .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)]); }
+      ax.poly(sp, { color: K.ACC, width: 3 }); b.out.innerHTML = 'the spline goes through <b>every point</b>';
+    } else {
+      y = ndPoly(mode === 'linear' ? 1 : order); ax.poly(zip(ND.x, y), { color: K.ACC, width: 4 });
+      b.out.innerHTML = (mode === 'linear' ? '<b>straight line</b>' : 'polynomial of degree <b>' + order + '</b>') + ': the points are on average <b>' + fmt(rms(y.map(function (v, k) { return v - ND.y[k]; })), 2) + '</b> away from the line';
+    }
+  }
+  sg = seg(ctlRow(b.ctl), [['poly', 'polynomial'], ['spline', 'spline'], ['linear', 'linear']], mode, function (v) { mode = v; draw(); });
+  slider(b.ctl, 'Polynomial order', 2, 15, 1, order, function (v) { return fmt(v, 0); }, function (v) { order = v; mode = 'poly'; Array.prototype.forEach.call(sg.children, function (x, i) { x.classList.toggle('on', !i); }); draw(); });
+  node._draw = draw; draw();
+});
 
-    var pts = FITDATA.xs.map(function (v, i2) { return [v, FITDATA.ys[i2]]; });
-    ax.poly(pts, { color: K.SOFT, width: 1.2 });
-    ax.dots(pts, { color: K.MUT, r: 3 });
 
-    var f, name;
-    if (mode === 'linear') {
-      f = polyFit(FITDATA.xs, FITDATA.ys, 1); name = 'straight line';
-    } else if (mode === 'spline') {
-      /* a natural-looking spline through every point: piecewise cubic
-         Catmull-Rom, which is the "follows every point" end of the choice */
-      name = 'spline through every point';
-      f = null;
-      var sp = [];
-      for (i = 0; i < FITDATA.xs.length - 1; i++) {
-        var p0 = i > 0 ? FITDATA.ys[i - 1] : FITDATA.ys[i];
-        var p1 = FITDATA.ys[i], p2 = FITDATA.ys[i + 1];
-        var p3 = i + 2 < FITDATA.ys.length ? FITDATA.ys[i + 2] : p2;
-        for (var q = 0; q < 12; q++) {
-          var t2 = q / 12, t3 = t2 * t2, t4 = t3 * t2;
-          var yv = 0.5 * ((2 * p1) + (-p0 + p2) * t2 +
-                          (2 * p0 - 5 * p1 + 4 * p2 - p3) * t3 +
-                          (-p0 + 3 * p1 - 3 * p2 + p3) * t4);
-          sp.push([FITDATA.xs[i] + (FITDATA.xs[i + 1] - FITDATA.xs[i]) * t2, yv]);
-        }
+/* ============================================================
+   DECOMPOSE AND RECONSTRUCT: ten sine waves and their sum
+   The amplitudes are read from the bar chart of the original slide; the waves
+   line up at one moment, which gives the single up and down of the original.
+   ============================================================ */
+var TEN = [2.6, 3.8, 3.8, 3.0, 1.7, .45, .5, .7, .47, .35];
+D.register('decomp', function (node) {
+  var b = fig(node, 720, 560, 430, 860, false), ax = b.ax;
+  function wv(k, t) { return -TEN[k] * Math.sin(2 * Math.PI * (k + 1) * (t - .55)); }
+  plays(node, function (s) {
+    var c = ax.c, K = C(), W = b.W, H = b.H, p = b.port, q = Math.min(10, (s % 12) / .9), n = Math.floor(q), i, xr = p ? W - 8 : 412, sumH = 118, top = 36, bot = (p ? 520 : H) - sumH - 34, rh = (bot - top) / 10; ax.clear();
+    label(c, 'Time Domain', (54 + xr) / 2, 14, { color: K.BLUE, size: 18, align: 'center' });
+    for (i = 0; i < 10; i++) {
+      part(ax, 58, top + i * rh + 2, xr, top + (i + 1) * rh - 2, 0, 1, -4, 4); var on = i < n || (i === n && q < 10);
+      label(c, (i + 1) + ' Hz', 50, ax.Y(0), { color: on ? K.INK : K.MUT, size: 15, align: 'right' }); line(c, [[58, ax.Y(0)], [xr, ax.Y(0)]], K.GRID, 1.5);
+      c.save(); c.globalAlpha = i < n ? 1 : i === n ? .25 + .75 * (q - n) : .22; ax.fn(wv.bind(null, i), { color: K.BLUE, width: 2.4, n: 260 }); c.restore();
+    }
+    part(ax, 58, bot + 12, xr, bot + 12 + sumH, 0, 1, -19, 19); line(c, [[8, bot + 4], [xr, bot + 4]], K.INK, 1.6); label(c, 'sum', 50, ax.Y(0), { color: K.ACC, size: 17, align: 'right' }); line(c, [[58, ax.Y(0)], [xr, ax.Y(0)]], K.GRID, 1.5);
+    ax.fn(function (t) { var v = 0, k; for (k = 0; k < Math.min(10, Math.ceil(q)); k++) v += wv(k, t) * Math.min(1, q - k); return v; }, { color: K.ACC, width: 3.6, n: 400 });
+    label(c, 'one second', (58 + xr) / 2, bot + sumH + 24, { color: K.INK, size: 15, align: 'center' });
+    var fx = p ? 58 : 492, fy = p ? 590 : top + 6; label(c, 'Frequency Domain', (fx + W) / 2, p ? 562 : 14, { color: K.BLUE, size: 18, align: 'center' });
+    part(ax, fx, fy, W - 8, H - 52, .4, 10.6, 0, 4.2); ax.frame({ grid: true, yticks: [0, 1, 2, 3, 4], ylabel: 'amplitude (mV)', ylabelx: fx - 48, ysize: 15, xlabel: 'Frequency (Hz)' });
+    for (i = 0; i < 10; i++) { var h = TEN[i] * Math.max(0, Math.min(1, q - i)), bw = (W - 8 - fx) / 10.2 * .7; c.save(); c.fillStyle = K.PANEL; c.fillRect(ax.X(i + 1) - bw / 2, ax.Y(TEN[i]), bw, ax.Y(0) - ax.Y(TEN[i])); c.fillStyle = K.BLUE; c.fillRect(ax.X(i + 1) - bw / 2, ax.Y(h), bw, ax.Y(0) - ax.Y(h)); c.restore(); label(c, String(i + 1), ax.X(i + 1), H - 38, { color: K.MUT, size: 15, align: 'center' }); }
+  }, 10);
+});
+
+
+/* ============================================================
+   TIME DOMAIN ABOVE, FREQUENCY DOMAIN BELOW: 1 Hz, 5 Hz, 2 Hz + 30 Hz
+   ============================================================ */
+D.register('fourier', function (node) {
+  var b = fig(node, 1120, 440, 430, 760), ax = b.ax, noise = 0, FS = 256, nz = gauss(FS, 303), FM = 45;
+  var S = [['1 Hz', [[1, 1]]], ['5 Hz', [[5, 1]]], ['2 Hz + 30 Hz', [[2, 1], [30, .4]]]];
+  function draw() {
+    var c = ax.c, K = C(), W = b.W, H = b.H, p = b.port, i; ax.clear();
+    S.forEach(function (s, k) {
+      var x = [], y = [], t; for (i = 0; i < FS; i++) { t = i / FS; x.push(t); y.push(s[1].reduce(function (a, q) { return a + q[1] * Math.sin(2 * Math.PI * q[0] * t); }, noise * nz[i])); }
+      var sp = dft(y, FS).filter(function (q) { return q.f <= FM; });
+      var L = p ? 46 : 62 + k * ((W - 74 + 44) / 3), w = p ? 164 : (W - 74 - 88) / 3, y0 = p ? 34 + k * 242 : 34, h = p ? 150 : 150, first = p || !k;
+      label(c, s[0], p ? 46 : L + w / 2, y0 - 16, { color: K.BLUE, size: 18, align: p ? 'left' : 'center' });
+      part(ax, L, y0, L + w, y0 + h, 0, 1, -2, 2); ax.frame({ grid: true, xticks: p ? [0, 1] : [0, .5, 1], yticks: [-2, -1, 0, 1, 2], yfmt: first ? d0 : function () { return ''; }, xfmt: p ? d0 : d1, ylabel: !p && !k ? 'Time Domain' : null, ylabelx: 2, ysize: 16 }); ax.poly(zip(x, y), { color: K.BLUE, width: 2.2 });
+      label(c, 'Time (s)', L + w / 2, y0 + h + 30, { size: 15, align: 'center' });
+      var L2 = p ? 262 : L, y2 = p ? y0 : 262; part(ax, L2, y2, L2 + w - (p ? 4 : 0), y2 + h - (p ? 0 : 22), 0, FM, 0, 1.15);
+      ax.frame({ grid: true, xticks: p ? [0, 20, 40] : [0, 10, 20, 30, 40], yticks: [0, .5, 1], yfmt: first ? d1 : function () { return ''; }, ylabel: !p && !k ? 'Freq. Domain' : null, ylabelx: 2, ysize: 16 });
+      sp.forEach(function (q) { if (q.a > .004) { var big = s[1].some(function (z) { return z[0] === q.f; }); ax.poly([[q.f, 0], [q.f, q.a]], { color: big ? K.ACC : K.MUT, width: big ? 5 : 2.4 }); } });
+      label(c, 'Frequency (Hz)', L2 + w / 2, y2 + h + (p ? 30 : 8), { size: 15, align: 'center' });
+    });
+  }
+  slider(b.ctl, 'Random noise', 0, .6, .05, noise, function (v) { return v ? fmt(v, 2) : 'none'; }, function (v) { noise = v; draw(); });
+  node._draw = draw; draw();
+});
+
+
+/* ============================================================
+   FROM THE TIME DOMAIN TO THE FREQUENCY DOMAIN BY TURNING
+   A square wave (red) and the sine waves that make it up, lined up behind it by
+   frequency. Seen from the front they are a time graph, from the side a
+   frequency graph.
+   ============================================================ */
+D.register('ft3d', function (node) {
+  var b = fig(node, 1120, 500, 430, 400), ax = b.ax, KS = [1, 3, 5, 7, 9, 11], v = 0, NV = 61;
+  function A(k) { return 4 / Math.PI / k; }
+  function draw() {
+    var c = ax.c, K = C(), W = b.W, H = b.H, p = b.port, a = v / (NV - 1) * Math.PI / 2, mid = Math.sin(2 * a), tl = .24 * mid, S = (p ? 126 : 222) * (1 - (p ? .2 : .2) * mid), cx = W / 2, cy = H / 2 + (p ? 8 : 10) - 28 * mid, ct = Math.cos(tl), st = Math.sin(tl), i; ax.clear();
+    /* x: time −1.5…1.5, y: frequency (depth) −1.2…1.2, z: size */
+    function P(x, y, z) { var ux = x * Math.cos(a) + y * Math.sin(a), d = -x * Math.sin(a) + y * Math.cos(a), s = 1 / (1 + d * .10 * mid); return [cx + ux * S * s * (p ? 1 : 1.25), cy - (z * ct * .58 + d * st * .9) * S * s]; }
+    function fy(k) { return -1.12 + (k - 0) / 12 * 2.24; }
+    function quad(q, f) { c.save(); c.fillStyle = f; c.strokeStyle = K.SOFT; c.lineWidth = 1.5; c.beginPath(); q.forEach(function (r, j) { var o = P(r[0], r[1], r[2]); j ? c.lineTo(o[0], o[1]) : c.moveTo(o[0], o[1]); }); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+    var X = 1.5, Y = 1.24, Z = 1.45, f = Math.cos(a), g = Math.sin(a);
+    c.globalAlpha = .55 + .45 * f; quad([[-X, -Y, -Z], [X, -Y, -Z], [X, -Y, Z], [-X, -Y, Z]], K.FILL0);
+    c.globalAlpha = .1 + .9 * g; quad([[X, -Y, -Z], [X, Y, -Z], [X, Y, Z], [X, -Y, Z]], K.FILL0); c.globalAlpha = 1;
+    function wave(y, fn, col, w, al) { c.save(); c.globalAlpha = al; c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); for (var j = 0; j <= 360; j++) { var t = j / 360 * 2, o = P(-X + t * X, y, fn(t)); j ? c.lineTo(o[0], o[1]) : c.moveTo(o[0], o[1]); } c.stroke(); c.restore(); }
+    for (i = KS.length - 1; i >= 0; i--) (function (k) { var y = fy(k); wave(y, function () { return 0; }, K.SOFT, 1, .5); wave(y, function (t) { return A(k) * Math.sin(2 * Math.PI * k * t); }, K.BLUE, p ? 1.8 : 2.6, .9 - .72 * Math.pow(g, 6)); })(KS[i]);
+    /* the frequency graph on the end wall */
+    c.save(); c.globalAlpha = Math.pow(g, 1.6); var o0 = P(X, -Y, 0), o1 = P(X, Y, 0); line(c, [o0, o1], K.INK, 2);
+    KS.forEach(function (k) { var u = P(X, fy(k), 0), t = P(X, fy(k), A(k)); line(c, [u, t], K.BLUE, p ? 6 : 10); });
+    c.globalAlpha = Math.max(0, (g - .985) / .015); KS.forEach(function (k) { var u = P(X, fy(k), 0); label(c, String(k), u[0], u[1] + 18, { color: K.MUT, size: p ? 14 : 17, align: 'center' }); }); label(c, 'Frequency (Hz)', cx, cy + (p ? 46 : 58), { size: p ? 15 : 18, align: 'center' }); c.restore();
+    /* the sum, in front */
+    wave(-Y, function (t) { return KS.reduce(function (s, k) { return s + A(k) * Math.sin(2 * Math.PI * k * t); }, 0); }, K.ACC, p ? 3.2 : 4.6, 1 - .97 * Math.pow(g, 5));
+    c.save(); c.globalAlpha = Math.max(0, (f - .985) / .015); label(c, 'Time (s)', cx, H - (p ? 14 : 14), { size: p ? 15 : 18, align: 'center' }); c.restore();
+    label(c, v < NV * .2 ? 'Time Domain' : v > NV * .8 ? 'Frequency Domain' : 'Time Domain  →  Frequency Domain', cx, 18, { color: v > NV * .8 ? K.BLUE : K.ACC, size: p ? 18 : 22, align: 'center' });
+  }
+  var on = false, raf, t0 = 0, s = slider(b.ctl, 'Point of view', 0, NV - 1, 1, 28, function (x) { return x < 12 ? 'front' : x > 48 ? 'side' : 'turning'; }, function (x) { if (!on) { v = x; draw(); } });
+  v = 28;
+  function stop() { on = false; cancelAnimationFrame(raf); }
+  function loop(ts) { if (!on) return; if (!t0) t0 = ts; var q = (ts - t0) / 1000 % 11, e = q < 2 ? 0 : q < 5 ? ease((q - 2) / 3) : q < 7.6 ? 1 : 1 - ease((q - 7.6) / 3); v = e * (NV - 1); s.quiet(Math.round(v)); draw(); raf = requestAnimationFrame(loop); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { s.input.addEventListener(e, stop, { passive: true }); });
+  /* or turn it by hand */
+  (function (cv, hold) { cv.style.touchAction = 'pan-y'; cv.style.cursor = 'grab'; cv.setAttribute('data-prevent-swipe', ''); cv.addEventListener('pointerdown', function (e) { stop(); hold = [e.clientX, v]; cv.style.cursor = 'grabbing'; try { cv.setPointerCapture(e.pointerId); } catch (x) {} e.stopPropagation(); }); cv.addEventListener('pointermove', function (e) { if (!hold) return; v = Math.max(0, Math.min(NV - 1, hold[1] - (e.clientX - hold[0]) / cv.getBoundingClientRect().width * 100)); s.quiet(Math.round(v)); draw(); e.stopPropagation(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { cv.addEventListener(t, function () { hold = null; cv.style.cursor = 'grab'; }); }); })(b.cv, null);
+  node._start = function () { stop(); if (still()) return; on = true; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { stop(); v = 28; s.quiet(28); draw(); };
+  node._draw = draw; draw();
+});
+
+
+/* ============================================================
+   REBUILDING A NOISY SIGNAL FROM ITS STRONGEST COMPONENTS
+   ============================================================ */
+D.register('rebuild', function (node) {
+  var N = 400, FS = 200, T = 2, g = gauss(N, 808), x = [], y = [], i, k, co = [], KEEP = [1, 2, 3, 5, 10, 20, 50, 100, 200], n = 3;
+  for (i = 0; i < N; i++) { x.push(i / FS); y.push(Math.sin(2 * Math.PI * x[i]) + 1.0 * Math.sin(4 * Math.PI * x[i]) + .9 * Math.sin(6 * Math.PI * x[i]) + .34 * g[i]); }
+  for (k = 0; k <= N / 2; k++) { var a = 0, q = 0; for (i = 0; i < N; i++) { a += y[i] * Math.cos(2 * Math.PI * k * i / N); q += y[i] * Math.sin(2 * Math.PI * k * i / N); } var m = k === 0 || k === N / 2 ? 1 / N : 2 / N; co.push({ k: k, a: a * m, b: q * m, s: Math.hypot(a, q) * m }); }
+  var order = co.slice().sort(function (p, r) { return r.s - p.s; }), sums = KEEP.map(function (n) { var o = y.map(function () { return 0; }); order.slice(0, n >= 200 ? 999 : n).forEach(function (w) { for (var j = 0; j < N; j++) o[j] += w.a * Math.cos(2 * Math.PI * w.k * j / N) + w.b * Math.sin(2 * Math.PI * w.k * j / N); }); return o; });
+  var b = fig(node, 700, 470, 430, 560, 'read'), ax = b.ax, at = 2;
+  function draw() {
+    var c = ax.c, K = C(), W = b.W, H = b.H, p = b.port, n = KEEP[at], on = {}; ax.clear(); order.slice(0, n >= 200 ? 999 : n).forEach(function (w) { on[w.k] = 1; });
+    line(c, [[56, 12], [88, 12]], K.SOFT, 4); label(c, 'noisy signal', 96, 12, { color: K.MUT, size: 16 }); line(c, [[p ? 216 : 236, 12], [p ? 248 : 268, 12]], K.ACC, 4); label(c, 'rebuilt', p ? 256 : 276, 12, { color: K.ACC, size: 16 });
+    part(ax, 56, 32, W - 10, p ? 262 : 236, 0, T, -3.6, 3.6); ax.frame({ grid: true, xticks: [0, .5, 1, 1.5, 2], yticks: [-3, 0, 3], yfmt: d0, xfmt: d1 }); ax.poly(zip(x, y), { color: K.SOFT, width: 1.6 }); ax.poly(zip(x, sums[at]), { color: K.ACC, width: n > 30 ? 2 : 3.4 }); label(c, 'Time (s)', (46 + W) / 2, (p ? 262 : 236) + 34, { size: 15, align: 'center' });
+    part(ax, 56, p ? 326 : 292, W - 10, H - 52, -.6, 30, 0, 1.12); ax.frame({ grid: true, xticks: [0, 5, 10, 15, 20, 25, 30], yticks: [0, .5, 1], yfmt: d1, xlabel: 'Frequency (Hz)' });
+    co.forEach(function (w) { var f = w.k / T; if (f > 30) return; ax.poly([[f, 0], [f, w.s]], { color: on[w.k] ? K.ACC : K.SOFT, width: p ? 3 : 5 }); });
+    b.out.innerHTML = at === KEEP.length - 1 ? 'with <b>all</b> the components the noise is back too' : n < 3 ? 'the <b>' + (n === 1 ? 'strongest component' : '2 strongest components') + '</b>: not the whole signal yet' : n === 3 ? 'the <b>3</b> strongest components: the signal <b class="g">without the noise</b>' : 'the <b>' + n + '</b> strongest components: more and more noise';
+  }
+  selfslide(node, b.ctl, 'Components kept', KEEP.length, 2, function (i) { return i === KEEP.length - 1 ? 'all' : String(KEEP[i]); }, function (i) { at = i; draw(); }, 1.5);
+  node._draw = draw; draw();
+});
+
+
+/* ============================================================
+   THE TYPES OF FILTER, and the phase lag
+   ============================================================ */
+function lpf(x, fc, fs) { var w = Math.tan(Math.PI * fc / fs), k1 = Math.SQRT2 * w, k2 = w * w, a0 = k2 / (1 + k1 + k2), b1 = 2 * a0 * (1 / k2 - 1), b2 = 1 - (4 * a0 + b1), y = [], i; for (i = 0; i < x.length; i++) y.push(a0 * (x[i] + 2 * (x[i - 1] || 0) + (x[i - 2] || 0)) + b1 * (y[i - 1] || 0) + b2 * (y[i - 2] || 0)); return y; }
+D.register('types', function (node) {
+  var b = fig(node, 680, 580, 430, 640, false), ax = b.ax, E = 26;
+  function L(f, c) { return 1 / Math.sqrt(1 + Math.pow(f / c, E)); } function Hh(f, c) { return f <= 0 ? 0 : 1 / Math.sqrt(1 + Math.pow(c / f, E)); }
+  var R = [['low-pass', function (f) { return L(f, 4); }], ['high-pass', function (f) { return Hh(f, 6); }], ['band-pass', function (f) { return L(f, 6.6) * Hh(f, 3.4); }], ['band stop', function (f) { return Math.min(1, L(f, 3.4) + Hh(f, 6.6)); }], ['notch', function (f) { return 1 - Math.exp(-Math.pow((f - 5) / .22, 2)); }], ['phase lag']];
+  var FS = 200, x = [], i; for (i = 0; i < 700; i++) x.push(Math.sin(2 * Math.PI * i / FS)); var y = lpf(x, 3, FS);
+  function draw() {
+    var c = ax.c, K = C(), g = b.port ? 18 : 26, w = (b.W - g) / 2, h = (b.H - 4) / 3; ax.clear();
+    R.forEach(function (r, i) {
+      var x0 = (i % 2) * (w + g), y0 = Math.floor(i / 2) * h; label(c, r[0], x0 + 4, y0 + 18, { color: i === 5 ? K.ORG : i < 2 ? K.ACC : K.BLUE, size: b.port ? 17 : 19 });
+      if (r[1]) {
+        part(ax, x0 + 6, y0 + 38, x0 + w - 4, y0 + h - 34, 0, 10, 0, 1.12); c.save(); c.fillStyle = K.FILL; c.beginPath(); c.moveTo(ax.X(0), ax.Y(0)); for (var f = 0; f <= 10; f += .02) c.lineTo(ax.X(f), ax.Y(r[1](f))); c.lineTo(ax.X(10), ax.Y(0)); c.fill(); c.restore();
+        ax.fn(r[1], { color: K.BLUE, width: 3, n: 500 }); ax.frame({}); label(c, 'Frequency', x0 + w / 2, y0 + h - 18, { color: K.MUT, size: 15, align: 'center' });
+      } else {
+        part(ax, x0 + 6, y0 + 38, x0 + w - 4, y0 + h - 34, 0, 1.5, -1.15, 1.3); var p = [], q = []; for (var j = 0; j <= 300; j++) { p.push([j / FS, x[400 + j]]); q.push([j / FS, y[400 + j]]); }
+        ax.poly(p, { color: K.MUT, width: 2.4, dash: [6, 5] }); ax.poly(q, { color: K.ORG, width: 3.4 }); ax.frame({}); label(c, 'Time', x0 + w / 2, y0 + h - 18, { color: K.MUT, size: 15, align: 'center' });
+        if (!b.port) label(c, 'before', x0 + w - 6 - (b.port ? 70 : 78), y0 + 18, { color: K.MUT, size: 15, align: 'right' }); label(c, 'filtered', x0 + w - 6, y0 + 18, { color: K.ORG, size: 15, align: 'right' });
       }
-      ax.poly(sp, { color: K.ACC, width: 2.6 });
-    } else {
-      f = polyFit(FITDATA.xs, FITDATA.ys, order);
-      name = 'polynomial of degree ' + order;
-    }
-    if (f) {
-      var line = [];
-      for (x = 0; x <= 12; x += 0.05) line.push([x, f(x)]);
-      ax.poly(line, { color: K.ACC, width: 2.8 });
-    }
-
-    var resid = FITDATA.xs.map(function (xv, i2) {
-      return FITDATA.ys[i2] - (f ? f(xv) : FITDATA.ys[i2]);
     });
-    out.innerHTML =
-      name + (f ? ' &nbsp;·&nbsp; residual RMS <b>' + fmt(rms(resid), 3) + '</b>' : '') +
-      '<span class="hint">' +
-      (mode === 'spline'
-        ? 'A spline is made to pass through every point — which means it passes through ' +
-          'every piece of noise too. Useful when the points are trusted, dangerous when they are not.'
-        : mode === 'linear'
-          ? 'A straight line is the strongest possible assumption about the data: two numbers ' +
-            'describe the whole record.'
-          : 'Raise the order and the residual always falls — that is arithmetic, not insight. ' +
-            'Somewhere past a handful of terms the curve stops describing the signal and starts ' +
-            'describing this particular sample of noise.') +
-      '</span>';
   }
-
-  seg(ctlRow(u.ctl), [['linear', 'linear'], ['poly', 'polynomial'], ['spline', 'spline']], mode,
-      function (v) { mode = v; draw(); });
-  slider(u.ctl, 'Polynomial order', 1, 15, 1, order, function (v) { return fmt(v, 0); },
-    function (v) { order = v; mode = 'poly'; draw(); },
-    { scale: 5, tick: function (v) { return fmt(v, 0); } });
-  node._draw = draw;
-  draw();
+  node._draw = draw; draw();
 });
 
 
 /* ============================================================
-   5. TIME DOMAIN ↔ FREQUENCY DOMAIN
-   Build a signal out of sine waves and watch the spectrum name the ones you
-   used. The lecture's own three examples are the chips: 1 Hz, 5 Hz, and
-   2 Hz + 30 Hz.
+   DIGITAL FILTERING: the recording and three filters side by side
    ============================================================ */
-D.register('fourier', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 960, h: port ? 420 : 400,
-                            padl: 56, padr: 20, padt: 20, padb: 50 });
-  var out = readout(u.ctl);
-  var FS = 256, DUR = 1;
-  /* [frequency, amplitude] — the components the user can dial in */
-  var comps = [{ f: 2, a: 1 }, { f: 30, a: 0.4 }, { f: 0, a: 0 }];
-  var noise = 0;
-
-  function build2() {
-    var x = [], t, i, v, nz = noiseArray(FS, 99);
-    for (i = 0; i < FS; i++) {
-      t = i / FS * DUR;
-      v = 0;
-      comps.forEach(function (c2) { if (c2.f > 0) v += c2.a * Math.sin(2 * Math.PI * c2.f * t); });
-      v += noise * nz[i];
-      x.push(v);
-    }
-    return x;
-  }
-
-  function draw() {
-    var c = ax.c, K = C(), i;
-    ax.clear();
-    var x = build2(), sp = dft(x, FS);
-    var amax = Math.max(1.2, Math.max.apply(null, x.map(Math.abs)) * 1.15);
-
-    /* left: the time domain */
-    var split = port ? null : 470;
-    if (port) {
-      ax.pl = 56; ax.pr = 20; ax.pt = 18; ax.pb = 230;
-    } else {
-      ax.pl = 56; ax.pr = ax.W - 440; ax.pt = 20; ax.pb = 50;
-    }
-    ax.setRange(0, DUR, -amax, amax);
-    ax.frame({ grid: true, xticks: [0, 0.25, 0.5, 0.75, 1], yticks: axisTicks(-amax, amax, 4),
-               xlabel: 'Time (s)', ylabel: 'amplitude',
-               xfmt: function (v) { return v.toFixed(2); },
-               yfmt: function (v) { return v.toFixed(1); } });
-    var pts = [];
-    for (i = 0; i < FS; i++) pts.push([i / FS * DUR, x[i]]);
-    ax.poly(pts, { color: K.BLUE, width: 2 });
-    label(c, 'Time Domain', ax.X(DUR / 2), ax.pt + 10,
-          { color: K.MUT, size: 13, align: 'center' });
-
-    /* right: the frequency domain */
-    if (port) {
-      ax.pl = 56; ax.pr = 20; ax.pt = 232; ax.pb = 46;
-    } else {
-      ax.pl = ax.W - 380; ax.pr = 24; ax.pt = 20; ax.pb = 50;
-    }
-    var fmax = 48;
-    var pmax = Math.max(0.3, Math.max.apply(null, sp.filter(function (s2) { return s2.f <= fmax; })
-                                                  .map(function (s2) { return s2.a; })) * 1.2);
-    ax.setRange(0, fmax, 0, pmax);
-    ax.frame({ grid: true, xticks: [0, 10, 20, 30, 40], yticks: axisTicks(0, pmax, 4),
-               xlabel: 'Frequency (Hz)', ylabel: 'amplitude',
-               ylabelx: port ? 13 : ax.pl - 46,
-               yfmt: function (v) { return v.toFixed(1); } });
-    sp.forEach(function (s2) {
-      if (s2.f > fmax || s2.a < 1e-4) return;
-      ax.poly([[s2.f, 0], [s2.f, s2.a]], { color: K.ACC, width: 2.6 });
-    });
-    label(c, 'Frequency Domain', ax.X(fmax / 2), ax.pt + 10,
-          { color: K.MUT, size: 13, align: 'center' });
-
-    var named = comps.filter(function (c2) { return c2.f > 0 && c2.a > 0.01; })
-                     .map(function (c2) { return fmt(c2.f, 0) + ' Hz'; });
-    out.innerHTML =
-      (named.length ? named.join(' + ') : 'nothing') +
-      (noise > 0.01 ? ' + noise' : '') +
-      '<span class="hint">The same signal, said twice. On the left, amplitude against time — ' +
-      'what the sensor recorded. On the right, amplitude against frequency — which sine waves ' +
-      'it is made of. A Fourier transform is the arithmetic that turns the first into the second.' +
-      (noise > 0.01 ? ' Noise has no single frequency, so it spreads across the whole spectrum ' +
-                      'rather than making a spike.' : '') +
-      '</span>';
-  }
-
-  u.ctl.classList.add('g2');
-  chips(u.ctl, [['a', '1 Hz'], ['b', '5 Hz'], ['c', '2 Hz + 30 Hz'], ['d', '25 + 50 Hz']], 'c',
-    function (v) {
-      if (v === 'a') comps = [{ f: 1, a: 1 }, { f: 0, a: 0 }, { f: 0, a: 0 }];
-      else if (v === 'b') comps = [{ f: 5, a: 1 }, { f: 0, a: 0 }, { f: 0, a: 0 }];
-      else if (v === 'c') comps = [{ f: 2, a: 1 }, { f: 30, a: 0.4 }, { f: 0, a: 0 }];
-      else comps = [{ f: 25, a: 1 }, { f: 50, a: 1 }, { f: 0, a: 0 }];
-      sync(); draw();
-    });
-  var sl = [];
-  ['first', 'second'].forEach(function (nm, i) {
-    sl.push(slider(u.ctl, nm + ' component', 0, 45, 1, comps[i].f,
-      function (v) { return v > 0 ? fmt(v, 0) + ' Hz' : 'off'; },
-      function (v) { comps[i].f = v; if (v > 0 && comps[i].a === 0) comps[i].a = 0.6; draw(); },
-      { scale: 4, tick: function (v) { return fmt(v, 0); } }));
-  });
-  sl.push(slider(u.ctl, 'Random noise', 0, 1.2, 0.05, noise,
-    function (v) { return fmt(v, 2); }, function (v) { noise = v; draw(); },
-    { scale: 4, tick: function (v) { return fmt(v, 1); } }));
-  function sync() { sl[0].quiet(comps[0].f); sl[1].quiet(comps[1].f); }
-  node._draw = draw;
-  draw();
-});
-
-
-/* ============================================================
-   6. DIGITAL FILTERING — the wall of small multiples
-   Slide 22 of the original is one signal seen four ways: the spectrum with
-   the filter's own response drawn over it, and underneath, what comes out.
-   Four columns is the right answer to "how many graphs" — the comparison is
-   the point, and a filter you cannot see beside the others teaches nothing.
-   ============================================================ */
-
-/* lay a grid of small panels out inside one Axes canvas */
-function grid(ax, cols, rows, o) {
-  o = o || {};
-  var W = ax.W, H = ax.H;
-  var l = o.l == null ? 52 : o.l, r = o.r == null ? 12 : o.r;
-  var t = o.t == null ? 30 : o.t, b = o.b == null ? 46 : o.b;
-  var gx = o.gx == null ? 24 : o.gx, gy = o.gy == null ? 36 : o.gy;
-  var cw = (W - l - r - (cols - 1) * gx) / cols;
-  var rh = (H - t - b - (rows - 1) * gy) / rows;
-  return function (ci, ri) {
-    ax.pl = l + ci * (cw + gx);
-    ax.pr = W - (ax.pl + cw);
-    ax.pt = t + ri * (rh + gy);
-    ax.pb = H - (ax.pt + rh);
-    return { w: cw, h: rh, l: ax.pl, t: ax.pt };
-  };
-}
-
-/* the zero-phase magnitude response of the filters this deck actually runs:
-   a second-order Butterworth applied twice, so |H| is squared. */
-function fresp(kind, f, fc) {
-  function lp(fq, corner) { return 1 / (1 + Math.pow(fq / corner, 4)); }
-  if (kind === 'none') return 1;
-  if (kind === 'low') return lp(f, fc);
-  if (kind === 'high') return 1 - lp(f, fc);
-  if (kind === 'band') return lp(f, fc * 1.6) * (1 - lp(f, fc * 0.55));
-  return 1 - lp(f, fc * 1.25) * (1 - lp(f, fc * 0.8));
-}
-function fapply(kind, x, fc, fs) {
-  if (kind === 'none') return x.slice();
-  if (kind === 'low') return butter(x, fc, fs, 'low');
-  if (kind === 'high') return butter(x, fc, fs, 'high');
-  if (kind === 'band') return butter(butter(x, fc * 1.6, fs, 'low'), fc * 0.55, fs, 'high');
-  var b = butter(butter(x, fc * 1.25, fs, 'low'), fc * 0.8, fs, 'high');
-  return x.map(function (v, i) { return v - b[i]; });
-}
-var FNAME = { none: 'recorded', low: 'low pass', high: 'high pass',
-              band: 'band pass', stop: 'band stop' };
-var FSUB = { none: '2 Hz + 30 Hz', low: 'keeps low frequencies',
-             high: 'keeps high frequencies', band: 'keeps a band',
-             stop: 'removes a band' };
-
+/* second-order Butterworth forwards and backwards */
+function fresp(kind, f, fc) { function lp(q, k) { return 1 / (1 + Math.pow(q / k, 4)); } return kind === 'low' ? lp(f, fc) : kind === 'high' ? 1 - lp(f, fc) : lp(f, fc * 1.6) * (1 - lp(f, fc * .55)); }
+function fapply(kind, x, fc, fs) { return kind === 'none' ? x : kind === 'band' ? butter(butter(x, fc * 1.6, fs, 'low'), fc * .55, fs, 'high') : butter(x, fc, fs, kind); }
+/* four columns, two rows; on a phone two columns, four rows */
+function cells(b, gx) { var p = b.port, W = b.W, H = b.H, L = p ? 44 : 58, w = p ? (W - L - 8 - 40) / 2 : (W - L - 10 - 3 * gx) / 4, h = p ? 118 : (H - 46 - 44 - 74) / 2; return function (k, r) { var x = p ? L + (k % 2) * (w + 40) : L + k * (w + gx), y = p ? 48 + Math.floor(k / 2) * (2 * h + 166) + r * (h + 62) : 46 + r * (h + 74); return [x, y, x + w, y + h]; }; }
 D.register('filterwall', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 1000, h: port ? 600 : 412,
-                            padl: 52, padr: 12, padt: 30, padb: 46 });
-  var out = readout(u.ctl);
-  var FS = 256, DUR = 1, FMAX = 44;
-  var fc = parseFloat(d.cut || 10), last = 'band';
-
-  var X = (function () {
-    var x = [], i;
-    for (i = 0; i < FS; i++) {
-      var t = i / FS * DUR;
-      x.push(Math.sin(2 * Math.PI * 2 * t) + 0.4 * Math.sin(2 * Math.PI * 30 * t));
-    }
-    return x;
-  })();
-  var SX = dft(X, FS);
-
+  var b = fig(node, 1120, 440, 430, 830), ax = b.ax, fc = +d.cut || 10, FS = 256, x = [], i, cell = cells(b, 40), KN = ['none', 'low', 'high', 'band'], NM = ['2 Hz + 30 Hz', 'Low pass filter', 'High pass filter', 'Band pass filter'];
+  for (i = 0; i < FS; i++) x.push(Math.sin(4 * Math.PI * i / FS) + .4 * Math.sin(60 * Math.PI * i / FS)); var SX = dft(x, FS);
   function draw() {
-    var c = ax.c, K = C(), i, j;
-    ax.clear();
-    var cols = ['none', 'low', 'high', last];
-    var ys = cols.map(function (k) { return fapply(k, X, fc, FS); });
-    var ss = ys.map(function (y) { return dft(y, FS); });
-
-    var amax = Math.max.apply(null, X.map(Math.abs)) * 1.18;
-    var pmax = Math.max.apply(null, SX.filter(function (s) { return s.f <= FMAX; })
-                                      .map(function (s) { return s.a; })) * 1.25;
-
-    var nc = port ? 2 : 4, nr = port ? 4 : 2;
-    var cell = grid(ax, nc, nr, port ? { l: 46, gy: 30, t: 26 } : {});
-
-    cols.forEach(function (kind, k) {
-      var ci = port ? k % 2 : k, rbase = port ? Math.floor(k / 2) * 2 : 0;
-
-      /* ---- the spectrum, with the filter's own response drawn over it ---- */
-      var g = cell(ci, rbase);
-      ax.setRange(0, FMAX, 0, pmax);
-      ax.frame({ grid: true, xticks: [0, 10, 20, 30, 40],
-                 yticks: ci === 0 ? axisTicks(0, pmax, 3) : [],
-                 ylabel: ci === 0 ? 'amplitude' : null, ysize: 11.5,
-                 ylabelx: ax.pl - 34,
-                 xfmt: function (v) { return v.toFixed(0); },
-                 yfmt: function (v) { return v.toFixed(1); } });
-      label(c, FNAME[kind], g.l, g.t - 16, { color: kind === 'none' ? K.MUT : K.ACC, size: 13 });
-      label(c, kind === 'band' ? fmt(fc * 0.55, 1) + '–' + fmt(fc * 1.6, 1) + ' Hz'
-            : kind === 'stop' ? 'removes ' + fmt(fc * 0.8, 1) + '–' + fmt(fc * 1.25, 1) + ' Hz'
-            : FSUB[kind], g.l, g.t - 3, { color: K.MUT, size: 10.5, weight: '600' });
-      SX.forEach(function (s, q) {
-        if (s.f > FMAX || s.a < 1e-4) return;
-        ax.poly([[s.f, 0], [s.f, s.a]], { color: K.SOFT, width: 1.6 });
-        if (ss[k][q].a > 1e-4) ax.poly([[s.f, 0], [s.f, ss[k][q].a]], { color: K.BLUE, width: 1.8 });
-      });
-      if (kind !== 'none') {
-        var rp = [];
-        for (j = 0; j <= 160; j++) {
-          var f = j / 160 * FMAX;
-          rp.push([f, fresp(kind, f, fc) * pmax * 0.92]);
-        }
-        ax.poly(rp, { color: K.ACC, width: 2 });
-      }
-
-      /* ---- what comes out, on a scale shared with the other columns ---- */
-      cell(ci, rbase + 1);
-      ax.setRange(0, DUR, -amax, amax);
-      ax.frame({ grid: true, xticks: [0, 0.5, 1],
-                 yticks: ci === 0 ? axisTicks(-amax, amax, 3) : [],
-                 ylabel: ci === 0 ? 'amplitude' : null, ysize: 11.5,
-                 ylabelx: ax.pl - 34,
-                 xlabel: rbase + 1 === nr - 1 ? 'Time (s)' : null,
-                 xfmt: function (v) { return v.toFixed(1); },
-                 yfmt: function (v) { return v.toFixed(1); } });
-      var pts = [];
-      for (i = 0; i < FS; i++) pts.push([i / FS, ys[k][i]]);
-      ax.poly(pts, { color: kind === 'none' ? K.SOFT : K.BLUE, width: kind === 'none' ? 1.5 : 1.8 });
+    var c = ax.c, K = C(), p = b.port; ax.clear();
+    KN.forEach(function (kd, k) {
+      var y = fapply(kd, x, fc, FS), s = dft(y, FS), r = cell(k, 0), first = p ? !(k % 2) : !k; label(c, NM[k], (r[0] + r[2]) / 2, r[1] - 22, { color: k ? K.ACC : K.INK, size: p ? 16 : 18, align: 'center' });
+      part(ax, r[0], r[1], r[2], r[3], 0, 42, 0, 1.15); ax.frame({ grid: true, xticks: p ? [0, 20, 40] : [0, 10, 20, 30, 40], yticks: [0, .5, 1], yfmt: first ? d1 : function () { return ''; }, ylabel: !p && !k ? 'amplitude' : null, ylabelx: 2, ysize: 15 });
+      SX.forEach(function (q, j) { if (q.f > 42 || q.a < .01) return; if (k) ax.poly([[q.f, 0], [q.f, q.a]], { color: K.SOFT, width: 6 }); ax.poly([[q.f, 0], [q.f, Math.min(q.a, s[j].a)]], { color: K.BLUE, width: 6 }); });
+      if (k) ax.fn(function (f) { return fresp(kd, f, fc); }, { color: K.ACC, width: 3 });
+      label(c, 'Frequency (Hz)', (r[0] + r[2]) / 2, r[3] + 32, { size: 15, align: 'center' });
+      r = cell(k, 1); part(ax, r[0], r[1], r[2], r[3], 0, 1, -1.5, 1.5); ax.frame({ grid: true, xticks: [0, .5, 1], yticks: [-1, 0, 1], yfmt: first ? d0 : function () { return ''; }, xfmt: d1, ylabel: !p && !k ? 'amplitude' : null, ylabelx: 2, ysize: 15 });
+      if (k) ax.poly(x.map(function (v, j) { return [j / FS, v]; }), { color: K.SOFT, width: 1.4 }); ax.poly(y.map(function (v, j) { return [j / FS, v]; }), { color: K.BLUE, width: 2.8 }); label(c, 'Time (s)', (r[0] + r[2]) / 2, r[3] + 32, { size: 15, align: 'center' });
     });
-
-    var lowKept = rms(ys[1]) / rms(X), hiKept = rms(ys[2]) / rms(X);
-    out.innerHTML =
-      'cut-off <b>' + fmt(fc, 0) + ' Hz</b> &nbsp;·&nbsp; low pass keeps <b>' +
-      fmt(lowKept * 100, 0) + '%</b> of the amplitude, high pass keeps <b>' +
-      fmt(hiKept * 100, 0) + '%</b>' +
-      '<span class="hint">The <b style="color:var(--acc,#f87171)">red line</b> is the filter\'s ' +
-      'own response — what fraction of each frequency it lets through. Grey spikes are what was ' +
-      'recorded, blue what survived. Slide the cut-off past 2 Hz and the low-pass column throws ' +
-      'away the signal it was meant to keep, which is the whole argument for choosing a cut-off ' +
-      'from the signal rather than by habit.</span>';
   }
-
-  var r = ctlRow(u.ctl);
-  seg(r, [['band', 'fourth column: band pass'], ['stop', 'band stop']], last,
-      function (v) { last = v; draw(); });
-  slider(u.ctl, 'Cut-off', 1, 40, 1, fc, function (v) { return fmt(v, 0) + ' Hz'; },
-    function (v) { fc = v; draw(); }, { scale: 5, tick: function (v) { return fmt(v, 0); } });
-  node._draw = draw;
-  draw();
+  slider(b.ctl, 'Cut-off', 1, 40, 1, fc, function (v) { return fmt(v, 0) + ' Hz'; }, function (v) { fc = v; draw(); });
+  node._draw = draw; draw();
 });
 
 
 /* ============================================================
-   6b. BURIED IN NOISE — and dug back out
-   Slide 23 of the original: the same three columns, time domain on top and
-   frequency domain underneath, with the noise ten times the size of the
-   signal. The fourth column is the part the static slide could not show —
-   that a filter aimed at the two spikes gets the sine waves back.
+   BURIED IN NOISE, and found again in the frequency domain
+   The last column keeps the frequencies within 2 Hz of 25 and 50.
    ============================================================ */
 D.register('buried', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 1000, h: port ? 600 : 404,
-                            padl: 52, padr: 12, padt: 30, padb: 46 });
-  var out = readout(u.ctl);
-  var FS = 512, DUR = 2, N = FS * DUR, FMAX = 75;
-  var mult = parseFloat(d.noise || 10), wid = 2;
-  var NZ = noiseArray(N, 90210);
-
-  /* The fourth column is the filter you could only design once the frequency
-     domain had told you where to look. It is built in the frequency domain
-     itself: measure the cosine and sine part of every frequency in the band,
-     throw the rest away, and add the survivors back up. A Butterworth this
-     narrow would attenuate the signal as hard as the noise; keeping bins does
-     not, which is exactly why you go and look first. */
-  function keepBands(x, bands) {
-    var n = x.length, out = new Array(n), i, k, j;
-    for (i = 0; i < n; i++) out[i] = 0;
-    for (j = 0; j < bands.length; j++) {
-      var k0 = Math.max(1, Math.ceil(bands[j][0] * n / FS));
-      var k1 = Math.min(n / 2 - 1, Math.floor(bands[j][1] * n / FS));
-      for (k = k0; k <= k1; k++) {
-        var a = 0, b2 = 0, w = 2 * Math.PI * k / n;
-        for (i = 0; i < n; i++) { a += x[i] * Math.cos(w * i); b2 += x[i] * Math.sin(w * i); }
-        a *= 2 / n; b2 *= 2 / n;
-        for (i = 0; i < n; i++) out[i] += a * Math.cos(w * i) + b2 * Math.sin(w * i);
-      }
-    }
-    return out;
-  }
-  function build3() {
-    var sig = [], nz = [], sum = [], i, t;
-    for (i = 0; i < N; i++) {
-      t = i / FS;
-      var s = Math.sin(2 * Math.PI * 25 * t) + Math.sin(2 * Math.PI * 50 * t);
-      sig.push(s); nz.push(mult * NZ[i]); sum.push(s + mult * NZ[i]);
-    }
-    var rec = keepBands(sum, [[25 - wid, 25 + wid], [50 - wid, 50 + wid]]);
-    return [sig, nz, sum, rec];
-  }
-
+  var b = fig(node, 1120, 440, 430, 830), ax = b.ax, FS = 512, N = 1024, mult = +d.noise || 10, nz = noiseArray(N, 90210), sig = [], i, cell = cells(b, 40);
+  for (i = 0; i < N; i++) sig.push(Math.sin(50 * Math.PI * i / FS) + Math.sin(100 * Math.PI * i / FS));
+  function keep(x) { var o = [], i, k; for (i = 0; i < N; i++) o.push(0); [25, 50].forEach(function (f) { for (k = (f - 2) * 2; k <= (f + 2) * 2; k++) { var a = 0, q = 0, w = 2 * Math.PI * k / N; for (i = 0; i < N; i++) { a += x[i] * Math.cos(w * i); q += x[i] * Math.sin(w * i); } for (i = 0; i < N; i++) o[i] += (a * Math.cos(w * i) + q * Math.sin(w * i)) * 2 / N; } }); return o; }
   function draw() {
-    var c = ax.c, K = C(), i;
-    ax.clear();
-    var S = build3();
-    var names = ['25 Hz + 50 Hz', 'random noise', 'signal + noise',
-                 'keep 25 and 50 Hz ± ' + fmt(wid, 0) + ' Hz'];
-    var subs = ['the signal we want', fmt(mult, 0) + '× the signal',
-                'what the sensor records', 'the same record, filtered'];
-    var spec = S.map(function (y) { return dft(y, FS); });
-    var amax = S.map(function (y) { return Math.max.apply(null, y.map(Math.abs)) * 1.12; });
-    var pmax = Math.max.apply(null, spec[2].filter(function (s) { return s.f <= FMAX; })
-                                           .map(function (s) { return s.a; })) * 1.3;
-
-    var nc = port ? 2 : 4, nr = port ? 4 : 2;
-    var cell = grid(ax, nc, nr, port ? { l: 46, gy: 30, t: 26 } : { gx: 44 });
-
-    S.forEach(function (y, k) {
-      var ci = port ? k % 2 : k, rbase = port ? Math.floor(k / 2) * 2 : 0;
-      var col = k === 0 ? K.GRN : (k === 3 ? K.ACC : K.BLUE);
-      var step = k === 1 || k === 2 ? 1 : 1;
-
-      var g = cell(ci, rbase);
-      ax.setRange(0, DUR, -amax[k], amax[k]);
-      ax.frame({ grid: true, xticks: [0, 1, 2],
-                 yticks: axisTicks(-amax[k], amax[k]),
-                 ylabel: ci === 0 ? 'amplitude' : null, ysize: 11.5, ylabelx: ax.pl - 38,
-                 xfmt: function (v) { return v.toFixed(1); },
-                 yfmt: function (v) { return v.toFixed(0); } });
-      label(c, names[k], g.l, g.t - 16, { color: col, size: 12.5 });
-      label(c, subs[k], g.l, g.t - 3, { color: K.MUT, size: 10.5, weight: '600' });
-      var pts = [];
-      for (i = 0; i < N; i += step) pts.push([i / FS, y[i]]);
-      ax.poly(pts, { color: col, width: k === 0 || k === 3 ? 1.4 : 0.9 });
-
-      cell(ci, rbase + 1);
-      ax.setRange(0, FMAX, 0, pmax);
-      ax.frame({ grid: true, xticks: [0, 25, 50, 75],
-                 yticks: ci === 0 ? axisTicks(0, pmax, 3) : [],
-                 ylabel: ci === 0 ? 'amplitude' : null, ysize: 11.5, ylabelx: ax.pl - 34,
-                 xlabel: rbase + 1 === nr - 1 ? 'Frequency (Hz)' : null,
-                 xfmt: function (v) { return v.toFixed(0); },
-                 yfmt: function (v) { return v.toFixed(1); } });
-      spec[k].forEach(function (s) {
-        if (s.f > FMAX || s.a < 1e-4) return;
-        /* the two bins the signal actually lives in, picked out of the hedge */
-        var isSig = k === 2 && (Math.abs(s.f - 25) < 0.3 || Math.abs(s.f - 50) < 0.3);
-        ax.poly([[s.f, 0], [s.f, s.a]], { color: isSig ? K.GRN : col, width: isSig ? 2.6 : 1.4 });
-      });
-      if (k === 3) {
-        [25 - wid, 25 + wid, 50 - wid, 50 + wid].forEach(function (f) {
-          ax.poly([[f, 0], [f, pmax]], { color: K.MUT, width: 1, dash: [4, 3] });
-        });
-      }
+    var c = ax.c, K = C(), p = b.port, n = nz.map(function (v) { return v * mult; }), sum = n.map(function (v, i) { return v + sig[i]; }), Y = [sig, n, sum, keep(sum)], NM = ['25 Hz + 50 Hz', 'Random Noise', p ? 'signal + noise' : '25 Hz + 50 Hz + Random Noise', p ? 'filtered' : 'filtered: 25 and 50 ± 2 Hz'], sp = Y.map(function (y) { return dft(y, FS); }), pm = Math.max(1.3, Math.max.apply(null, sp[2].map(function (q) { return q.f <= 75 ? q.a : 0; })) * 1.12); ax.clear();
+    Y.forEach(function (y, k) {
+      var col = [K.GRN, K.MUT, K.BLUE, K.ACC][k], r = cell(k, 0), lim = k === 1 || k === 2 ? mult * 1.25 + 1 : 2.4; if (k === 3) lim = Math.max(2.4, Math.max.apply(null, y.map(Math.abs)) * 1.1);
+      label(c, NM[k], (r[0] + r[2]) / 2, r[1] - 22, { color: col === K.MUT ? K.INK : col, size: p ? 16 : k > 1 ? 16 : 18, align: 'center' });
+      part(ax, r[0], r[1], r[2], r[3], 0, 1, -lim, lim); var tk = lim > 8 ? Math.floor(lim / 5) * 5 : 2; ax.frame({ grid: true, xticks: [0, .5, 1], yticks: [-tk, 0, tk], yfmt: d0, xfmt: d1, ylabel: !p && !k ? 'Time Domain' : null, ylabelx: 2, ysize: 15 });
+      var pt = []; for (i = 0; i <= FS; i++) pt.push([i / FS, y[i]]); ax.poly(pt, { color: col, width: k === 0 || k === 3 ? 2 : 1.1 });
+      r = cell(k, 1); part(ax, r[0], r[1], r[2], r[3], 0, 75, 0, pm); ax.frame({ grid: true, xticks: [0, 25, 50, 75], yticks: pm > 2 ? [0, 1, 2] : [0, .5, 1], yfmt: d1, ylabel: !p && !k ? 'Freq. Domain' : null, ylabelx: 2, ysize: 15 });
+      sp[k].forEach(function (q) { if (q.f > 75 || q.a < 1e-3) return; var s = q.f === 25 || q.f === 50; ax.poly([[q.f, 0], [q.f, q.a]], { color: s && k !== 1 ? K.GRN : col, width: s && k !== 1 ? 5 : 1.8 }); });
+      label(c, 'Frequency (Hz)', (r[0] + r[2]) / 2, r[3] + 32, { size: 15, align: 'center' });
     });
-
-    function peak(sp, f) {
-      var best = 0;
-      sp.forEach(function (s) { if (Math.abs(s.f - f) < 2 && s.a > best) best = s.a; });
-      return best;
-    }
-    /* how much of the clean signal the filtered record has got back */
-    var a = S[0], b = S[3], num = 0, da = 0, db = 0;
-    for (i = 0; i < N; i++) { num += a[i] * b[i]; da += a[i] * a[i]; db += b[i] * b[i]; }
-    var corr = num / Math.sqrt(da * db);
-
-    var floor = 0, nn = 0;
-    spec[1].forEach(function (s2) { if (s2.f > 5 && s2.f < FMAX) { floor += s2.a; nn++; } });
-    floor = nn ? floor / nn : 0;
-    out.innerHTML =
-      'noise <b>' + fmt(mult, 0) + '×</b> the signal &nbsp;·&nbsp; in the buried record the 25 Hz ' +
-      'spike still stands at <b>' + fmt(peak(spec[2], 25), 2) + '</b> against an average noise ' +
-      'floor of <b>' + fmt(floor, 2) + '</b> &nbsp;·&nbsp; after filtering, the record matches the ' +
-      'clean signal to <b>r = ' + fmt(corr, 2) + '</b>' +
-      '<span class="hint">In the time domain the third column is hopeless — the sine waves are ' +
-      'completely buried. In the <b>frequency domain</b> they are still standing there in plain ' +
-      'sight, because noise spreads its energy across every frequency while a sine wave puts all ' +
-      'of its energy in one place. That is what makes the fourth column possible: once you can ' +
-      'see where the signal is, you can build a filter that keeps only that.</span>';
   }
-
-  slider(u.ctl, 'Noise size', 1, 25, 1, mult, function (v) { return fmt(v, 0) + '×'; },
-    function (v) { mult = v; draw(); }, { scale: 5, tick: function (v) { return fmt(v, 0); } });
-  slider(u.ctl, 'Pass band', 1, 10, 1, wid, function (v) { return '± ' + fmt(v, 0) + ' Hz'; },
-    function (v) { wid = v; draw(); }, { scale: 5, tick: function (v) { return fmt(v, 0); } });
-  u.ctl.classList.add('g2');
-  node._draw = draw;
-  draw();
+  slider(b.ctl, 'Noise', 1, 20, 1, mult, function (v) { return fmt(v, 0) + '×'; }, function (v) { mult = v; draw(); });
+  node._draw = draw; draw();
 });
 
 
@@ -1007,6 +702,64 @@ function moAnkleM(p) {
   return -(rz * g.F[0] - rx * g.F[2]);
 }
 
+/* ---------------- the people -----------------------------------------------
+   Drawn live in 3D by ../../hub/people.js (MakeHuman body, CC0). Walking, running,
+   the squat and the jumps are measured; the other movements are solved from the
+   positions of the hands and the feet. Where 3D cannot be drawn a simple body of
+   round limbs takes its place. */
+window.CAST = {"walk": "amara"};
+var PON = false, PALL = /print-pdf/i.test(location.search);
+function pnear() { var all = window.Reveal && Reveal.getSlides ? Reveal.getSlides() : [], i = all.indexOf(window.Reveal && Reveal.getCurrentSlide ? Reveal.getCurrentSlide() : null), q = PALL || i < 0 ? all : all.slice(Math.max(0, i - 1), i + 3), o = []; q.forEach(function (s) { Array.prototype.push.apply(o, s.querySelectorAll('.iplot')); }); return o; }
+function pdraw() { pnear().forEach(function (n) { if (n._draw) { try { n._draw(); } catch (e) {} } }); }
+function pslide() { PON = true; pdraw(); }
+if (window.Reveal) { Reveal.on('ready', pslide); Reveal.on('slidechanged', pslide); if (Reveal.isReady && Reveal.isReady()) setTimeout(pslide, 0); } window.addEventListener('load', function () { setTimeout(pslide, 60); });
+document.addEventListener('people-ready', function () { setTimeout(pdraw, 30); });
+/* the body without 3D */
+function plain(c, B, S) {
+  var J = B.j, q = function (k) { return [J[k][0] * S, -J[k][1] * S]; }, L = function (a, b, w, col) { a = q(a); b = q(b); c.strokeStyle = col; c.lineWidth = w * S; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }, sk = '#a9714b', sh = '#334155', st = '#1f8a8f'; c.save(); c.lineCap = 'round';
+  L('shL', 'elL', .085, sk); L('elL', 'wrL', .07, sk); L('wrL', 'tipL', .06, sk); L('hipL', 'kneeL', .14, sh); L('kneeL', 'ankL', .10, sk); L('heelL', 'toeL', .07, '#475569'); L('neck', 'top', .11, sk); var h = q('head'); c.fillStyle = sk; c.beginPath(); c.arc(h[0], h[1], .10 * S, 0, 7); c.fill(); L('neck', 'hips', .26, st); L('hipR', 'kneeR', .15, sh); L('kneeR', 'ankR', .11, sk); L('heelR', 'toeR', .075, '#475569'); L('shR', 'elR', .09, sk); L('elR', 'wrR', .075, sk); L('wrR', 'tipR', .06, sk); c.restore();
+}
+/* draw a person: u is the part of the cycle or of the clip, x and gy the place of the origin, S pixels per metre.
+   o: flip, alpha, who, add (turned joints), az (seen from another side), tl, floor (y of the ground, for a shadow), rot and about (the whole picture turned about a point), box (only this part of the picture plane, in metres).
+   Gives back a function: name of a joint -> [x, y]; .com is the centre of gravity and .B the whole body */
+function guy(c, name, u, x, gy, S, o) {
+  o = o || {}; var none = function () { return [x, gy]; }, B, f = o.flip ? -1 : 1, k, x0 = 9, x1 = -9, z0 = 9, z1 = -9, rot = o.rot || 0, ab = o.about || [0, 0]; none.com = [x, gy]; none.B = null; if (!window.P3 || !P3.body) return none; if (o.az != null || o.tl) { var v = viewOf(name, o); o.ri = v[0]; o.up = v[1]; }
+  B = P3.body(name, u, o); if (!B) return none; for (k in B.j) { x0 = Math.min(x0, B.j[k][0]); x1 = Math.max(x1, B.j[k][0]); z0 = Math.min(z0, B.j[k][1]); z1 = Math.max(z1, B.j[k][1]); } x0 -= .24; x1 += .24; z0 -= .16; z1 += .18; if (o.box) { x0 = o.box[0]; z0 = o.box[1]; x1 = o.box[2]; z1 = o.box[3]; }
+  if (o.floor != null) { var q = Math.max(0, Math.min(1, 1 - (o.floor - gy + z0 * S * -1 - S * .1) / S / 3)); c.save(); c.fillStyle = light() ? '#0f172a' : '#000'; c.globalAlpha = (light() ? .10 : .35) * q * (o.alpha || 1); c.beginPath(); c.ellipse(x + f * B.com[0] * S, o.floor + .012 * S, .30 * S * (o.wide || 1), .035 * S, 0, 0, 7); c.fill(); c.restore(); }
+  c.save(); c.imageSmoothingQuality = 'high'; if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(x, gy); c.scale(f, 1); if (rot) { c.translate(ab[0] * S, -ab[1] * S); c.rotate(-rot); c.translate(-ab[0] * S, ab[1] * S); }
+  if (PON && !P3.wait && !P3.blit(c, name, u, x0 * S, -z1 * S, (x1 - x0) * S, (z1 - z0) * S, x0, z1, S, o)) plain(c, B, S); c.restore();
+  var at = function (p) { var X = p[0] - ab[0], Y = p[1] - ab[1], C_ = Math.cos(rot), S_ = Math.sin(rot); return [x + f * S * (ab[0] + X * C_ - Y * S_), gy - S * (ab[1] + X * S_ + Y * C_)]; }, P = function (n) { return B.j[n] ? at(B.j[n]) : [x, gy]; }; P.com = at(B.com); P.B = B; P.at = at; return P;
+}
+/* the picture plane of a clip turned by az about the vertical and tilted by tl */
+function viewOf(name, o) { var q = P3.clip(name), m = q && (q.m || q.f), r = m ? m.v[0] : [1, 0, 0], a = o.az || 0, t = o.tl || 0, R = [r[0] * Math.cos(a) - r[1] * Math.sin(a), r[0] * Math.sin(a) + r[1] * Math.cos(a), 0], l = Math.hypot(R[0], R[1]) || 1; R = [R[0] / l, R[1] / l, 0]; var E = [R[1], -R[0], 0]; return [R, [-E[0] * Math.sin(t), -E[1] * Math.sin(t), Math.cos(t)]]; }
+/* a body that sways about its ankles by the angle a (forwards is positive), the feet stay on the ground */
+function sway(c, name, x, gy, S, a, o) { o = o || {}; var ad = [{ b: 'pelvis', ax: [0, 1, 0], a: a }, { b: 'foot_l', ax: [0, 1, 0], a: -a }, { b: 'foot_r', ax: [0, 1, 0], a: -a }], A, B; o.add = ad.concat(o.more || []); if (!window.P3 || !P3.body || !(A = P3.body(name, 0, { who: o.who }))) return guy(c, name, 0, x, gy, S, o); B = P3.body(name, 0, o); var k = B.j.ankR, q = A.j.ankR; return guy(c, name, 0, x + (q[0] - k[0]) * S * (o.flip ? -1 : 1), gy + (k[1] - q[1]) * S, S, o); }
+
+/* a measured movement drawn on the 3D body. P is a projector, P(x, y, z) in metres (x forwards, y to the left, z up) gives a point of the canvas;
+   the hips stand above the point px, py of the floor. k makes the body larger */
+function bodyP(c, name, u, P, px, py, k, o) {
+  o = o || {}; if (!window.P3 || !P3.body) return null; var a = P(0, 0, 0), x = P(1, 0, 0), y = P(0, 1, 0), z = P(0, 0, 1), S = Math.sqrt(Math.pow(x.x - a.x, 2) + Math.pow(y.x - a.x, 2) + Math.pow(z.x - a.x, 2)), ri = [(x.x - a.x) / S, (y.x - a.x) / S, (z.x - a.x) / S], up = [-(x.y - a.y) / S, -(y.y - a.y) / S, -(z.y - a.y) / S], B = P3.body(name, u, { who: o.who, ri: ri, up: up }); if (!B) return null;
+  var h = B.v.hips, q = P(px, py, 0), gx = h[0] * ri[0] + h[1] * ri[1], gz = h[0] * up[0] + h[1] * up[1]; S *= k || 1; return guy(c, name, u, q.x - gx * S, q.y + gz * S, S, { who: o.who, ri: ri, up: up, alpha: o.alpha, shirt: o.shirt });
+}
+/* a pose seen from the side. J(name) gives a joint on the canvas, S pixels per metre: the 3D body takes the angles of the thighs, the legs,
+   the feet, the arms and the trunk, and its feet stand where the feet of the pose stand */
+function hang(a, b) { return Math.atan2(b[0] - a[0], a[1] - b[1]); }
+function poseSag(c, J, S, o) {
+  o = o || {}; var W = o.who || castOf_('stand'), B0 = window.P3 && P3.body ? P3.body('stand', 0, { who: W, ri: [1, 0, 0], up: [0, 0, 1] }) : null; if (!B0) return null; var f = J('toeR')[0] + J('toeL')[0] >= J('heelR')[0] + J('heelL')[0] ? 1 : -1; if (o.dir) f = o.dir; var T = function (n) { var p = J(n); return [f * p[0] / S, -p[1] / S]; }, N = B0.j, nz = function (v) { while (v > Math.PI) v -= 2 * Math.PI; while (v < -Math.PI) v += 2 * Math.PI; return v; }, D_ = function (a, b) { return -nz(hang(T(a), T(b)) - hang(N[a], N[b])); }, hm = function (F) { var a = F('hipR'), b = F('hipL'); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }, F0 = function (n) { return N[n]; }, up_ = function (F) { var h = hm(F), s = F('neck'); return Math.atan2(s[0] - h[0], s[1] - h[1]); }, dT = nz(up_(T) - up_(F0)), pe = .6 * dT, ad = [['pelvis', pe], ['spine_01', .2 * dT], ['spine_02', .2 * dT]], hd = nz(Math.atan2(T('head')[0] - T('neck')[0], T('head')[1] - T('neck')[1]) - Math.atan2(N.head[0] - N.neck[0], N.head[1] - N.neck[1])); ad.push(['neck_01', Math.max(-.7, Math.min(.7, .7 * nz(hd - dT)))]);
+  ['R', 'L'].forEach(function (s) { var l = s.toLowerCase(), th = D_('hip' + s, 'knee' + s), ca = D_('knee' + s, 'ank' + s), ft = D_('heel' + s, 'toe' + s), ua = D_('sh' + s, 'el' + s), fa = D_('el' + s, 'wr' + s); ad.push(['thigh_' + l, nz(th - pe)], ['calf_' + l, nz(ca - th)], ['foot_' + l, nz(ft - ca)], ['upperarm_' + l, ua - dT], ['lowerarm_' + l, nz(fa - ua)]); });
+  ad = ad.map(function (q) { return { b: q[0], ax: [0, 1, 0], a: q[1] }; }); var B = P3.body('stand', 0, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1] }), low = function (F) { return Math.min(F('heelR')[1], F('toeR')[1], F('heelL')[1], F('toeL')[1]); }, FB = function (n) { return B.j[n]; }, z0 = low(F0), t = low(T), bl = low(FB), ht = hm(T), hb = hm(FB), k = o.k || Math.max(.90, Math.min(1.12, (ht[1] - t) / Math.max(.2, hb[1] - bl))), fl = t - (o.sole == null ? .035 : o.sole), Sk = S * k; if (o.big) Sk *= o.big;
+  /* placed by its centre of mass; tall is the height of the centre of mass above the soles, in metres */
+  if (o.tall) Sk = S * o.tall / (B.com[1] - bl + z0); if (o.com) return guy(c, 'stand', 0, o.com[0] - f * B.com[0] * Sk, o.com[1] + B.com[1] * Sk, Sk, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1], flip: f < 0, alpha: o.alpha, shirt: o.shirt });
+  return guy(c, 'stand', 0, f * ht[0] * S - f * hb[0] * Sk, -fl * S + (bl - z0) * Sk, Sk, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1], flip: f < 0, alpha: o.alpha, shirt: o.shirt });
+}
+function castOf_(n) { return window.CAST[n] || 'mateo'; }
+/* pictures that do not change while something else moves: drawn once, then copied */
+function keep3(c, store, key, x, y, w, h, alpha, fn) {
+  var id = key + (light() ? 'l' : 'd'), q = store[id]; if (!window.P3 || !P3.body || P3.wait || !PON) { c.save(); c.globalAlpha *= alpha; fn(c, x, y); c.restore(); return; }
+  if (!q) { q = document.createElement('canvas'); q.width = Math.ceil(w * 3); q.height = Math.ceil(h * 3); var k = q.getContext('2d'); k.scale(3, 3); fn(k, 0, 0); store[id] = q; } c.save(); c.imageSmoothingQuality = 'high'; c.globalAlpha *= alpha; c.drawImage(q, x, y, w, h); c.restore();
+}
+
+
 /* a tiny isometric projector: body coordinates in, canvas pixels out */
 function view3(az, tilt, S, cx, cy) {
   var ca = Math.cos(az), sa = Math.sin(az), ct = Math.cos(tilt), st = Math.sin(tilt);
@@ -1014,75 +767,6 @@ function view3(az, tilt, S, cx, cy) {
     var u = x * ca - y * sa, v = x * sa + y * ca;
     return { x: cx + u * S, y: cy + (v * st - z * ct) * S, d: v };
   };
-}
-
-/* the segments between the measured joint centres. The third entry says which
-   side the segment belongs to, so the near leg can be drawn in a colour that
-   separates it from the far one. */
-var MO_LINKS = [
-  ['head', 'neck', 'c'], ['neck', 'trunk', 'c'], ['trunk', 'pelvis', 'c'],
-  ['neck', 'shL', 'l'], ['shL', 'elL', 'l'], ['elL', 'wrL', 'l'],
-  ['neck', 'shR', 'r'], ['shR', 'elR', 'r'], ['elR', 'wrR', 'r'],
-  ['pelvis', 'hipL', 'l'], ['hipL', 'kneeL', 'l'], ['kneeL', 'ankL', 'l'],
-  ['ankL', 'heelL', 'l'], ['heelL', 'mtL', 'l'], ['mtL', 'toeL', 'l'], ['ankL', 'mtL', 'l'],
-  ['pelvis', 'hipR', 'r'], ['hipR', 'kneeR', 'r'], ['kneeR', 'ankR', 'r'],
-  ['ankR', 'heelR', 'r'], ['heelR', 'mtR', 'r'], ['mtR', 'toeR', 'r'], ['ankR', 'mtR', 'r']
-];
-
-/* draw the measured skeleton at phase p through a projector */
-function moDraw(c, P, p, o) {
-  o = o || {};
-  var K = C();
-  var col = { c: o.mid || K.MUT, l: o.left || K.SOFT, r: o.right || K.MUT };
-  var w = o.w || 5, i;
-  c.save();
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  c.globalAlpha = o.alpha == null ? 1 : o.alpha;
-  /* far side first, then the trunk, then the near side on top */
-  ['l', 'c', 'r'].forEach(function (side) {
-    c.strokeStyle = col[side];
-    c.lineWidth = side === 'r' ? w : w * 0.82;
-    for (i = 0; i < MO_LINKS.length; i++) {
-      var s = MO_LINKS[i];
-      if (s[2] !== side) continue;
-      var a = mo(s[0], p), b = mo(s[1], p);
-      var A = P(a[0], a[1], a[2]), B = P(b[0], b[1], b[2]);
-      c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
-    }
-  });
-  var h = mo('head', p), n = mo('neck', p);
-  var H = P(h[0], h[1], h[2]), N = P(n[0], n[1], n[2]);
-  var r = Math.max(4, Math.hypot(H.x - N.x, H.y - N.y) * 0.40);
-  c.fillStyle = col.c;
-  c.beginPath();
-  c.arc(N.x + (H.x - N.x) * 0.62, N.y + (H.y - N.y) * 0.62, r, 0, 7);
-  c.fill();
-  c.restore();
-}
-
-/* drag anywhere on the figure to turn it. data-prevent-swipe keeps reveal's
-   own swipe handler from eating the gesture. */
-function dragRotate(cv, st, redraw) {
-  cv.setAttribute('data-prevent-swipe', '');
-  cv.style.cursor = 'grab';
-  cv.style.touchAction = 'none';
-  var down = false, lx = 0, ly = 0;
-  cv.addEventListener('pointerdown', function (e) {
-    down = true; lx = e.clientX; ly = e.clientY; cv.style.cursor = 'grabbing';
-    if (cv.setPointerCapture && e.pointerId != null) { try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
-  });
-  cv.addEventListener('pointermove', function (e) {
-    if (!down) return;
-    st.az -= (e.clientX - lx) * 0.011;
-    st.tilt = Math.max(-0.05, Math.min(1.15, st.tilt + (e.clientY - ly) * 0.006));
-    lx = e.clientX; ly = e.clientY;
-    e.preventDefault();
-    redraw();
-  });
-  function up() { down = false; cv.style.cursor = 'grab'; }
-  cv.addEventListener('pointerup', up);
-  cv.addEventListener('pointercancel', up);
-  cv.addEventListener('pointerleave', up);
 }
 
 /* the floor, drawn as a grid that slides past as the body moves forward */
@@ -1110,208 +794,102 @@ var SIG_HEEL = [7,8,8,8,9,9,9,10,10,10,11,11,12,13,14,14,15,15,16,17,18,19,20,22
 var SIG_HEEL_X = [180,181,182,182,182,182,182,182,183,183,182,182,183,183,183,183,183,184,184,184,184,185,185,186,187,187,188,189,189,190,191,191,192,192,193,194,194,195,196,197,198,200,202,204,207,210,214,220,227,237,249,265,283,303,326,353,383,416,447,473,499,526,555,586,616,648,679,710,742,774,808,842,877,913,950,989,1028,1069,1111,1155,1200,1246,1293,1341,1389,1437,1482,1526,1566,1603,1634,1660,1677,1683,1683,1682,1683,1685,1688,1690,1691];
 var SIG_FS = 90, SIG_DT = 1 / 90;
 
+/* what a body is drawn in; the far side of it is a shade darker */
+function bodyCols() {
+  return light()
+    ? { skin: '#c79f83', skin2: '#b18a70', shirt: '#7d93ad', shirt2: '#667c96', leg: '#59647a', leg2: '#465064', shoe: '#2f3642' }
+    : { skin: '#b08d74', skin2: '#947460', shirt: '#6d86a6', shirt2: '#4f647f', leg: '#56637c', leg2: '#3f4a60', shoe: '#1d2532' };
+}
+function limb(c, a, b, w, col) {
+  c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = w;
+  c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+}
+
+function moDraw(c, P, p, o) {
+  o = o || {}; if (window.P3 && P3.body) { var pl = mo('pelvis', p), h1 = mo('hipR', p), h2 = mo('hipL', p); return bodyP(c, 'walk', ((p % 1) + 1) % 1, P, (h1[0] + h2[0]) / 2 + .035, (h1[1] + h2[1]) / 2 + (o.mid ? 0 : .045), 1.035, o); }
+  var B = bodyCols(), S = o.S, near;
+  function J(n) { var q = mo(n, p), r = P(q[0], q[1], q[2]); return [r.x, r.y, r.d]; }
+  function side(s, far) {
+    var hip = J('hip' + s), kn = J('knee' + s), an = J('ank' + s), he = J('heel' + s), mt = J('mt' + s), to = J('toe' + s);
+    limb(c, he, mt, .075 * S, B.shoe); limb(c, mt, to, .06 * S, B.shoe); limb(c, an, he, .07 * S, B.shoe);
+    limb(c, kn, an, .1 * S, far ? B.leg2 : B.leg); limb(c, hip, kn, .15 * S, far ? B.leg2 : B.leg);
+  }
+  function armOf(s, far) {
+    var sh = J('sh' + s), e = J('el' + s), w = J('wr' + s);
+    limb(c, e, w, .065 * S, far ? B.skin2 : B.skin); limb(c, sh, e, .09 * S, far ? B.shirt2 : B.shirt);
+    c.fillStyle = far ? B.skin2 : B.skin; c.beginPath(); c.arc(w[0], w[1], .045 * S, 0, 7); c.fill();
+  }
+  near = J('shL')[2] > J('shR')[2] ? 'L' : 'R';
+  var far = near === 'L' ? 'R' : 'L';
+  c.save(); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
+  armOf(far, true); side(far, true);
+  var n = J('neck'), h = J('head'), q = [J('hipR'), J('hipL'), J('shL'), J('shR')];
+  var hc = [n[0] + (h[0] - n[0]) * .62, n[1] + (h[1] - n[1]) * .62];
+  limb(c, n, hc, .1 * S, B.skin);
+  c.fillStyle = c.strokeStyle = B.shirt; c.lineJoin = 'round'; c.lineWidth = .15 * S;
+  c.beginPath(); q.forEach(function (v, i) { c[i ? 'lineTo' : 'moveTo'](v[0], v[1]); }); c.closePath(); c.fill(); c.stroke();
+  side(near, false);
+  c.fillStyle = B.skin; c.beginPath(); c.ellipse(hc[0], hc[1], .09 * S, .118 * S, 0, 0, 7); c.fill();
+  armOf(near, false);
+  c.restore();
+}
+
 /* ============================================================
-   7. NOISE AMPLIFIED BY DIFFERENTIATION
-   Slide 24 of the original, on a real trajectory: the right heel of a real
-   walker, measured at 90 Hz, with marker noise of a few tenths of a
-   millimetre added. Nothing is visible in the position trace. By the second
-   derivative the noise is most of what is there — and that is the signal
-   every joint moment in a gait report is built on.
+   THE MEASURED STRIDE: SUSU-30, trial Walking1-2, right heel at 90 Hz
+   The stride repeats, so between the samples it is read with a Fourier series
+   (25 harmonics, up to 22 Hz). Straight lines would put a kink at every sample.
    ============================================================ */
-D.register('deriv', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 960, h: port ? 620 : 430,
-                            padl: 66, padr: 22, padt: 18, padb: 46 });
-  var out = readout(u.ctl);
-  var st = { az: 0.02, tilt: 0.05 };
-  var DUR = (SIG_HEEL.length - 1) / SIG_FS;
-  var nmm = 1.0, on = true, filt = false, fc = 10, rate = SIG_FS;
-  var p = 0.30, playing = false, raf, last = 0;
-  var NZ = noiseArray(4096, 4711);
-  var N, dt;
-
-  /* The measured trajectory, read off at whatever rate the camera runs at.
-     The stride runs heel strike to heel strike, so it is periodic, and the
-     honest way to read it between samples is a band-limited (Fourier)
-     interpolation rather than straight lines: straight lines put a kink at
-     every sample, and a kink has infinite acceleration, which would fake the
-     very effect this figure is about. Twenty-five harmonics of a 0.9 Hz
-     stride reach 22 Hz — far above anything a heel does. */
-  var HARM = (function () {
-    var n = SIG_HEEL.length - 1, K = 25, co = [], k, i;
-    var a0 = 0;
-    for (i = 0; i < n; i++) a0 += SIG_HEEL[i];
-    a0 /= n;
-    for (k = 1; k <= K; k++) {
-      var ak = 0, bk = 0;
-      for (i = 0; i < n; i++) {
-        var w = 2 * Math.PI * k * i / n;
-        ak += SIG_HEEL[i] * Math.cos(w); bk += SIG_HEEL[i] * Math.sin(w);
-      }
-      co.push([2 * ak / n, 2 * bk / n]);
-    }
-    return { a0: a0, c: co };
-  })();
-  function heelAt(uu) {
-    var v = HARM.a0, k;
-    for (k = 0; k < HARM.c.length; k++) {
-      var w = 2 * Math.PI * (k + 1) * uu;
-      v += HARM.c[k][0] * Math.cos(w) + HARM.c[k][1] * Math.sin(w);
-    }
-    return v / 1000;
-  }
-  function clean() {
-    var x = [], i;
-    N = Math.round(DUR * rate) + 1; dt = 1 / rate;
-    for (i = 0; i < N; i++) x.push(heelAt(i / (N - 1)));   /* one full stride */
-    return x;
-  }
-  function series(x0) {
-    var x = [], i;
-    for (i = 0; i < N; i++) x.push(x0[i] + (on ? nmm / 1000 * NZ[i % NZ.length] : 0));
-    return filt ? butter(x, fc, rate, 'low') : x;
-  }
-  function diff(v) {
-    var o = [], i;
-    for (i = 0; i < v.length; i++) {
-      var a = v[Math.max(0, i - 1)], b = v[Math.min(v.length - 1, i + 1)];
-      var h = (i === 0 || i === v.length - 1) ? dt : 2 * dt;
-      o.push((b - a) / h);
-    }
-    return o;
-  }
-
-  /* ---- the walker, with the tracked marker lit up -------------------- */
-  function figure(c, K, W, H) {
-    var S = port ? H * 0.115 : H * 0.40;
-    var pel = mo('pelvis', p);
-    var cx = port ? W * 0.5 : W * 0.135, cy = port ? H * 0.12 : H * 0.54;
-    var P0 = view3(st.az, st.tilt, S, cx, cy);
-    var P = function (x, y, z) { return P0(x - pel[0], y, z - 0.95); };
-    moFloor(c, P, K, pel[0], 0.4, 0.4);
-    moDraw(c, P, p, { w: 4.4, mid: K.MUT, left: K.SOFT, right: K.INK });
-
-    /* the heel marker's own path through the stride, and where it is now */
-    var trail = [], q, i;
-    for (i = 0; i <= 40; i++) {
-      q = mo('heelR', i / 40);
-      trail.push(P(q[0], q[1], q[2]));
-    }
-    c.save();
-    c.strokeStyle = K.BLUE; c.globalAlpha = 0.45; c.lineWidth = 1.4;
-    c.beginPath();
-    trail.forEach(function (s2, k) { k ? c.lineTo(s2.x, s2.y) : c.moveTo(s2.x, s2.y); });
-    c.stroke(); c.restore();
-    q = mo('heelR', p);
-    var M = P(q[0], q[1], q[2]);
-    c.save();
-    c.fillStyle = K.BLUE; c.strokeStyle = K.PLATE; c.lineWidth = 2;
-    c.beginPath(); c.arc(M.x, M.y, 6, 0, 7); c.fill(); c.stroke();
-    c.restore();
-    label(c, 'heel marker', M.x + 11, M.y - 10, { color: K.BLUE, size: 11.5, plate: true });
-  }
-
+var HARM = (function () { var n = SIG_HEEL.length - 1, a0 = 0, o = [], k, i; for (i = 0; i < n; i++) a0 += SIG_HEEL[i] / n; for (k = 1; k <= 25; k++) { var a = 0, q = 0; for (i = 0; i < n; i++) { a += SIG_HEEL[i] * Math.cos(2 * Math.PI * k * i / n); q += SIG_HEEL[i] * Math.sin(2 * Math.PI * k * i / n); } o.push([2 * a / n, 2 * q / n]); } return { a: a0, c: o }; })();
+function heelAt(u) { return HARM.c.reduce(function (s, c, k) { var w = 2 * Math.PI * (k + 1) * u; return s + c[0] * Math.cos(w) + c[1] * Math.sin(w); }, HARM.a) / 1000; }
+var STRIDE = (SIG_HEEL.length - 1) / SIG_FS;
+function bodyAt(b, p, cx, cy, S, all) {
+  var c = b.ax.c, K = C(), pel = mo('pelvis', p), P0 = view3(.02, .05, S, cx, cy), P = function (x, y, z) { return P0(x - pel[0], y, z - .95); };
+  moFloor(c, P, K, pel[0], .4, .4); var G3 = moDraw(c, P, p, { S: S, alpha: .9 });
+  if (all) ['head', 'shR', 'elR', 'wrR', 'hipR', 'kneeR', 'ankR', 'mtR', 'toeR', 'shL', 'elL', 'wrL', 'kneeL', 'ankL', 'heelL'].forEach(function (n) { var q = mo(n, p), m = P(q[0], q[1], q[2]), g3 = G3 && G3.B && G3(n === 'mtR' ? 'toeR' : n); if (g3) m = { x: g3[0], y: g3[1] }; c.fillStyle = K.BLUE; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(m.x, m.y, 5, 0, 7); c.fill(); c.stroke(); });
+  var h = mo('heelR', p), M = P(h[0], h[1], h[2]), g4 = G3 && G3.B && G3('heelR'); if (g4) M = { x: g4[0] + .04 * S, y: g4[1] - .05 * S }; c.fillStyle = K.ACC; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(M.x, M.y, 9, 0, 7); c.fill(); c.stroke();
+  return M;
+}
+D.register('marker', function (node) {
+  var b = fig(node, 680, 560, 430, 860, false), ax = b.ax, N = 120, nx = noiseArray(N, 31), ny = noiseArray(N, 62), i, T0 = .02, T1 = .26, tr = [], no = [];
+  for (i = 0; i < N; i++) { var u = T0 + (T1 - T0) * i / (N - 1); tr.push([u * 100, heelAt(u) * 1000]); no.push([u * 100, heelAt(u) * 1000 + ny[i]]); }
+  plays(node, function (s) {
+    var c = ax.c, K = C(), W = b.W, H = b.H, p = b.port, q = Math.min(1, (s % 7) / 5.6), k = Math.max(1, Math.round(q * (N - 1))), ph = T0 + (T1 - T0) * q; ax.clear();
+    var M = bodyAt(b, ph, p ? 120 : 146, p ? 190 : 270, p ? 160 : 222, true);
+    /* the marker, enlarged */
+    var zx = p ? 320 : 500, zy = p ? 170 : 150, R = p ? 92 : 118; line(c, [[M.x + 6, M.y - 4], [zx - R * .8, zy + R * .62]], K.ACC, 1.6, [5, 4]); line(c, [[M.x + 4, M.y - 8], [zx - R * .95, zy - R * .3]], K.ACC, 1.6, [5, 4]);
+    c.save(); c.beginPath(); c.arc(zx, zy, R, 0, 7); c.fillStyle = K.PLATE; c.fill(); c.strokeStyle = K.ACC; c.lineWidth = 3; c.stroke(); c.clip();
+    c.fillStyle = light() ? '#dfe4ea' : '#33435c'; c.beginPath(); c.arc(zx, zy, R * .82, 0, 7); c.fill();
+    for (i = Math.max(0, k - 40); i <= k; i++) { c.globalAlpha = i === k ? 1 : .25 + .4 * (i - k + 40) / 40; c.fillStyle = K.ACC; c.beginPath(); c.arc(zx + nx[i] * R * .52, zy - ny[i] * R * .52, i === k ? 8 : 5, 0, 7); c.fill(); } c.restore();
+    line(c, [[zx - 14, zy], [zx + 14, zy]], K.INK, 3); line(c, [[zx, zy - 14], [zx, zy + 14]], K.INK, 3);
+    label(c, 'heel marker, enlarged', zx, zy - R - 16, { color: K.INK, size: p ? 14 : 17, align: 'center' }); line(c, [[zx - R * .26, zy + R + 14], [zx + R * .26, zy + R + 14]], K.INK, 3); label(c, '1 mm', zx + R * .26 + 8, zy + R + 14, { size: 15 });
+    /* the same as a trace */
+    var y0 = p ? 480 : 340; part(ax, p ? 54 : 370, y0, W - 10, H - 52, T0 * 100, T1 * 100, 5, 27); ax.frame({ grid: true, xticks: [5, 10, 15, 20, 25], yticks: [5, 10, 15, 20, 25], xlabel: 'stride (%)', ylabel: 'heel height (mm)', ylabelx: p ? 0 : 312, ysize: 15 });
+    ax.poly(tr, { color: K.BLUE, width: 5 }); ax.poly(no.slice(0, k + 1), { color: K.ACC, width: 2 });
+    label(c, 'signal', ax.pl + 12, y0 + 6, { color: K.BLUE, size: 16 }); label(c, 'signal + noise', ax.pl + 74, y0 + 6, { color: K.ACC, size: 16 });
+  }, 4.4);
+});
+D.register('deriv', function (node) {
+  var b = fig(node, 1120, 470, 430, 900, 'read'), ax = b.ax, FS = 180, N = Math.round(STRIDE * FS) + 1, nz = noiseArray(N, 4711), CUT = [0, 30, 25, 20, 16, 14, 12, 10, 8, 6, 5, 4], at = 0, p = .34, x0 = [], i, D3, R0;
+  for (i = 0; i < N; i++) x0.push(heelAt(i / (N - 1)));
+  /* the stride repeats: filter and differentiate across its ends */
+  function around(x, f) { var P = 60, q = []; for (var i = -P; i < N - 1 + P; i++) q.push(x[(i + 2 * (N - 1)) % (N - 1)]); q = f(q).slice(P, P + N - 1); q.push(q[0]); return q; }
+  function dif(x) { return around(x, function (q) { return q.map(function (v, i) { return i && i < q.length - 1 ? (q[i + 1] - q[i - 1]) * FS / 2 : 0; }); }); }
+  R0 = [x0, dif(x0)]; R0.push(dif(R0[1]));
+  function calc() { var x = x0.map(function (v, i) { return v + nz[i % (N - 1)] / 1000; }); if (CUT[at]) x = around(x, function (q) { return butter(q, CUT[at], FS, 'low'); }); D3 = [x, dif(x)]; D3.push(dif(D3[1])); }
   function draw() {
-    var c = ax.c, K = C(), i;
-    ax.clear();
-    figure(c, K, ax.W, ax.H);
-
-    var x0 = clean(), v0 = diff(x0), a0 = diff(v0);
-    var x = series(x0), v = diff(x), a = diff(v);
-    var rows = [
-      { y: x, ref: x0, lab: 'height (m)', col: 'BLUE', dp: 2 },
-      { y: v, ref: v0, lab: 'velocity (m/s)', col: 'ORG', dp: 1 },
-      { y: a, ref: a0, lab: 'acceleration (m/s²)', col: 'ACC', dp: 0 }
-    ];
-    var L = port ? 62 : ax.W * 0.30 + 60, R = 24;
-    var P3 = port
-      ? [{ pt: ax.H * 0.27, pb: ax.H * 0.52 }, { pt: ax.H * 0.52, pb: ax.H * 0.27 },
-         { pt: ax.H * 0.77, pb: 44 }]
-      : [{ pt: 16, pb: ax.H - 138 }, { pt: ax.H * 0.36, pb: ax.H * 0.40 },
-         { pt: ax.H * 0.69, pb: 44 }];
-
-    rows.forEach(function (r, k) {
-      var lim = Math.max(Math.max.apply(null, r.y.map(Math.abs)),
-                         Math.max.apply(null, r.ref.map(Math.abs))) * 1.16 || 1;
-      var lo = k === 0 ? 0 : -lim;
-      ax.pl = L; ax.pr = R; ax.pt = P3[k].pt; ax.pb = P3[k].pb;
-      ax.setRange(0, 100, lo, lim);
-      ax.frame({ grid: true, xticks: k === 2 ? [0, 25, 50, 75, 100] : [],
-                 yticks: axisTicks(lo, lim), ylabel: r.lab, ysize: 12, ylabelx: L - 56,
-                 xlabel: k === 2 ? 'stride (%)' : null,
-                 xfmt: function (q) { return q.toFixed(0); },
-                 yfmt: function (q) { return q.toFixed(r.dp); } });
-      var pr = [], pn = [];
-      for (i = 0; i < N; i++) {
-        pr.push([i / (N - 1) * 100, r.ref[i]]);
-        pn.push([i / (N - 1) * 100, r.y[i]]);
-      }
-      ax.poly(pr, { color: K.SOFT, width: 1.6 });
-      ax.poly(pn, { color: K[r.col], width: k === 2 ? 1.2 : 1.9 });
-      ax.poly([[p * 100, lo], [p * 100, lim]], { color: K.MUT, width: 1, dash: [3, 3] });
-      if (k === 0) {
-        label(c, 'measured', ax.X(2), ax.Y(lim * 0.88), { color: K.SOFT, size: 11, weight: '700' });
-        label(c, on ? 'with marker noise' : 'no noise added', ax.X(2), ax.Y(lim * 0.74),
-              { color: K[r.col], size: 11, weight: '700' });
-      }
+    var c = ax.c, K = C(), W = b.W, H = b.H, pt = b.port, L = pt ? 60 : 470, top = pt ? 366 : 24, h = (H - 50 - top - 2 * 34) / 3; ax.clear();
+    var S = pt ? 160 : 208, M = bodyAt(b, p, pt ? W / 2 : 190, pt ? 176 : 232, S); label(c, 'heel marker', M.x + 16, M.y + (M.y > (pt ? 300 : 400) ? 22 : 0), { color: K.ACC, size: 16, plate: true });
+    [['height (m)', 0, .34, [0, .1, .2, .3], d1, 'BLUE'], ['velocity (m/s)', -2.6, 2.6, [-2, 0, 2], d0, 'ORG'], ['acceleration (m/s²)', -58, 58, [-50, 0, 50], d0, 'ACC']].forEach(function (r, k) {
+      var y0 = top + k * (h + 34); part(ax, L, y0, W - 12, y0 + h, 0, 100, r[1], r[2]); ax.frame({ grid: true, xticks: k === 2 ? [0, 25, 50, 75, 100] : [], yticks: r[3], yfmt: function (v) { return r[4](v).replace('-', '−'); }, xlabel: k === 2 ? 'stride (%)' : null });
+      label(c, r[0], L + 8, y0 - 12, { color: K[r[5]], size: 16 }); if (!k) { line(c, [[W - (pt ? 128 : 150), y0 - 12], [W - (pt ? 104 : 118), y0 - 12]], K.MUT, 5); label(c, 'true signal', W - 12, y0 - 12, { color: K.MUT, size: 15, align: 'right' }); }
+      function pts(a) { return a.map(function (v, i) { return [i / (N - 1) * 100, v]; }); } ax.poly(pts(R0[k]), { color: K.MUT, width: 5 }); ax.poly(pts(D3[k]), { color: K[r[5]], width: 2.2 }); ax.poly([[p * 100, r[1]], [p * 100, r[2]]], { color: K.MUT, width: 1.2, dash: [4, 4] });
     });
-    ax.pt = P3[0].pt; ax.pb = P3[0].pb;
-
-    var pkTrue = Math.max.apply(null, a0.map(Math.abs));
-    var pkGot = Math.max.apply(null, a.map(Math.abs));
-    out.innerHTML =
-      'right heel, one stride, sampled at <b>' + fmt(rate, 0) + ' Hz</b>' +
-      (on ? ' &nbsp;·&nbsp; marker noise <b>±' + fmt(nmm, 1) + ' mm</b>' : ' &nbsp;·&nbsp; no noise') +
-      (filt ? ' &nbsp;·&nbsp; low-pass <b>' + fmt(fc, 0) + ' Hz</b>' : '') +
-      ' &nbsp;·&nbsp; peak acceleration <b>' + fmt(pkGot, 0) + ' m/s²</b> against a true <b>' +
-      fmt(pkTrue, 0) + ' m/s²</b>' +
-      '<span class="hint">A millimetre is nothing in the height trace — it is thinner than the ' +
-      'line. But a difference divides by dt, and doing it twice divides by dt², so the same ' +
-      'millimetre comes out as metres per second squared. Step the camera up to 360 Hz and the ' +
-      'movement does not change at all, while the noise in the acceleration gets <b>sixteen ' +
-      'times worse</b> — the faster camera samples the same marker error more often and across ' +
-      'a shorter interval. Press the low-pass and the acceleration comes back, which is why ' +
-      'kinematic data is filtered <b>before</b> it is differentiated, not after — and why the cut-off matters: drop it to 6 Hz and the filter starts shaving the real peak off too.</span>';
+    b.out.innerHTML = 'marker error up to <b>1 mm</b>, ' + (CUT[at] ? 'low-pass filter at <b>' + CUT[at] + ' Hz</b>' : '<b>no filter</b>') + ': the acceleration is on average <b class="r">' + fmt(rms(D3[2].map(function (v, i) { return v - R0[2][i]; })), 1) + ' m/s²</b> away from the true one';
   }
-
-  var r = ctlRow(u.ctl);
-  var nb = el('button', 'ibtn' + (on ? ' on' : ''), 'Noise on');
-  nb.addEventListener('click', function () {
-    on = !on; nb.classList.toggle('on', on); nb.textContent = on ? 'Noise on' : 'Noise off'; draw();
-  });
-  r.appendChild(nb);
-  var fb = el('button', 'ibtn' + (filt ? ' on' : ''), 'Low-pass filter');
-  fb.addEventListener('click', function () { filt = !filt; fb.classList.toggle('on', filt); draw(); });
-  r.appendChild(fb);
-  var pb = playBtn(r, '▶ Walk');
-  pb.setAttribute('data-unsafe', '1');
-  seg(ctlRow(u.ctl), [[90, '90 Hz'], [180, '180 Hz'], [360, '360 Hz']], rate,
-      function (v) { rate = +v; draw(); });
-  slider(u.ctl, 'Marker noise', 0, 3, 0.1, nmm,
-    function (q) { return q === 0 ? 'none' : '± ' + fmt(q, 1) + ' mm'; },
-    function (q) { nmm = q; on = q > 0; nb.classList.toggle('on', on); draw(); },
-    { scale: 5, tick: function (q) { return fmt(q, 1); } });
-  slider(u.ctl, 'Cut-off', 3, 25, 1, fc, function (q) { return fmt(q, 0) + ' Hz'; },
-    function (q) { fc = q; if (filt) draw(); else draw(); });
-  u.ctl.classList.add('g2');
-
-  pb.addEventListener('click', function () {
-    playing = !playing;
-    pb.textContent = playing ? '❚❚ Pause' : '▶ Walk';
-    if (playing) { last = 0; raf = requestAnimationFrame(loop); } else cancelAnimationFrame(raf);
-  });
-  function loop(ts) {
-    if (!last) last = ts;
-    p += (ts - last) / 2400;
-    if (p > 1) p -= 1;
-    last = ts; draw();
-    if (playing) raf = requestAnimationFrame(loop);
-  }
-  dragRotate(u.cv, st, draw);
-  node._stop = function () { playing = false; cancelAnimationFrame(raf); pb.textContent = '▶ Walk'; };
-  node._draw = draw;
-  draw();
+  slider(b.ctl, 'Filter cut-off', 0, CUT.length - 1, 1, 0, function (v) { v = CUT[Math.round(v)]; return v ? v + ' Hz' : 'no filter'; }, function (v) { at = Math.round(v); calc(); draw(); });
+  var raf, last = 0; function loop(ts) { if (last) { p += (ts - last) / 2600; if (p > 1) p -= 1; } last = ts; draw(); raf = requestAnimationFrame(loop); }
+  node._start = function () { cancelAnimationFrame(raf); if (still()) return; last = 0; raf = requestAnimationFrame(loop); }; node._stop = function () { cancelAnimationFrame(raf); p = .34; draw(); };
+  calc(); node._draw = draw; draw();
 });
 
 
@@ -1360,14 +938,10 @@ function uwt(x, levels) {
 }
 
 D.register('wavelet', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 980, h: port ? 620 : 452,
-                            padl: 60, padr: 20, padt: 22, padb: 44 });
-  var out = readout(u.ctl);
+  var b = fig(node, 1120, 460, 430, 800, 'read'), ax = b.ax, port = b.port, out = b.out;
   var FS = 200, SPM = 30, STROKES = 4, DF = 0.42;
   var T = 60 / SPM, N = Math.round(T * STROKES * FS);
-  var lvS = 4, lvE = 6, rough = false;
+  var lvS = 5, lvE = 5;
   var NZ = noiseArray(N, 606185);
 
   function hull(q) {
@@ -1390,7 +964,7 @@ D.register('wavelet', function (node, d) {
     return { x: x, f: f };
   })();
   function signal() {
-    var k = rough ? 0.40 : 0.20, i, x = [];
+    var k = 0.20, i, x = [];
     for (i = 0; i < N; i++) x.push(SIG.x[i] + k * NZ[i]);
     return x;
   }
@@ -1447,118 +1021,24 @@ D.register('wavelet', function (node, d) {
   }
 
   function draw() {
-    var c = ax.c, K = C(), i, s;
-    ax.clear();
-    var x = signal(), levels = uwt(x, 9);
-    var det = detect(levels), ref = refEvents();
-    var DURS = N / FS;
-
-    var PA = port ? { pt: 20, pb: ax.H * 0.70 } : { pt: 20, pb: ax.H * 0.66 };
-    var PB = port ? { pt: ax.H * 0.34, pb: ax.H * 0.50 } : { pt: ax.H * 0.38, pb: ax.H * 0.48 };
-    var PC = port ? { pt: ax.H * 0.54, pb: 44 } : { pt: ax.H * 0.58, pb: 44 };
-
-    function marks(ev, cs, ce, up) {
-      ev.forEach(function (e) {
-        [[cs, e.start], [ce, e.end]].forEach(function (p2) {
-          var col = p2[0], X = ax.X(p2[1]), Y = up ? ax.pt + 10 : ax.H - ax.pb - 10;
-          c.save(); c.fillStyle = col; c.beginPath();
-          c.moveTo(X, Y); c.lineTo(X - 5, Y + (up ? -9 : 9)); c.lineTo(X + 5, Y + (up ? -9 : 9));
-          c.closePath(); c.fill(); c.restore();
-          ax.poly([[p2[1], ax.ymin], [p2[1], ax.ymax]], { color: col, width: 1, dash: [3, 4] });
-        });
-      });
-    }
-
-    /* ---- A: the raw hull acceleration, and the level it is judged at ---- */
-    ax.pt = PA.pt; ax.pb = PA.pb;
-    var lim = Math.max.apply(null, x.map(Math.abs)) * 1.12;
-    ax.setRange(0, DURS, -lim, lim);
-    ax.frame({ grid: true, xticks: [], yticks: axisTicks(-lim, lim),
-               ylabel: 'hull acceleration', ysize: 12, ylabelx: 12,
-               yfmt: function (v) { return v.toFixed(1); } });
-    var p1 = [], p2 = [], p3 = [];
-    for (i = 0; i < N; i++) {
-      p1.push([i / FS, x[i]]);
-      p2.push([i / FS, levels[lvS][i]]);
-      p3.push([i / FS, levels[lvE][i]]);
-    }
-    ax.poly(p1, { color: K.SOFT, width: 0.9 });
-    ax.poly(p2, { color: K.ACC, width: 2.2 });
-    ax.poly(p3, { color: K.ORG, width: 1.8, dash: [6, 3] });
-    label(c, 'raw, 200 Hz', ax.X(0.06), ax.Y(-lim * 0.72), { color: K.MUT, size: 11, weight: '700' });
-    label(c, 'level ' + lvS + ' — drive start', ax.X(0.06), ax.Y(-lim * 0.86),
-          { color: K.ACC, size: 11, weight: '700' });
-    label(c, 'level ' + lvE + ' — drive end', ax.X(2.55), ax.Y(-lim * 0.86),
-          { color: K.ORG, size: 11, weight: '700' });
-    marks(det, K.ACC, K.ORG, true);
-
-    /* ---- B: the force reference the detector is judged against ---- */
-    ax.pt = PB.pt; ax.pb = PB.pb;
-    ax.setRange(0, DURS, 0, 1.15);
-    ax.frame({ grid: true, xticks: [], yticks: [0, 0.5, 1],
-               ylabel: 'oarlock force', ysize: 12, ylabelx: 12,
-               yfmt: function (v) { return v.toFixed(1); } });
-    var pf = [];
-    for (i = 0; i < N; i++) pf.push([i / FS, SIG.f[i]]);
-    ax.poly(pf, { color: K.BLUE, width: 2 });
-    ax.poly([[0, 0.05], [DURS, 0.05]], { color: K.MUT, width: 1, dash: [4, 4] });
-    label(c, '5% of peak force', ax.X(DURS * 0.55), ax.Y(0.14),
-          { color: K.MUT, size: 10.5, weight: '700' });
-    marks(ref, K.BLUE, K.BLUE, false);
-
-    /* ---- C: the ladder — why the level matters ---- */
-    ax.pt = PC.pt; ax.pb = PC.pb;
-    ax.setRange(0, DURS, 0, 10);
-    ax.frame({ grid: false, xticks: [0, 2, 4, 6, 8],
-               yticks: [], xlabel: 'Time (s)',
-               ylabel: 'decomposition level', ysize: 12, ylabelx: 12,
-               xfmt: function (v) { return v.toFixed(0); } });
-    for (s = 1; s <= 9; s++) {
-      var row = 9.5 - s, a = levels[s];
-      var m = Math.max.apply(null, a.map(Math.abs)) || 1;
-      var pts = [];
-      for (i = 0; i < N; i++) pts.push([i / FS, row + a[i] / m * 0.46]);
-      var sel = s === lvS || s === lvE;
-      ax.poly(pts, { color: s === lvS ? K.ACC : (s === lvE ? K.ORG : K.SOFT),
-                     width: sel ? 1.8 : 0.9 });
-      label(c, String(s), ax.X(0) - 8, ax.Y(row),
-            { color: sel ? (s === lvS ? K.ACC : K.ORG) : K.MUT, size: 10.5,
-              align: 'right', weight: sel ? '800' : '600' });
-    }
-
-    /* ---- how well did it do ---- */
-    var es = 0, ee = 0;
-    for (s = 0; s < STROKES; s++) {
-      es += Math.abs(det[s].start - ref[s].start);
-      ee += Math.abs(det[s].end - ref[s].end);
-    }
-    es = es / STROKES * 1000; ee = ee / STROKES * 1000;
-    out.innerHTML =
-      'drive start from level <b class="r">' + lvS + '</b> is out by <b>' + fmt(es, 0) +
-      ' ms</b> &nbsp;·&nbsp; drive end from level <b style="color:#fbbf24">' + lvE +
-      '</b> is out by <b>' + fmt(ee, 0) + ' ms</b>, against the oarlock force' +
-      '<span class="hint">The raw trace has the landmarks in it, but it also has hull ring and ' +
-      'sensor noise, so a peak detector run on it finds dozens of peaks per stroke. Each level ' +
-      'of the wavelet transform is a smoother version of the same signal, and because the ' +
-      'transform is <b>undecimated</b> every level stays the same length — an event found at ' +
-      'level 6 still sits at the sample it happened at. Too low a level and the noise is still ' +
-      'there; too high and the landmark slides away from where it happened. Geneau et al. (2024) ' +
-      'settled on different levels for the two events and reported ICCs of 0.88–0.94 for drive ' +
-      'time against an instrumented oarlock.</span>';
+    var c = ax.c, K = C(), i, s, W = b.W, H = b.H, L = port ? 40 : 64, x = signal(), levels = uwt(x, 9), det, ref = refEvents(), DU = N / FS, a = levels[lvS];
+    lvE = lvS; det = detect(levels); ax.clear();
+    var yA = port ? [58, 230] : [34, 168], yB = port ? [268, 372] : [204, 288], yC = port ? [410, H - 50] : [320, H - 46];
+    function marks(ev) { ev.forEach(function (e) { [[e.start, K.GRN], [e.end, K.ACC]].forEach(function (q) { ax.poly([[q[0], ax.ymin], [q[0], ax.ymax]], { color: q[1], width: 2.2, dash: [5, 4] }); }); }); }
+    function key(y, t, list) { label(c, t, L, y, { color: K.INK, size: port ? 15 : 17 }); if (list) { var X = port ? 40 : L + 300, y2 = port ? y + 22 : y; list.forEach(function (q) { line(c, [[X, y2], [X + 24, y2]], q[1], q[2] || 3, q[3]); label(c, q[0], X + 30, y2, { color: q[1] === K.SOFT ? K.MUT : q[1], size: 15 }); X += q[4]; }); } }
+    key(14, 'hull acceleration', [['raw', K.SOFT, 4, null, 80], ['level ' + lvS, K.BLUE, 4, null, port ? 100 : 110], [port ? 'start' : 'drive start', K.GRN, 3, [5, 4], port ? 88 : 140], [port ? 'end' : 'drive end', K.ACC, 3, [5, 4], 0]]);
+    part(ax, L, yA[0], W - 10, yA[1], 0, DU, -1.55, 1.45); ax.frame({ grid: true, xticks: [], yticks: [-1, 0, 1], yfmt: function (v) { return d0(v).replace('-', '−'); } });
+    ax.poly(x.map(function (v, i) { return [i / FS, v]; }), { color: K.SOFT, width: 1.3 }); ax.poly(a.map(function (v, i) { return [i / FS, v]; }), { color: K.BLUE, width: 3 }); marks(det);
+    key(yB[0] - 16, 'force at the oarlock: the real start and end'); part(ax, L, yB[0], W - 10, yB[1], 0, DU, 0, 1.12); ax.frame({ grid: true, xticks: [], yticks: [] });
+    ax.poly(SIG.f.map(function (v, i) { return [i / FS, v]; }), { color: K.INK, width: 2.6 }); marks(ref);
+    key(yC[0] - 14, 'the nine levels'); part(ax, L, yC[0], W - 10, yC[1], 0, DU, .4, 9.6); ax.frame({ xticks: [0, 2, 4, 6, 8], yticks: [], xlabel: 'Time (s)' });
+    for (s = 1; s <= 9; s++) { var row = 10 - s, m = Math.max.apply(null, levels[s].map(Math.abs)) || 1, on = s === lvS; ax.poly(levels[s].map(function (v, i) { return [i / FS, row + v / m * .62]; }), { color: on ? K.BLUE : K.SOFT, width: on ? 3 : 1.2 }); if (on || port || s % 2) label(c, String(s), L - 10, ax.Y(row), { color: on ? K.BLUE : K.MUT, size: on ? 17 : 13, align: 'right' }); }
+    var es = 0, ee = 0; for (s = 0; s < STROKES; s++) { es += Math.abs(det[s].start - ref[s].start) / STROKES * 1000; ee += Math.abs(det[s].end - ref[s].end) / STROKES * 1000; }
+    function ms(v) { return '<b class="' + (v < 50 ? 'g' : 'r') + '">' + fmt(v, 0) + ' ms</b>'; }
+    out.innerHTML = 'level <b>' + lvS + '</b>: the drive start is ' + ms(es) + ' off and the drive end ' + ms(ee) + ' off, on average';
   }
 
-  slider(u.ctl, 'Drive-start level', 1, 9, 1, lvS, function (v) { return 'level ' + fmt(v, 0); },
-    function (v) { lvS = v; draw(); }, { scale: 1, tick: function (v) { return fmt(v, 0); } });
-  slider(u.ctl, 'Drive-end level', 1, 9, 1, lvE, function (v) { return 'level ' + fmt(v, 0); },
-    function (v) { lvE = v; draw(); }, { scale: 1, tick: function (v) { return fmt(v, 0); } });
-  u.ctl.classList.add('g2');
-  var r = ctlRow(u.ctl);
-  var nb = el('button', 'ibtn', 'Rougher water');
-  nb.addEventListener('click', function () {
-    rough = !rough; nb.classList.toggle('on', rough);
-    nb.textContent = rough ? 'Calm water' : 'Rougher water'; draw();
-  });
-  r.appendChild(nb);
+  slider(b.ctl, 'Wavelet level', 1, 9, 1, lvS, function (v) { return fmt(v, 0); }, function (v) { lvS = lvE = v; draw(); });
   node._draw = draw;
   draw();
 });
@@ -1623,38 +1103,27 @@ var TARGETS = {
                   'quite settles however many terms you add.' }
 };
 
-/* a small key drawn straight onto the canvas: [colour, dash, text] rows */
+/* a small key above a graph: [colour, dash, text] side by side */
 function legend(c, x, y, rows) {
-  var K = C(), lh = 16, wide = 0;
-  c.save(); c.font = '600 11.5px ui-sans-serif,system-ui,sans-serif';
-  rows.forEach(function (r) { wide = Math.max(wide, c.measureText(r[2]).width); });
-  c.restore();
-  c.save(); c.globalAlpha = 0.86; c.fillStyle = K.PLATE;
-  c.fillRect(x - 6, y - 10, wide + 40, rows.length * lh + 4); c.restore();
-  rows.forEach(function (r, i) {
-    var yy = y + i * lh;
-    c.save();
-    c.strokeStyle = r[0]; c.lineWidth = 2.2;
-    if (r[1]) c.setLineDash(r[1]);
-    c.beginPath(); c.moveTo(x, yy); c.lineTo(x + 22, yy); c.stroke();
-    c.restore();
-    label(c, r[2], x + 28, yy, { color: K.MUT, size: 11.5, weight: '600', plate: true });
+  rows.forEach(function (r) {
+    line(c, [[x, y], [x + 28, y]], r[0], 3, r[1]); label(c, r[2], x + 34, y, { color: r[0], size: 15 });
+    c.save(); c.font = '700 15px ui-sans-serif,system-ui,sans-serif'; x += 34 + c.measureText(r[2]).width + 22; c.restore();
   });
 }
 
 D.register('synth', function (node, d) {
   var u = build(node);
   var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 470 : 980, h: port ? 780 : 424,
-                            padl: 58, padr: 20, padt: 18, padb: 46 });
+  var ax = new Axes(u.cv, { w: port ? 430 : 1120, h: port ? 780 : 456,
+                            padl: 58, padr: 20, padt: 18, padb: 46, fluid: false });
+  if (port) u.cv.style.maxWidth = '680px';
   var out = readout(u.ctl);
 
   var KMAX = 16, N = 512;
   var key = d.target && TARGETS[d.target] ? d.target : 'walk';
   var K = parseInt(d.terms || TARGETS[key].k, 10);
   var view = 'combined';
-  var timer = null;
-
+  
   var S = series(TARGETS[key].f, N, KMAX);
   function reseries() { S = series(TARGETS[key].f, N, KMAX); }
 
@@ -1666,12 +1135,6 @@ D.register('synth', function (node, d) {
            S.terms[i].b * Math.sin(2 * Math.PI * S.terms[i].k * t);
     }
     return v;
-  }
-
-  function rms() {
-    var e = 0, i, t;
-    for (i = 0; i < N; i++) { t = i / N; e += Math.pow(TARGETS[key].f(t) - recon(t, K), 2); }
-    return Math.sqrt(e / N);
   }
 
   /* ---- panel B: the terms themselves, stacked back to front ----
@@ -1723,33 +1186,33 @@ D.register('synth', function (node, d) {
         c.stroke();
       });
       c.globalAlpha = 0.92;
-      label(c, r.k + ' Hz', xo + wavew + 7, yb,
-            { color: K2.MUT, size: 11.5, weight: '650' });
+      if (shown < 11 || r.k % 2) label(c, r.k + ' Hz', xo + wavew + 7, yb,
+            { color: K2.MUT, size: shown < 8 ? 15 : 13, weight: '650' });
       c.restore();
     }
     if (rows.length > shown) {
       label(c, '+ ' + (rows.length - shown) + ' more', x0, ytop + 6,
-            { color: C().MUT, size: 11.5, weight: '600', base: 'top' });
+            { color: C().MUT, size: 15, weight: '600', base: 'top' });
     }
     var K3 = C();
     if (view === 'sincos') {
       /* one centred line in three colours, so the pieces have to be measured
          and laid end to end rather than positioned by eye */
-      var bits = [['each harmonic is a ', K3.MUT, '600'],
+      var bits = [['each wave is a ', K3.MUT, '600'],
                   ['cosine part', K3.ORG, '750'],
                   [' plus a ', K3.MUT, '600'],
                   ['sine part', K3.GRN, '750']], tot = 0;
-      c.save(); c.font = '600 12px ui-sans-serif,system-ui,sans-serif';
+      c.save(); c.font = '600 15px ui-sans-serif,system-ui,sans-serif';
       bits.forEach(function (b) { b[3] = c.measureText(b[0]).width; tot += b[3]; });
       c.restore();
       var cx = (x0 + x1) / 2 - tot / 2;
       bits.forEach(function (b) {
-        label(c, b[0], cx, ybot + 22, { color: b[1], size: 12, weight: b[2] });
+        label(c, b[0], cx, ybot + 22, { color: b[1], size: 15, weight: b[2] });
         cx += b[3];
       });
     } else {
-      label(c, 'the harmonics that add up to it, tallest at the front',
-            (x0 + x1) / 2, ybot + 22, { color: K3.MUT, size: 12, align: 'center' });
+      label(c, 'the waves that add up to it',
+            (x0 + x1) / 2, ybot + 22, { color: K3.MUT, size: 15, align: 'center' });
     }
   }
 
@@ -1765,18 +1228,18 @@ D.register('synth', function (node, d) {
       hi = Math.max(hi, T.f(t % 1), recon(t, K));
     }
     /* extra headroom at the top so the key has somewhere to sit */
-    var span = hi - lo; lo -= span * 0.12; hi += span * 0.46;
+    var span = hi - lo; lo -= span * 0.10; hi += span * 0.08;
 
     /* ---- panel A: the signal and what the first K terms rebuild ---- */
     var aL = 74, aR, aT, aB, sx0, sx1, sT, sB, fL, fT, fB;
     if (port) {
-      aR = 18;  aT = 16;  aB = ax.H - 196;
+      aR = 18;  aT = 34;  aB = ax.H - 196;
       sx0 = 58; sx1 = ax.W - 18;      sT = 236; sB = 452;
       fL = 74;  fT = 512; fB = 46;
     } else {
-      aR = ax.W - 540; aT = 16; aB = ax.H - 194;
-      sx0 = 58; sx1 = 540; sT = 220; sB = 374;
-      fL = 618; fT = 18; fB = 46;
+      aR = ax.W - 640; aT = 34; aB = ax.H - 208;
+      sx0 = 58; sx1 = 640; sT = 240; sB = 412;
+      fL = 730; fT = 18; fB = 50;
     }
 
     ax.pl = aL; ax.pr = aR; ax.pt = aT; ax.pb = aB;
@@ -1787,11 +1250,9 @@ D.register('synth', function (node, d) {
                yfmt: function (v) { return v.toFixed(1); } });
     ax.fn(function (t) { return T.f(t % 1); }, { color: K2.MUT, width: 1.8, dash: [5, 4], n: 600 });
     ax.fn(function (t) { return recon(t, K); }, { color: K2.ACC, width: 2.6, n: 600 });
-    label(c, 'Time domain \u2014 two cycles', (ax.pl + ax.W - ax.pr) / 2, aT + 9,
-          { color: K2.MUT, size: 12.5, align: 'center' });
-    legend(c, ax.pl + 10, aT + 26,
+    legend(c, ax.pl, aT - 16,
            [[K2.MUT, [5, 4], 'the signal'],
-            [K2.ACC, null, 'sum of the first ' + K + ' harmonic' + (K === 1 ? '' : 's')]]);
+            [K2.ACC, null, 'sum of the first ' + K + (K === 1 ? ' wave' : ' waves')]]);
 
     /* ---- panel B: the terms ---- */
     drawStack(sx0, sx1, sT, sB);
@@ -1803,7 +1264,7 @@ D.register('synth', function (node, d) {
     amax *= 1.18;
     ax.setRange(-1, KMAX + 1, 0, amax);
     ax.frame({ grid: true, xticks: [0, 4, 8, 12, 16], yticks: axisTicks(0, amax, 4),
-               ylabel: 'amplitude', ylabelx: port ? 13 : fL - 46,
+               ylabel: 'amplitude', ylabelx: port ? 4 : fL - 58,
                yfmt: function (v) { return v.toFixed(1); } });
     ax.rect(-1, 0, K + 0.5, amax, { fill: K2.FILL0 });
     /* the mean is the k = 0 term */
@@ -1814,12 +1275,12 @@ D.register('synth', function (node, d) {
               { color: on ? K2.ACC : K2.PANEL, width: 4 });
     });
     label(c, 'Frequency domain', (ax.pl + ax.W - ax.pr) / 2, fT + 9,
-          { color: K2.MUT, size: 12.5, align: 'center' });
+          { color: K2.MUT, size: 15, align: 'center' });
     label(c, 'Frequency (Hz)', (ax.pl + ax.W - ax.pr) / 2, ax.H - ax.pb + 26,
           { color: K2.INK, size: 13, align: 'center', base: 'top' });
     if (S.a0 > amax * 0.06)
-      label(c, 'offset', ax.X(0), ax.Y(S.a0) - 10,
-            { color: K2.MUT, size: 11, align: 'center', plate: true });
+      label(c, 'offset', ax.X(1.5), ax.Y(S.a0),
+            { color: K2.MUT, size: 15 });
 
     /* ---- the series, written out ---- */
     var txt = '<b class="k">x(t)</b> &asymp; <b>' + fmt(S.a0, 2) + '</b>';
@@ -1832,10 +1293,7 @@ D.register('synth', function (node, d) {
     }
     if (K > 3) txt += ' &hellip;';
     out.innerHTML = txt +
-      '<span class="hint"><b>' + K + '</b> harmonic' + (K === 1 ? '' : 's') +
-      ' &mdash; every whole multiple of the 1 Hz fundamental up to <b>' + K +
-      ' Hz</b>. Residual RMS <b>' + fmt(rms(), 3) + '</b>. ' + TARGETS[key].note +
-      '</span>';
+      '';
   }
 
   /* ---- controls ---- */
@@ -1848,27 +1306,13 @@ D.register('synth', function (node, d) {
      figure gets, and only restores one group. This one chooses WHAT is drawn,
      not how tall it is, so it opts out and the slide opens on the combined
      view every time. */
-  var sg = seg(row, [['combined', 'one wave per harmonic'], ['sincos', 'sin &amp; cos parts']], view,
+  var sg = seg(row, [['combined', 'one wave each'], ['sincos', 'sin &amp; cos parts']], view,
     function (v) { view = v; draw(); });
   Array.prototype.forEach.call(sg.children, function (b) { b.setAttribute('data-unsafe', '1'); });
-  var play = playBtn(row, '▶ Build up');
-  var sl = slider(u.ctl, 'Harmonics kept', 1, KMAX, 1, K,
+  var sl = slider(u.ctl, 'Waves added', 1, KMAX, 1, K,
     function (v) { return v + ' of ' + KMAX; }, function (v) { K = v; draw(); });
 
-  function stop() { if (timer) { clearInterval(timer); timer = null; } play.textContent = '▶ Build up'; }
-  play.setAttribute('data-unsafe', '1');
-  play.addEventListener('click', function () {
-    if (timer) { stop(); return; }
-    K = 1; sl.quiet(1); draw();
-    play.textContent = '■ Stop';
-    timer = setInterval(function () {
-      if (K >= KMAX) { stop(); return; }
-      K++; sl.quiet(K); draw();
-    }, 520);
-  });
-
   node._draw = draw;
-  node._stop = stop;
   draw();
 });
 
@@ -1885,21 +1329,22 @@ D.register('terms', function (node, d) {
   var u = build(node);
   var port = D.portrait();
   var NMAX = 12;
-  var ax = new Axes(u.cv, { w: port ? 470 : 980, h: port ? 880 : 400,
+  var ax = new Axes(u.cv, { w: port ? 430 : 1120, h: port ? 900 : 470,
                             padl: 0, padr: 0, padt: 0, padb: 0, fluid: false });
+  if (port) u.cv.style.maxWidth = '680px';
   var out = readout(u.ctl);
 
   var N = 512;
   var key = d.target && TARGETS[d.target] ? d.target : 'walk';
   var shown = parseInt(d.terms || 6, 10);
-  var split = false, own = false;
+  var split = false;
   var S = series(TARGETS[key].f, N, NMAX);
 
   /* one small panel: a zero line, a frame, the wave, and the numbers */
   function panel(x0, y0, w, h, t, i, scale, xaxis) {
     var c = ax.c, K = C();
     var pad = 4, mid = y0 + h / 2;
-    var wl = 58;                       /* room for the name at the left */
+    var wl = 82;                       /* room for the name at the left */
     var px0 = x0 + wl, px1 = x0 + w - 8;
 
     c.save();
@@ -1937,10 +1382,10 @@ D.register('terms', function (node, d) {
     label(c, t.k + ' Hz', x0 + wl - 8, mid - 8,
           { color: C().INK, size: 14, align: 'right', weight: '750' });
     label(c, split ? z(t.a) + ' cos' : 'A = ' + z(t.amp),
-          x0 + wl - 8, mid + 8, { color: split ? C().ORG : C().MUT, size: 11.5, align: 'right' });
+          x0 + wl - 8, mid + 8, { color: split ? C().ORG : C().MUT, size: 15, align: 'right' });
     if (split)
       label(c, z(t.b) + ' sin', x0 + wl - 8, mid + 21,
-            { color: C().GRN, size: 11.5, align: 'right' });
+            { color: C().GRN, size: 15, align: 'right' });
 
     if (xaxis) {
       var c2 = ax.c;
@@ -1950,10 +1395,10 @@ D.register('terms', function (node, d) {
         c2.beginPath(); c2.moveTo(xx, y0 + h - pad); c2.lineTo(xx, y0 + h - pad + 4); c2.stroke();
         c2.restore();
         label(c2, v.toFixed(1), xx, y0 + h - pad + 7,
-              { color: C().MUT, size: 11, align: 'center', base: 'top' });
+              { color: C().MUT, size: 15, align: 'center', base: 'top' });
       });
-      label(ax.c, 'time (cycles)', (px0 + px1) / 2, y0 + h - pad + 22,
-            { color: C().MUT, size: 11.5, align: 'center', base: 'top' });
+      label(ax.c, 'time (cycles)', (px0 + px1) / 2, y0 + h - pad + 25,
+            { color: C().MUT, size: 15, align: 'center', base: 'top' });
     }
   }
 
@@ -1976,9 +1421,9 @@ D.register('terms', function (node, d) {
       var t = i / 300 * 2;
       lo = Math.min(lo, T.f(t % 1), recon(t)); hi = Math.max(hi, T.f(t % 1), recon(t));
     }
-    var span = hi - lo; lo -= span * 0.10; hi += span * 0.62;
+    var span = hi - lo; lo -= span * 0.10; hi += span * 0.08;
 
-    ax.pl = 66; ax.pr = 20; ax.pt = bandTop; ax.pb = ax.H - bandBot;
+    ax.pl = 86; ax.pr = 12; ax.pt = bandTop; ax.pb = ax.H - bandBot;
     ax.setRange(0, 2, lo, hi);
     ax.frame({ grid: true, xticks: [0, 0.5, 1, 1.5, 2], yticks: axisTicks(lo, hi, 4),
                ylabel: T.yl, ysize: 15, zero: true,
@@ -1989,8 +1434,8 @@ D.register('terms', function (node, d) {
     ax.fn(function (t) { return T.f(t % 1); }, { color: K.MUT, width: 1.8, dash: [5, 4], n: 600 });
     ax.fn(recon, { color: K.ACC, width: 2.6, n: 600 });
     label(c, 'offset ' + fmt(S.a0, 2), ax.X(2) - 4, ax.Y(S.a0) - 9,
-          { color: K.MUT, size: 11, align: 'right', plate: true });
-    legend(c, ax.pl + 10, bandTop + 14,
+          { color: K.MUT, size: 15, align: 'right', plate: true });
+    legend(c, port ? 6 : ax.pl, bandTop - 16,
            [[K.MUT, [5, 4], 'the signal'],
             [K.ACC, null, 'offset + the ' + shown + ' wave' + (shown === 1 ? '' : 's') + ' below']]);
   }
@@ -1999,14 +1444,14 @@ D.register('terms', function (node, d) {
     var c = ax.c, K = C(), i;
     ax.clear();
 
-    var top = port ? 182 : 152;
-    drawSum(12, top - 40);
+    var top = port ? 200 : 168;
+    drawSum(32, top - 36);
 
     /* past eight panels a second column still leaves each one too short to
        read; a third keeps the row height up */
     var cols = port ? 1 : (shown > 8 ? 3 : 2);
     var rows = Math.ceil(shown / cols);
-    var foot = 30;
+    var foot = 46;
     var gutter = 14;
     var colw = (ax.W - gutter * (cols - 1) - 8) / cols;
     var rowh = (ax.H - top - foot) / rows;
@@ -2018,39 +1463,28 @@ D.register('terms', function (node, d) {
     for (i = 0; i < shown; i++) {
       var cI = Math.floor(i / rows), rI = i % rows;   /* fill down, then across */
       var t = S.terms[i];
-      var scale = own ? 1 / Math.max(Math.abs(t.amp), Math.abs(t.a), Math.abs(t.b), 1e-9)
-                      : 1 / maxA;
+      var scale = 1 / maxA;
       /* a short right-hand column still needs a time axis under its own foot */
       var last = (rI === rows - 1) || (i === shown - 1);
       panel(4 + cI * (colw + gutter), top + rI * rowh, colw, rowh, t, i, scale, last);
     }
 
     out.innerHTML =
-      '<b class="k">' + TARGETS[key].lab + '</b> = <b>' + fmt(S.a0, 2) + '</b> offset + ' +
+      '<b class="k">' + TARGETS[key].lab + '</b> = <b>' + fmt(S.a0, 2) + '</b> (the offset) + ' +
       'the <b>' + shown + '</b> wave' + (shown === 1 ? '' : 's') + ' below, added together' +
-      '<span class="hint">' +
-      (split ? 'Each harmonic split into its <b>a<sub>k</sub> cos(2&pi;kt)</b> and <b>b<sub>k</sub> sin(2&pi;kt)</b> terms. '
-             : 'One flat graph per harmonic. ') +
-      (own ? 'Every panel fills its own box, so even a term far too small to see has a readable shape.'
-           : 'One shared amplitude scale, so a term drawn flat really is contributing almost nothing.') +
-      '</span>';
+      '';
   }
 
   var row = ctlRow(u.ctl);
   chips(row, [['walk', 'Walking GRF'], ['run', 'Running GRF'], ['square', 'Square wave']], key,
     function (v) { key = v; S = series(TARGETS[v].f, N, NMAX); draw(); });
-  var sg = seg(row, [['combined', 'one wave each'], ['sincos', 'sin &amp; cos']], 'combined',
-    function (v) { split = v === 'sincos'; draw(); });
-  Array.prototype.forEach.call(sg.children, function (b) { b.setAttribute('data-unsafe', '1'); });
-  var sc = seg(row, [['one', 'one scale'], ['own', 'each to fit']], 'one',
-    function (v) { own = v === 'own'; draw(); });
-  Array.prototype.forEach.call(sc.children, function (b) { b.setAttribute('data-unsafe', '1'); });
-  slider(u.ctl, 'Harmonics shown', 2, NMAX, 1, shown,
+  slider(u.ctl, 'Waves added', 2, NMAX, 1, shown,
     function (v) { return v + ' of ' + NMAX; }, function (v) { shown = v; draw(); });
 
   node._draw = draw;
   draw();
 });
+
 
 
 D.boot();

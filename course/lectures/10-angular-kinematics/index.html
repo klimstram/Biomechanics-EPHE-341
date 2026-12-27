@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20261004">
+<link rel="stylesheet" href="theme.css?v=20261226d">
+<link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
 (function(){
@@ -52,48 +53,24 @@
 <!-- 2 -->
 <section>
   <h2>Angular Kinematics</h2>
-  <p class="subhead">By the end of this lecture you should be able to…</p>
-  <ul class="small two">
-    <li><strong>Distinguish</strong> absolute from relative angles, and distance from displacement</li>
-    <li><strong>Convert</strong> between degrees, radians and revolutions</li>
-    <li><strong>Define</strong> angular displacement, velocity and acceleration, with their units</li>
-    <li><strong>Relate</strong> angular to linear quantities through the radius: l = rθ, v<sub>t</sub> = rω, a<sub>t</sub> = αr</li>
-    <li><strong>Calculate</strong> radial and total linear acceleration</li>
-    <li><strong>Explain</strong> how a gyroscope measures angular velocity, and convert its output to a speed</li>
-  </ul>
-  <aside class="notes">The spine of this lecture is a single idea repeated three times: every angular quantity has a linear partner, and the radius is what connects them. Displacement, velocity and acceleration each get the same treatment.
-
-The last objective is the modern half — the lab uses wheel-mounted inertial sensors, and the arithmetic that turns a gyroscope reading into a wheelchair's speed is exactly v = rω.</aside>
+  <p class="lead0">By the end of this lecture you should be able to…</p>
+  <div class="cds six6"><div class="box tD"><p><strong>Distinguish</strong> absolute from relative angles, and distance from displacement</p></div><div class="box tD"><p><strong>Convert</strong> between degrees, radians and revolutions</p></div><div class="box tD"><p><strong>Define</strong> angular displacement, velocity and acceleration, with their units</p></div><div class="box tV"><p><strong>Relate</strong> angular to linear quantities through the radius: <span class="nb">l = rθ</span>, <span class="nb">v<sub>t</sub> = rω</span>, <span class="nb">a<sub>t</sub> = αr</span></p></div><div class="box tA"><p><strong>Calculate</strong> radial and total linear acceleration</p></div><div class="box tR"><p><strong>Explain</strong> how a gyroscope measures angular velocity, and convert its output to a speed</p></div></div>
+  <aside class="notes">The spine of this lecture is a single idea repeated three times: every angular quantity has a linear partner, and the radius is what connects them. Displacement, velocity and acceleration each get the same treatment. The last objective is the modern half — the lab uses wheel-mounted inertial sensors, and the arithmetic that turns a gyroscope reading into a wheelchair's speed is exactly v = rω.</aside>
 </section>
 
 
 <!-- 3 -->
 <section>
   <h2>What angular kinematics is</h2>
-  <p class="subhead">Motion about an axis, without asking what caused it</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>The study of motion of an object <strong>about a circular path</strong>, exclusive of
-            the influences of mass and force</li>
-        <li>It includes <strong>angular displacement</strong>, <strong>angular velocity</strong>
-            and <strong>angular acceleration</strong></li>
-        <li>Angular motion occurs when <strong>all points on an object move in a circular path
-            around the same axis</strong></li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">"Kinematics" means we describe the motion and say nothing about
-           what produced it. Forces and moments arrive in Angular Kinetics; this lecture is
-           geometry and clocks.</p>
-      </div>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The study of motion of an object <strong class="k1">about a circular path</strong>, exclusive of the influences of mass and force</p>
+      <div class="li"><p>It includes</p><ul><li>angular displacement</li><li>angular velocity</li><li>angular acceleration</li></ul></div>
+      <p>Angular motion occurs when <strong class="k1">all points on an object move in a circular path around the same axis</strong></p>
     </div>
-    <div class="fig">
-      <img src="assets/arm-angles.jpg" alt="An arm rotating about the elbow, with the angular displacement marked">
-    </div>
+    <div class="iplot" data-widget="curl" data-q="def" data-loop="5.4"></div>
   </div>
-  <aside class="notes">The phrase worth underlining is "all points around the same axis". That is what makes a motion angular rather than merely curved — a thrown ball follows a curved path but is not rotating about an axis in the sense meant here.
-
-Point at the figure: the hand travels a long way, the elbow barely moves, and yet both have turned through the same angle. That observation is most of the lecture.</aside>
+  <aside class="notes">The words to underline are “all points around the same axis”. The hand travels a long way and the skin next to the elbow hardly moves, but both turn through the same angle. That observation is most of the lecture. Kinematics only describes the motion: the forces and moments that cause it come in angular kinetics.</aside>
 </section>
 
 
@@ -110,530 +87,274 @@ Point at the figure: the hand travels a long way, the elbow barely moves, and ye
 <!-- 5 -->
 <section>
   <h2>Angular displacement</h2>
-  <p class="subhead">The angle moved through, from a starting position</p>
-  <div class="box accent workblock" style="max-width:30em">
-    <p class="eq big" style="margin-bottom:0">θ = angle<sub>2</sub> − angle<sub>1</sub></p>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>The angular displacement of an object is defined as the angle that it moves through from its <strong class="k1">starting position</strong> relative to an <strong class="k1">axis of rotation</strong></p>
+      <p><strong>Theta (θ)</strong> is used to represent the angular displacement</p>
+      <p class="eq bigq">θ = angle<sub>2</sub> − angle<sub>1</sub></p>
+      <p>It is a <strong>vector</strong>: it has magnitude and direction. The SI unit is the <strong>radian</strong>.</p>
+    </div>
+    <div class="iplot" data-widget="curl" data-q="disp" data-loop="5.4"></div>
   </div>
-  <ul class="small two">
-    <li>Defined relative to an <strong>axis of rotation</strong></li>
-    <li><strong>Theta (θ)</strong> represents angular displacement</li>
-    <li>A <strong>vector</strong>: it has magnitude and direction</li>
-    <li>SI unit: the <strong>radian</strong></li>
-  </ul>
-  <aside class="notes">Keep the symbol discipline from the start, because this lecture has more Greek letters than any other in the course: θ displacement, φ distance, ω velocity, σ speed, α acceleration.
-
-Write them on the board and leave them up.</aside>
+  <aside class="notes">The dashed line is the starting position. Both angles are measured from the same line, straight down, so the difference between them is what the forearm turned through. Keep the symbol discipline from the start, because this lecture has more Greek letters than any other in the course: θ displacement, φ distance, ω velocity, σ speed, α acceleration. Write them on the board and leave them up.</aside>
 </section>
 
 
 <!-- 6 -->
 <section>
   <h2>Absolute and relative angular position</h2>
-  <p class="subhead">Measured against what?</p>
-  <div class="textstrip">
-    <div class="firstcol">
-      <p><strong>ABSOLUTE ANGLES</strong></p>
-      <ul class="small">
-        <li>Measured from an <strong>external frame of reference</strong> — one that does not move</li>
-        <li>Usually from the vertical or the horizontal</li>
-        <li>Describes the <strong>orientation of a segment in space</strong></li>
-      </ul>
+  <div class="cols tc half ar2 ar3">
+    <div class="box points">
+      <p class="hdp"><strong class="hd">Absolute angles</strong></p>
+      <div class="li"><ul><li>Absolute angular position is the position of an object relative to a <strong>fixed reference</strong></li><li>measured from an <strong>external frame of reference</strong>, one that does not move</li><li>from the vertical or horizontal</li><li>also called “elevation angles” when compared to vertical</li></ul></div>
+      <p class="hdp"><strong class="hd">Relative angles</strong></p>
+      <div class="li"><ul><li>Relative angular position is the position of an object relative to a plane or line that is <strong>capable of moving</strong></li><li>the angle formed <strong>between two limb segments</strong></li><li>the convention is that in the anatomical position, all relative joint angles are at <strong>0°</strong></li></ul></div>
     </div>
-    <div>
-      <p><strong>RELATIVE ANGLES</strong></p>
-      <ul class="small">
-        <li>The angle formed <strong>between two limb segments</strong></li>
-        <li>Measured against a line that is itself capable of moving</li>
-        <li>By convention, in the anatomical position all relative joint angles are
-            <strong>0°</strong></li>
-      </ul>
-    </div>
+    <div class="iplot" data-widget="legtwo" data-loop="7"></div>
   </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">A joint angle is relative. A segment angle is absolute. Reporting
-       one when you mean the other is the most common error in a gait report.</p>
-  </div>
-  <aside class="notes">The anatomical-position convention matters and it is not universal — some labs report a straight knee as 0° and others as 180°. Say which you are using before you report a number.
-
-The next figure makes the distinction concrete: rotate the whole leg and the absolute angles change while the joint angle does not.</aside>
+  <aside class="notes">The same leg does the same movement on both sides. The anatomical-position convention matters and it is not universal — some labs report a straight knee as 0° and others as 180°. Say which you are using before you report a number. </aside>
 </section>
 
 
 <!-- 7 -->
 <section id="w-angles">
   <h2>Absolute and relative angles</h2>
-  <p class="subhead">Move the thigh and watch which numbers change</p>
-  <div class="iplot wide" data-widget="angles"></div>
-  <aside class="notes">Start with both shown. Drag the thigh slider on its own: both absolute angles change, and so does the knee angle, because only one segment moved.
-
-Now move both sliders together by the same amount — rotate the whole limb. The two absolute angles change and the knee angle does not move at all. That is the definition, demonstrated rather than asserted.
-
-Use "absolute only" and "relative only" if the three arcs at once are too busy. Worth asking which of the two a goniometer measures, and which a motion capture system naturally produces.</aside>
+  <div class="iplot wide" data-widget="angles" data-loop="12"></div>
+  <aside class="notes">The figure first turns the whole leg: the thigh and the shank change, the knee does not move at all. Then it bends the knee: the thigh stays and the shank and the knee change. That is the difference between absolute and relative. Ask which of the two a goniometer measures, and which one a motion capture system gives you first.</aside>
 </section>
 
 
 <!-- 8 -->
 <section>
   <h2>Elevation angles and the nervous system</h2>
-  <p class="subhead">Absolute angles are not just a measurement convention</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>An <strong>elevation angle</strong> is an absolute angle measured from the
-            <strong>vertical</strong> — one for the thigh, one for the shank, one for the foot</li>
-        <li>It has been suggested that the central nervous system coordinates the
-            <strong>orientation of the segments</strong>, not the individual joints</li>
-        <li>That is a different control problem: three segment angles in space rather than
-            three joint angles against each other</li>
-        <li>And it turns out the three do not move independently</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">If the nervous system controlled each joint separately,
-           the three elevation angles could in principle take any combination. They do not.</p>
-      </div>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>An <strong class="k1">elevation angle</strong> is an absolute angle measured from the vertical: one for the thigh, one for the shank, one for the foot</p>
+      <p>It has been suggested that the <strong>central nervous system (CNS)</strong> coordinates the angular orientation of body segments (specifically the thigh, shank, and foot) relative to the vertical axis during locomotion (ie walking or running)</p>
+      <p>This control is often characterized by the <strong>“planar covariation law,”</strong> where the three segment angles covary in a predictable, planar trajectory to ensure efficient movement and stability</p>
+      <p>If the nervous system controlled each joint separately, the three elevation angles could take any combination. <strong>They do not.</strong></p>
     </div>
-    <div class="fig">
-      <div class="box accent workblock" style="max-width:20em">
-        <p class="eq" style="margin-bottom:.35em">θ<sub>thigh</sub> &nbsp; hip → knee</p>
-        <p class="eq" style="margin-bottom:.35em">θ<sub>shank</sub> &nbsp; knee → ankle</p>
-        <p class="eq" style="margin-bottom:0">θ<sub>foot</sub> &nbsp; heel → toe</p>
-      </div>
-      <figcaption>All three measured from the vertical, positive when the distal end leads</figcaption>
-    </div>
+    <div class="iplot" data-widget="elev" data-loop="2.6"></div>
   </div>
-  <aside class="notes">Come back to the absolute-versus-relative slide for a moment. Everything so far has treated the choice as a reporting convention — a goniometer gives you one, a motion capture system gives you the other. This slide says the choice may be more than that.
-
-The elevation angles are the absolute angles of the three lower-limb segments against vertical. The claim on the next slide is that the nervous system appears to organise locomotion in terms of these, and that the three of them are locked together far more tightly than three independent joints would be.
-
-Worth flagging the foot convention now: heel to toe, so a flat foot sits near 90°, not near 0°. Students who expect 0° will think the data is wrong.</aside>
+  <aside class="notes">The walker is measured: one stride from the youth motion dataset. Zero is straight down and an angle is positive when the lower end is in front. The foot goes from heel to toe, so a flat foot is near 90°, not 0°. So far absolute or relative was only a choice of how to report. This slide says that the choice may be more than that: the nervous system appears to organise walking in terms of these three angles.</aside>
 </section>
 
 
 <!-- 9 -->
 <section>
   <h2>The planar covariation law</h2>
-  <p class="subhead">Three angles, two degrees of freedom</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Plot the three elevation angles against each other in <strong>3D</strong> over a gait
-            cycle and you get a <strong>loop</strong></li>
-        <li>That loop does not fill the space — it lies, very nearly, on a
-            <strong>plane</strong></li>
-        <li>So the three angles are not independent: fix two and the third follows</li>
-        <li>The changes in segment orientation over the cycle are
-            <strong>tightly coordinated</strong>, not separately controlled</li>
-      </ul>
-      <div class="box accent workblock" style="max-width:26em">
-        <p style="margin-bottom:0" class="small">“Temporal changes in lower-limb segment angles
-           during walking covary in such a way that the trajectory lies close to a plane.”</p>
-      </div>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The <strong>changes in lower limb segment orientations</strong> and angular displacement over a gait cycle are <strong>not independent</strong>, but are tightly coordinated</p>
+      <p>If you plot the three elevation angles (thigh, shank, foot) in <strong>3D space</strong> over time during a walking cycle, you get a loop-like trajectory on a <strong>2D plane</strong></p>
+      <div class="qbox"><p>“Temporal changes in lower-limb segment angles during walking covary in such a way that their trajectory lies close to a single plane in three-dimensional angle space.”</p></div>
+      <p>Fix two of the angles and the third follows: three angles, but only <strong>two degrees of freedom</strong></p>
     </div>
-    <div class="fig">
-      <ul class="small">
-        <li><strong>Why it matters</strong> — three joints' worth of coordination reduced to
-            two numbers is a large saving for whatever is doing the controlling</li>
-        <li>The <strong>orientation</strong> of the plane changes with speed and condition;
-            the <strong>planarity</strong> itself does not</li>
-        <li>It is measurable in any gait lab, on any subject, from marker data you already have</li>
-      </ul>
-    </div>
+    <div class="iplot" data-widget="cov" data-loop="14"></div>
   </div>
-  <aside class="notes">This is the one slide in the lecture where angular kinematics stops being bookkeeping and becomes a claim about motor control.
-
-The honest framing: planarity is an empirical regularity that is extremely robust. What it means is still argued about — whether it reflects a genuine control strategy, or whether it falls out of the mechanics and the anatomy for free. Both camps have published. Say so; students should not leave thinking it is settled.
-
-The next slide computes it live on measured data, so nobody has to take the claim on trust.</aside>
+  <aside class="notes">The figure draws the loop of one stride first, then the plane, and then turns until you look at the plane from the side. From there the whole loop is nearly one line. This is the one slide in the lecture where angular kinematics stops being bookkeeping and becomes a claim about motor control. The honest framing: planarity is an empirical regularity that is extremely robust. What it means is still argued about — whether it reflects a genuine control strategy, or whether it falls out of the mechanics and the anatomy for free. Both camps have published. Say so; students should not leave thinking it is settled. The next slide computes it live on measured data, so nobody has to take the claim on trust.</aside>
 </section>
 
 
 <!-- 10 -->
 <section id="w-covar">
   <h2>The planar covariation law</h2>
-  <p class="subhead">A measured stride — turn the loop and see the plane</p>
   <div class="iplot wide" data-widget="covar"></div>
-  <aside class="notes">This is SUSU-30 from the youth motion dataset, the same subject and the same recording the Forces deck uses. The angles are computed from the markers, and the plane is fitted here by principal components when the figure loads — nothing is drawn in by hand.
-
-Start in the default view and walk the three panels together: the pose, the three traces, the point moving round the loop. Press play.
-
-Then the two buttons, in this order. "Face the plane" puts the camera along the fitted normal, which opens the loop out. "Edge on" puts the camera in the plane, and the loop collapses to a sliver — that is the demonstration. The number in the readout says 99% of the variation lies in two dimensions, with an rms deviation of under 4° against a range of about 100°.
-
-Then switch to running. The planarity survives — a little looser, 96% rather than 99% — and the plane has tilted. That is the robustness claim and the caveat in one click.</aside>
+  <aside class="notes">One measured stride of walking and one of running. Left the segments, in the middle the three angles against time, right the same three angles against each other. The figure turns the view by itself. At the face of the plane the loop is open, at the edge it closes to nearly one line. The plane is fitted to the points in the browser, and the number under it says how much of the change lies on it. Take the slider to stop it, and switch to running: another loop, another plane, still flat.</aside>
 </section>
 
 
 <!-- 11 -->
 <section>
   <h2>Robust across conditions</h2>
-  <p class="subhead">Same law, different plane</p>
-  <div class="textstrip three">
-    <div class="firstcol">
-      <p><strong>WHAT HOLDS</strong></p>
-      <ul class="small">
-        <li>Planarity is seen across <strong>walking and running</strong></li>
-        <li>Across a wide range of <strong>speeds</strong></li>
-        <li>On <strong>inclines</strong>, in <strong>children and older adults</strong>,
-            and with <strong>prosthetic</strong> limbs</li>
-      </ul>
-    </div>
-    <div>
-      <p><strong>WHAT CHANGES</strong></p>
-      <ul class="small">
-        <li>The <strong>orientation</strong> of the plane</li>
-        <li>The <strong>shape and size</strong> of the loop on it</li>
-        <li>Both shift systematically with <strong>speed</strong></li>
-      </ul>
-    </div>
-    <div>
-      <p><strong>WHY YOU CARE</strong></p>
-      <ul class="small">
-        <li>A measure of <strong>coordination</strong>, not just range of motion</li>
-        <li>Plane orientation has been used as a marker of
-            <strong>gait quality</strong> and of change after injury</li>
-        <li>It needs nothing but segment angles</li>
-      </ul>
-    </div>
-  </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">The nervous system appears to coordinate the segments as a
-       <strong>synergy</strong> rather than controlling each one separately — which is why
-       the loop stays flat while everything about its shape changes.</p>
-  </div>
-  <aside class="notes">The practical payoff is in the third column. Range of motion tells you how far a joint went. Planarity tells you whether the segments are still working together, and the orientation of the plane tells you how. Two patients can have identical joint ranges and quite different planes.
-
-Ask them what would have to go wrong for the loop to leave the plane — the answer is that one segment would have to stop being coordinated with the other two, which is exactly what you would expect after a nerve injury or with a passive prosthesis.</aside>
+  <div class="box topcard"><p>Planarity is observed in different walking conditions (inclines, speeds, prosthetics, age variations), although specific orientation of the plane may vary</p></div>
+  <div class="cds rob"><div class="box tV"><p class="hdp"><strong>What holds</strong></p><ul><li>Planarity is observed in <strong>walking and running</strong></li><li>across a wide range of <strong>speeds</strong></li><li>on <strong>inclines</strong>, in <strong>children and older adults</strong>, and with <strong>prosthetic</strong> limbs</li></ul></div><div class="box tR"><p class="hdp"><strong>What changes</strong></p><ul><li>the <strong>orientation</strong> of the plane</li><li>the <strong>shape and size</strong> of the loop on it</li><li>both shift with <strong>speed</strong></li></ul></div><div class="box tD"><p class="hdp"><strong>Why you care</strong></p><ul><li>a measure of <strong>coordination</strong>, not just range of motion</li><li>used as a marker of <strong>gait quality</strong> and of change after injury</li><li>it needs nothing but segment angles</li></ul></div></div>
+  <div class="box topcard concl2"><p>The nervous system coordinates segments in a consistent <strong>synergy</strong> rather than controlling each muscle or segment separately</p></div>
+  <aside class="notes">The practical payoff is in the third column. Range of motion tells you how far a joint went. Planarity tells you whether the segments are still working together, and the orientation of the plane tells you how. Two patients can have identical joint ranges and quite different planes. Ask them what would have to go wrong for the loop to leave the plane — the answer is that one segment would have to stop being coordinated with the other two, which is exactly what you would expect after a nerve injury or with a passive prosthesis.</aside>
 </section>
 
 
 <!-- 12 -->
 <section>
   <h2>Angular distance and angular displacement</h2>
-  <p class="subhead">The same scalar-and-vector pairing as in linear kinematics</p>
-  <div class="ditable-wrap">
-    <table class="ditable">
-      <thead><tr><th></th><th>Angular distance  φ</th><th>Angular displacement  θ</th></tr></thead>
-      <tbody>
-        <tr><th>What it is</th><td>Length of the angular pathway, start to finish</td>
-            <td>Angle between the initial and final positions</td></tr>
-        <tr><th>Type</th><td>Scalar — magnitude only</td><td>Vector — magnitude and direction</td></tr>
-        <tr><th>SI unit</th><td class="eq">radians</td><td class="eq">radians</td></tr>
-        <tr><th>Equation</th><td>no simple equation</td>
-            <td class="eq">θ = angle<sub>2</sub> − angle<sub>1</sub></td></tr>
-      </tbody>
-    </table>
+  <div class="cols tc half ar2 ar3">
+    <div class="box points">
+      <p class="hdp"><strong class="hd"><span class="qD">Angular distance φ</span></strong></p>
+      <div class="li"><ul><li>represented by the Greek letter phi, φ</li><li>length of angular pathway from start to finish</li><li><strong>scalar</strong> variable (magnitude only)</li><li>SI units: radians</li><li>no simple equation</li></ul></div>
+      <p class="hdp"><strong class="hd"><span class="qR">Angular displacement θ</span></strong></p>
+      <div class="li"><ul><li>represented by the Greek letter theta, θ</li><li>angle between initial and final positions</li><li><strong>vector</strong> variable (magnitude and direction)</li><li>SI units: radians</li><li>θ = angle<sub>2</sub> − angle<sub>1</sub></li></ul></div>
+    </div>
+    <div class="iplot" data-widget="giant" data-q="dist" data-loop="7"></div>
   </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">A gymnast who completes a full backward giant has turned through an
-       angular <strong>distance</strong> of 2π but an angular <strong>displacement</strong> of
-       zero — they finish where they started.</p>
-  </div>
-  <aside class="notes">The callout is the example to use, and it is worth asking before revealing it: what is the angular displacement after a complete revolution? Zero, every time.
-
-This is exactly the distance-and-displacement distinction from linear kinematics, which is why it gets one table rather than a whole slide of its own.</aside>
+  <aside class="notes">Ask before the turn is finished: what is the angular displacement after one complete revolution? Zero. The gymnast has turned through an angular distance of 2π and is back at the start. It is the same difference as distance and displacement in linear kinematics.</aside>
 </section>
 
 
 <!-- 13 -->
 <section>
   <h2>Units of angular measurement</h2>
-  <p class="subhead">Three in common use, and only one of them works in equations</p>
-  <div class="ditable-wrap">
-    <table class="ditable">
-      <tr><th>Revolution</th><td>Angular motion that proceeds in one direction and returns to the start</td></tr>
-      <tr><th>Degree</th><td>One revolution contains 360 degrees</td></tr>
-      <tr><th>Radian</th><td>The ratio of the length of an arc to the length of the radii that enclose it</td></tr>
-    </table>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>There are <strong>three units</strong> typically used to describe angular motion</p>
+      <table class="pve un3"><tr><td>revolution</td><td>angular motion which proceeds in one direction and returns to the start</td></tr><tr><td>degree</td><td>one revolution contains 360 degrees</td></tr><tr><td>radian</td><td>the ratio of the length of an arc to the length of the radii that enclose the arc</td></tr></table>
+      <p><strong class="k1">Every equation in this lecture needs radians</strong></p>
+    </div>
+    <div class="iplot" data-widget="units" data-loop="7"></div>
   </div>
-  <div class="callout small">
-    <p style="margin-bottom:0"><strong>Every equation in this lecture needs radians.</strong>
-       Degrees are for reporting; revolutions are for counting; radians are for calculating.</p>
-  </div>
-  <aside class="notes">The callout is the single most practical thing on this slide and it is the source of most wrong answers on the problem set. If l = rθ gives a number that looks 57 times too big, the angle went in as degrees.
-
-Revolutions per minute will come back in Part 04 and in the tutor problems, so flag it now.</aside>
+  <aside class="notes">Degrees are for reporting, revolutions are for counting, radians are for calculating. If l = rθ gives a number that looks 57 times too big, the angle went in as degrees.</aside>
 </section>
 
 
 <!-- 14 -->
 <section>
   <h2>What is a radian?</h2>
-  <p class="subhead">The angle subtended by an arc one radius long</p>
-  <div class="box accent workblock" style="max-width:22em">
-    <p class="eq big" style="margin-bottom:0">θ = l / r</p>
+  <div class="cols tc half">
+    <div class="box points">
+      <p><strong class="k1">1 rad</strong>: the angle at the center of a circle by an arc equal in length to the circle’s radius</p>
+      <p class="eq bigq">θ = l / r</p>
+      <p>where θ is the angle, l is the arc length and r is the radius</p>
+      <p>The magnitude in radians of one complete revolution (360°) is the length of the entire circumference divided by the radius, or 2πr/r, or <strong>2π</strong></p>
+      <p>It is a ratio of two lengths, so a radian has <strong>no units</strong></p>
+    </div>
+    <div class="iplot" data-widget="onerad" data-loop="8"></div>
   </div>
-  <ul class="small two">
-    <li><strong>1 rad</strong>: the angle at the centre of a circle subtended by an arc equal in
-        length to the radius</li>
-    <li>1 rad ≈ <strong>57.3°</strong></li>
-    <li>A whole revolution is the circumference over the radius, 2πr / r = <strong>2π</strong></li>
-    <li>Because it is a ratio of two lengths, a radian has <strong>no units</strong></li>
-  </ul>
-  <aside class="notes">The last bullet is the one that explains everything else. A radian is dimensionless, which is exactly why rθ comes out in metres and rω comes out in metres per second — the radian contributes nothing to the units, it just scales.
-
-That is also why you cannot do the same with degrees. A degree is an arbitrary 1/360th; a radian is built from the circle's own geometry.</aside>
+  <aside class="notes">The figure takes a copy of the radius, stands it up on the rim and bends it round the circle. The angle that it covers is 1 radian. The last line is the one that explains everything else. A radian is dimensionless, which is exactly why rθ comes out in metres and rω comes out in metres per second — the radian contributes nothing to the units, it just scales. That is also why you cannot do the same with degrees. A degree is an arbitrary 1/360th; a radian is built from the circle's own geometry.</aside>
 </section>
 
 
 <!-- 15 -->
 <section id="w-radian">
   <h2>What is a radian?</h2>
-  <p class="subhead">Lay the radius along the rim and count how many fit</p>
-  <div class="iplot wide" data-widget="radian"></div>
-  <aside class="notes">Start on 1 rad. The red arc and the blue radius below it are the same length — that is the definition, and the readout says 57.3°.
-
-Then walk the chips: π/2 is a quarter turn, π is a half turn, 2π is the whole way round. At 2π the numbered marks show six whole radians with a bit left over, which is the intuition behind 6.28.
-
-The bars at the right are the point of the figure. The arc straightens out and you can see it against one radius. Ask how many radii fit around a circle before pressing 2π.</aside>
+  <div class="iplot wide" data-widget="radian" data-loop="11"></div>
+  <aside class="notes">Each colour is one radius laid along the rim. Ask how many fit all the way round before the figure gets there: six and a bit more, which is 2π. Underneath, the same arc is straightened, so you can read the angle in radians on the ruler. Take the slider and stop at 90° and at 180°.</aside>
 </section>
 
 
 <!-- 16 -->
 <section>
   <h2>Converting degrees to radians</h2>
-  <p class="subhead">One relationship, used in both directions</p>
-  <div class="cols a top">
-    <div>
-      <div class="box accent workblock" style="max-width:26em">
-        <p class="eq" style="margin-bottom:.3em">? radians = degrees × <span class="frac"><span>π radians</span><span class="den">180 degrees</span></span></p>
-      </div>
-      <p class="small">Multiply the number of degrees by π and divide by 180.</p>
-      <p class="small"><strong>Example:</strong> what is 45° in radians?</p>
-      <div class="box accent workblock" style="max-width:26em">
-        <p class="eq" style="margin-bottom:.25em">45 × π / 180</p>
-        <p class="eq" style="margin-bottom:0">= <strong>0.785 radians</strong></p>
-      </div>
+  <div class="cols tc half cv">
+    <div class="box points">
+      <p>We can use a simple method to convert from degrees to radians: multiply the number of degrees by π (ie: 3.14) and divide by 180. Begin by setting up the following statement:</p>
+      <p class="eq cnv">? radians = degrees × <span class="fr"><span>π radians</span><span>180 degrees</span></span></p>
+      <p><strong>What is 45° in radians?</strong></p>
+      <p class="eq cnv">45 × <span class="fr"><span>π</span><span>180</span></span> = <strong class="qD">0.785 radians</strong></p>
+      <p class="tbl2"><span>1 rad = 360° / 2π = 57.3°</span><span>1° = 2π rad / 360</span><span>π/2 rad = 90°</span><span>π rad = 180°</span></p>
     </div>
-    <div>
-      <div class="ditable-wrap">
-        <table class="ditable">
-          <tr><th>1 rad</th><td class="eq">360° / 2π = 57.3°</td></tr>
-          <tr><th>π/2 rad</th><td class="eq">90°</td></tr>
-          <tr><th>π rad</th><td class="eq">180°</td></tr>
-          <tr><th>2π rad</th><td class="eq">360°</td></tr>
-          <tr><th>1°</th><td class="eq">2π / 360 rad</td></tr>
-        </table>
-      </div>
-    </div>
+    <div class="iplot" data-widget="conv" data-loop="13.2"></div>
   </div>
-  <aside class="notes">Get them to do 45° in their heads against the table: it is half of 90°, so half of π/2, so π/4, so 0.785. Checking an answer against the table is faster than redoing the arithmetic.
-
-Going the other way — radians to degrees — multiply by 180/π. Students reliably use the wrong one of the two, so the sanity check is: radians are the smaller number, because a radian is big.</aside>
+  <aside class="notes">Get them to do 45° in their heads with the circle: it is half of 90°, so half of π/2, so π/4, so 0.785. Checking an answer on the circle is faster than redoing the arithmetic. Going the other way — radians to degrees — multiply by 180/π. Students reliably use the wrong one of the two, so the sanity check is: radians are the smaller number, because a radian is big.</aside>
 </section>
 
 
 <!-- 17 -->
 <section>
   <h2>Direction conventions</h2>
-  <p class="subhead">Angular quantities are vectors, so they need a sign</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Angular displacement, velocity and acceleration are all <strong>vector
-            quantities</strong> — magnitude and direction</li>
-        <li>The direction is either <strong>positive</strong> or <strong>negative</strong>, set by
-            the <strong>right hand rule</strong></li>
-        <li><strong>Counterclockwise is positive</strong></li>
-        <li><strong>Clockwise is negative</strong></li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Curl the fingers of your right hand the way the object is
-           turning; your thumb points along the vector. For motion in the plane of the page that
-           thumb points out of the page for positive, into it for negative.</p>
-      </div>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Angular displacement, velocity and acceleration are <strong>vector quantities</strong>. Therefore they have both magnitude and direction.</p>
+      <p>The direction is either positive or negative as defined by the <strong class="k1">right hand rule</strong>: curl the fingers of your right hand the way the object is turning, and your thumb points along the vector.</p>
+      <p>It can be thought of as a <strong>curved line</strong>. The direction of the turn of the curved line is the direction of the vector.</p>
+      <div class="li"><ul><li>the <strong class="qV">counterclockwise</strong> direction is considered <strong>positive</strong></li><li>the <strong class="qA">clockwise</strong> direction is considered <strong>negative</strong></li></ul></div>
     </div>
-    <div class="fig">
-      <svg viewBox="0 0 280 220" role="img" aria-label="A circle with a counterclockwise arrow marked positive and a clockwise arrow marked negative">
-        <g fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="140" cy="108" r="74" stroke-dasharray="5 5" opacity=".45"/>
-          <path d="M196 60 A74 74 0 0 0 84 60" stroke-width="3.4"/>
-          <path d="M84 60 l1 14 l13 -6 z" fill="currentColor" stroke="none"/>
-          <path d="M84 156 A74 74 0 0 0 196 156" stroke-width="3.4" opacity=".55"/>
-          <path d="M196 156 l-1 -14 l-13 6 z" fill="currentColor" stroke="none" opacity=".55"/>
-        </g>
-        <g fill="currentColor" font-size="22" font-family="Cambria,Georgia,serif">
-          <text x="62" y="46">+</text>
-          <text x="206" y="184" opacity=".6">−</text>
-        </g>
-        <g fill="currentColor" font-size="12" font-family="ui-sans-serif,system-ui,sans-serif" font-weight="700">
-          <text x="140" y="30" text-anchor="middle">counterclockwise</text>
-          <text x="140" y="202" text-anchor="middle" opacity=".6">clockwise</text>
-        </g>
-      </svg>
-    </div>
+    <div class="iplot" data-widget="hand" data-loop="14.5"></div>
   </div>
-  <aside class="notes">Have them actually do it with their hands — it takes ten seconds and it sticks far better than the diagram.
-
-The sign convention matters most in Angular Kinetics, where a moment and an angular velocity with the same sign means the joint is generating power and opposite signs means it is absorbing. Flag that this convention is the one that makes that work.</aside>
+  <aside class="notes">The discs are seen from a little above. For a motion in the plane of the page, the thumb points out of the page for positive and into the page for negative. Have them actually do it with their hands — it takes ten seconds and it sticks far better than the diagram. The sign convention matters most in Angular Kinetics, where a moment and an angular velocity with the same sign means the joint is generating power and opposite signs means it is absorbing. Flag that this convention is the one that makes that work.</aside>
 </section>
 
 
 <!-- 18 -->
 <section>
   <h2>Angular kinematics of maximal sprinting</h2>
-  <p class="subhead">Seventy-nine sprinters, 60 m, flat out</p>
-  <div class="cols b top">
-    <div>
-      <ul class="small">
-        <li><strong>79 male sprinters</strong> ran a maximal-effort <strong>60 m</strong></li>
-        <li>Leg angular kinematics were the <strong>dependent</strong> variables</li>
-        <li>Predictors: <strong>running speed</strong>, <strong>leg length</strong>,
-            <strong>step frequency</strong>, and the <strong>swing / support ratio</strong></li>
-        <li>Note which angles they chose: <strong>thigh, shank, foot and leg</strong> angles —
-            absolute — alongside hip, knee and ankle — relative</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">The same absolute-versus-relative distinction from the start
-           of the lecture, doing real work in a real study.</p>
-      </div>
+  <div class="cols tc sprs">
+    <div class="box points">
+      <p>This study aimed to predict kinematics of <strong>maximal speed sprinting</strong></p>
+      <p><strong>Seventy-nine male sprinters</strong> performed a maximal effort 60-m sprint, during which leg kinematic variables were used as <strong>dependent</strong> variables for multiple linear regression equation</p>
+      <div class="li"><p>with predictors of</p><ul><li>running speed</li><li>leg length</li><li>step frequency</li><li>swing/support ratio</li></ul></div>
+      <p>They used <strong class="qD">absolute</strong> angles (thigh, shank, foot and leg) and <strong class="qT">relative</strong> ones (hip, knee and ankle)</p>
     </div>
-    <div class="fig">
-      <img src="assets/sprint-angles.jpg" alt="Sprint gait phases from left foot strike to left foot strike, and the joint and segment angle definitions used">
-      <figcaption>Miyashiro, Nagahara, Yamamoto &amp; Nishijima (2019),
-        <em>Front. Sports Act. Living</em> 1:37 · CC&nbsp;BY</figcaption>
-    </div>
+    <figure class="box spf"><img src="assets/sprint-angles.jpg" alt="Sprint gait phases from left foot strike to left foot strike, and the joint and segment angle definitions used"><figcaption>Miyashiro, Nagahara, Yamamoto &amp; Nishijima (2019), <em>Front. Sports Act. Living</em> 1:37 · CC&nbsp;BY</figcaption></figure>
   </div>
-  <aside class="notes">Panel A is worth a minute on its own. It lays out one full cycle — left foot strike, left toe-off, right foot strike, right toe-off — and names the support and flight phases for each leg. Sprinting has a flight phase where walking has double support, and that is the structural difference the rest of the study rests on.
-
-Panel B is the payoff for the first part of this lecture. On the left, hip, knee and ankle angles: relative. In the middle and on the right, thigh, shank, foot and leg angles: absolute, each measured against the vertical with a sign convention marked. The authors report both because they answer different questions.</aside>
+  <aside class="notes">Panel A is worth a minute on its own. It lays out one full cycle — left foot strike, left toe-off, right foot strike, right toe-off — and names the support and flight phases for each leg. Sprinting has a flight phase where walking has double support, and that is the structural difference the rest of the study rests on. Panel B is the payoff for the first part of this lecture. On the left, hip, knee and ankle angles: relative. In the middle and on the right, thigh, shank, foot and leg angles: absolute, each measured against the vertical with a sign convention marked. The authors report both because they answer different questions.</aside>
 </section>
 
 
 <!-- 19 -->
 <section>
   <h2>What changes when you run faster</h2>
-  <p class="subhead">And what changes when your legs are longer</p>
-  <div class="textstrip">
-    <div class="firstcol">
-      <p><strong>AS RUNNING SPEED INCREASES</strong></p>
-      <ul class="small">
-        <li>Thigh angle at <strong>contralateral foot strike increases</strong> — the swing leg
-            is further forward when the other foot lands</li>
-        <li>Knee extension range during support <strong>decreases</strong></li>
-        <li>Backward swing angular velocities become <strong>more negative</strong></li>
-      </ul>
+  <div class="cols tc half ar2">
+    <div class="box points">
+      <p class="hdp"><strong class="hd">As running speed increases</strong></p>
+      <div class="li"><ul><li>thigh angle at contralateral foot strike <strong>increases</strong></li><li>knee extension range during support <strong>decreases</strong></li><li>leg backward swing angular velocities become <strong>more negative</strong></li></ul></div>
+      <p class="hdp"><strong class="hd">As leg length increases (holding speed constant)</strong></p>
+      <div class="li"><ul><li>greater thigh angle at contralateral foot strike</li><li>changes in support-phase knee extension displacement</li></ul></div>
     </div>
-    <div>
-      <p><strong>AS LEG LENGTH INCREASES</strong> <span class="small">(at the same speed)</span></p>
-      <ul class="small">
-        <li>Greater thigh angle at contralateral foot strike</li>
-        <li>Changes in support-phase knee extension displacement</li>
-      </ul>
-    </div>
+    <div class="iplot" data-widget="sprint" data-loop="2.2"></div>
   </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">Faster sprinting is not a bigger version of slower sprinting.
-       The support leg extends <strong>less</strong>, not more — it gets
-       <strong>stiffer</strong>, and the speed comes from turning the limb over faster.</p>
-  </div>
-  <aside class="notes">The counter-intuitive finding is the knee one, and it is worth dwelling on because it contradicts what students expect and what a lot of coaching language implies. Nobody is "driving through" and extending the support knee more at top speed. Support time is around a tenth of a second; there is no time for a big extension and any that happened would cost more than it bought.
-
-The thigh-angle result is the one that transfers to coaching: at top speed the swing thigh is further forward at the instant the other foot lands. That is a position, it is visible on video, and it is measurable with a protractor on a still frame.</aside>
+  <aside class="notes">The counter-intuitive finding is the knee one, and it is worth dwelling on because it contradicts what students expect and what a lot of coaching language implies. Nobody is "driving through" and extending the support knee more at top speed. Support time is around a tenth of a second; there is no time for a big extension and any that happened would cost more than it bought. The thigh-angle result is the one that transfers to coaching: at top speed the swing thigh is further forward at the instant the other foot lands. That is a position, it is visible on video, and it is measurable with a protractor on a still frame.</aside>
 </section>
 
 
 <!-- 20 -->
 <section id="w-sprintkin">
   <h2>Predicted sprint kinematics</h2>
-  <p class="subhead">Move the two predictors and watch both angles</p>
-  <div class="iplot wide" data-widget="sprintkin"></div>
-  <aside class="notes">Two of the four predictors from the paper, held against each other. Start at the centre — 9.90 m/s and a 0.812 m leg, which is where the published prediction plots were drawn — and then move speed on its own.
-
-The thigh angle climbs from about −4° to +12° across the speed range. The knee extension falls from about 20° to 14°. Two trends in opposite directions, from the same change.
-
-Then switch the plot to leg length and hold speed. A longer leg at the same speed also puts the thigh further forward, which is the part students find surprising: it is not only about how fast you are going.
-
-Say plainly that this is a two-predictor slice of a four-predictor model. Step frequency and the swing/support ratio are in the published equation and are not on these sliders.</aside>
+  <div class="iplot wide" data-widget="sprintkin" data-loop="9"></div>
+  <aside class="notes">The two graphs are the predicted values of the study: left against running speed, right against leg length. The figure moves the speed: the thigh angle goes up and the knee extension goes down. Then move the leg length. A longer leg at the same speed also has a larger thigh angle, which surprises people. Say that this is a part of the model: step frequency and swing/support ratio are the other two predictors and are held still here.</aside>
 </section>
 
 
 <!-- 21 -->
 <section>
   <h2>Angular and linear displacement</h2>
-  <p class="subhead">The angle is shared; the distance is not</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>The angular displacement of <strong>all points</strong> along a rotating object is the
-            <strong>same θ</strong>, however large the radius</li>
-        <li>But the <strong>linear path</strong> each point takes depends on how far it is from the
-            axis</li>
-        <li>A point twice as far out travels twice as far</li>
-      </ul>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq big" style="margin-bottom:.25em">l = rθ</p>
-        <p class="small" style="margin-bottom:0">l is the curvilinear distance (m), r the radius of
-           rotation (m), θ the angular displacement <strong>in radians</strong></p>
-      </div>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>The angular displacement of <strong>all points</strong> along a rotating object is the <strong class="qR">same (θ)</strong> regardless of how large the radius (r) of the circle is</p>
+      <p>However, the actual <strong class="qD">linear path</strong> taken for each point depends on the distance that point is from the axis of rotation</p>
+      <p class="eq bigq">l = rθ</p>
+      <p>l is the curvilinear distance traveled by the point of interest (in m), r is the point’s radius of rotation (in m), θ is the angular displacement through which the rotating body moves (<strong>in rads</strong>)</p>
+      <p>l<sub>A</sub> has a greater magnitude than l<sub>B</sub> because it is at a greater distance from the axis of rotation</p>
     </div>
-    <div class="fig">
-      <img src="assets/batter.jpg" alt="A batter swinging, the bat sweeping through an arc">
-      <figcaption>The hands and the bat tip share θ — not l</figcaption>
-    </div>
+    <div class="btr2"><div class="iplot" data-widget="bat" data-q="pic" data-loop="6"></div><div class="fg"><img src="assets/batter.jpg" alt="A batter swinging, the bat sweeping through an arc"></div></div>
   </div>
-  <aside class="notes">The bat is the example to carry through the rest of the lecture, because it comes back for velocity and again for acceleration.
-
-The hands and the tip rotate through the same angle in the same time. The tip travels several times further, so it must be moving several times faster. That is the entire argument for a long implement, and also the entire argument against one if you cannot swing it fast enough.</aside>
+  <aside class="notes">The figure is the batter seen from above. The bat is the example to carry through the rest of the lecture, because it comes back for velocity and again for acceleration. The hands and the tip rotate through the same angle in the same time. The tip travels several times further, so it must be moving several times faster. That is the entire argument for a long implement, and also the entire argument against one if you cannot swing it fast enough.</aside>
 </section>
 
 
 <!-- 22 -->
 <section id="w-arclen">
   <h2>Angular and linear displacement</h2>
-  <p class="subhead">One angle, two points, two distances</p>
-  <div class="iplot wide" data-widget="arclen"></div>
-  <aside class="notes">Both points sweep the same angle — the purple arc at the centre — and the two coloured arcs are visibly different lengths.
-
-Drag the angle. Both arcs grow together and their ratio never changes, because that ratio is just the ratio of the radii. Then drag B's radius and watch its arc close on A's.
-
-The bars on the right are the same two lengths straightened out, which is what l = rθ actually computes. Note the readout converts the degrees to radians first — if you put degrees into rθ you get an answer 57 times too big, and that is the most common mistake on this material.</aside>
+  <div class="iplot wide" data-widget="arclen" data-loop="6"></div>
+  <aside class="notes">Both points sweep the same angle, and the two bars are their arcs, straightened. Move B out along the bat: its bar grows until it is as long as the bar of A. The angle has to be in radians. With degrees in l = rθ the answer is 57 times too big, and that is the most common mistake on this material.</aside>
 </section>
 
 
 <!-- 23 -->
 <section>
   <h2>Angular displacement</h2>
-  <p class="subhead">Example Problem</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">What is the linear displacement of a point on a bicycle wheel
-         (radius = 34 cm) if the wheel rotates 30°?</p>
+  <div class="cols tc half roomy2 ask">
+    <div class="box points">
+      <p><strong>What is the linear displacement of a point on a bicycle wheel (radius = 34 cm) if the wheel rotates 30°?</strong></p>
+      <p class="giv"><span>r = 0.34 m</span> <span>θ = 30°</span></p>
     </div>
-    <div>
-      <p class="small"><strong>Given:</strong></p>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">r = 0.34 m</p>
-        <p class="eq" style="margin-bottom:0">θ = 30°</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="wheel" data-q="len0" data-loop="5"></div>
   </div>
-  <aside class="notes">Ask what has to happen before anything else. The degrees have to become radians — that is always step one, and saying so now saves repeating it for the next three problems.
-
-This same wheel runs through the whole lecture, and the Biomechanics Tutor's Angular Kinematics section uses the same 0.34 m radius, so the numbers will look familiar when they practise.</aside>
+  <aside class="notes">Ask what has to happen before anything else. The degrees have to become radians — that is always step one, and saying so now saves repeating it for the next three problems. This same wheel runs through the whole lecture, and the Biomechanics Tutor's Angular Kinematics section uses the same 0.34 m radius, so the numbers will look familiar when they practise.</aside>
 </section>
 
 
 <!-- 24 -->
 <section>
   <h2>Angular displacement</h2>
-  <p class="subhead">Solution</p>
-  <ul class="small">
-    <li>First, convert the angle to radians</li>
-  </ul>
-  <div class="box accent workblock" style="max-width:28em">
-    <p class="eq" style="margin-bottom:.25em">θ = 30 × π / 180</p>
-    <p class="eq" style="margin-bottom:0">θ = 0.52 rad</p>
+  <div class="cols tc half pr">
+    <div class="box points">
+      <p>First we need to convert 30° to radians</p>
+      <div class="wk4"><p class="eq">θ = 30 × <span class="fr"><span>π</span><span>180</span></span></p><p class="eq">θ = <strong>0.52 rad</strong></p></div>
+      <p>Then we need to convert angular displacement to linear displacement</p>
+      <div class="wk4"><p class="eq">l = rθ</p><p class="eq">l = (0.34 m)(0.52 rad)</p><p class="eq">l = <strong>0.1768 m</strong></p></div>
+    </div>
+    <div class="iplot" data-widget="wheel" data-q="len" data-loop="5"></div>
   </div>
-  <ul class="small">
-    <li>Then convert angular displacement to linear displacement</li>
-  </ul>
-  <div class="box accent workblock" style="max-width:28em">
-    <p class="eq" style="margin-bottom:.25em">l = rθ</p>
-    <p class="eq" style="margin-bottom:.25em">l = (0.34 m)(0.52 rad)</p>
-    <p class="eq" style="margin-bottom:0">l = <strong>0.1768 m</strong></p>
-  </div>
-  <aside class="notes">Note the units: metres times radians gives metres, because the radian is dimensionless. That is worth saying out loud the first time it happens.
-
-If anyone's calculator gives 0.1780 rather than 0.1768, they kept more decimal places in the radian conversion — 0.5236 rather than 0.52. Both are right; the difference is rounding, and it is a good moment to mention carrying precision through a chain.</aside>
+  <aside class="notes">Note the units: metres times radians gives metres, because the radian is dimensionless. That is worth saying out loud the first time it happens. If anyone's calculator gives 0.1780 rather than 0.1768, they kept more decimal places in the radian conversion — 0.5236 rather than 0.52. Both are right; the difference is rounding, and it is a good moment to mention carrying precision through a chain.</aside>
 </section>
 
 
@@ -650,193 +371,99 @@ If anyone's calculator gives 0.1780 rather than 0.1768, they kept more decimal p
 <!-- 26 -->
 <section>
   <h2>Angular speed and angular velocity</h2>
-  <p class="subhead">Again, a scalar and a vector</p>
-  <div class="ditable-wrap">
-    <table class="ditable">
-      <thead><tr><th></th><th>Angular speed  σ</th><th>Angular velocity  ω</th></tr></thead>
-      <tbody>
-        <tr><th>What it is</th><td>Angular distance covered, divided by the time taken</td>
-            <td>Angular displacement occurring in a given time</td></tr>
-        <tr><th>Type</th><td>Scalar</td><td>Vector</td></tr>
-        <tr><th>Equation</th><td class="eq">σ = Δφ / Δt</td><td class="eq">ω = Δθ / Δt</td></tr>
-        <tr><th>SI unit</th><td class="eq">rad/s</td><td class="eq">rad/s</td></tr>
-      </tbody>
-    </table>
+  <div class="cols tc half ar2 ar3">
+    <div class="box points">
+      <p class="hdp"><strong class="hd"><span class="qV">Angular speed σ</span></strong></p>
+      <div class="li"><ul><li>represented by the Greek letter sigma, σ</li><li>the angular distance covered divided by the time interval over which the motion occurred</li><li><strong>scalar</strong> variable</li><li>SI units: rad/s</li><li><strong>σ = Δφ / Δt</strong></li></ul></div>
+      <p class="hdp"><strong class="hd"><span class="qR">Angular velocity ω</span></strong></p>
+      <div class="li"><ul><li>represented by the Greek letter omega, ω</li><li>the angular displacement that occurs during a given period of time</li><li><strong>vector</strong> variable</li><li>SI units: rad/s</li><li><strong>ω = Δθ / Δt</strong></li></ul></div>
+    </div>
+    <div class="iplot" data-widget="giant" data-q="rate" data-loop="7"></div>
   </div>
-  <aside class="notes">Same structure as the displacement table, deliberately. Once they see that angular kinematics is linear kinematics with different letters, the rest of the lecture gets much easier.
-
-Angular velocity is also reported in revolutions per minute in a great deal of equipment — cycle ergometers, centrifuges, engines. Converting rpm to rad/s is multiply by 2π and divide by 60, and it turns up in the tutor problems.</aside>
+  <aside class="notes">The same turn on the high bar, now with the time. Over the whole turn the average angular speed is 2π divided by the time, and the average angular velocity is zero, because the gymnast is back at the start. The movement is played at about half its real speed. Same structure as the displacement table, deliberately. Once they see that angular kinematics is linear kinematics with different letters, the rest of the lecture gets much easier. Angular velocity is also reported in revolutions per minute in a great deal of equipment — cycle ergometers, centrifuges, engines. Converting rpm to rad/s is multiply by 2π and divide by 60, and it turns up in the tutor problems.</aside>
 </section>
 
 
 <!-- 27 -->
 <section>
   <h2>Tangential velocity</h2>
-  <p class="subhead">The linear velocity of a point travelling an angular path</p>
-  <div class="cols a top">
-    <div>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq big" style="margin-bottom:.25em">v<sub>t</sub> = rω</p>
-        <p class="small" style="margin-bottom:0">v<sub>t</sub> in m/s, r in m, ω in rad/s</p>
-      </div>
-      <ul class="small">
-        <li>For a given ω, linear velocities differ with distance from the axis</li>
-        <li>The angular velocities of the hands and the bat tip are the <strong>same</strong>;
-            their linear velocities are <strong>not</strong></li>
-        <li>Although it results from angular motion, tangential velocity is a form of
-            <strong>linear</strong> velocity</li>
-        <li>Its direction is a straight line <strong>tangent to the circular path</strong></li>
-      </ul>
+  <div class="cols tc half vt27">
+    <div class="box points">
+      <p class="eq bigq">v<sub>t</sub> = rω</p>
+      <p>v<sub>t</sub> is tangential velocity (in m/s), r is the point’s radius of rotation (in m), ω is instantaneous angular velocity (in rad/s)</p>
+      <p>Consider swinging a baseball bat: the <strong>angular</strong> velocities of points A and B are the <strong>same</strong>, however, the <strong class="qV">linear</strong> velocities of points A and B are <strong>different</strong></p>
+      <p>For a given ω, linear velocities are different depending on the distance from the axis of rotation. The linear velocity of a given point traveling along an angular path is known as <strong>tangential velocity</strong>.</p>
+      <p>Although tangential velocity occurs as a result of angular motion, <strong>it is a form of linear velocity</strong></p>
+      <p>The direction of this velocity is a straight line that is <strong class="qV">tangent</strong> to the circular path</p>
     </div>
-    <div class="fig">
-      <svg viewBox="0 0 280 240" role="img" aria-label="A point on a circle with its tangential velocity drawn at right angles to the radius">
-        <g fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="120" cy="140" r="78" stroke-dasharray="5 5" opacity=".45"/>
-          <line x1="120" y1="140" x2="175" y2="85" stroke-width="2.6"/>
-          <line x1="175" y1="85" x2="230" y2="140" stroke-width="3.4"/>
-          <path d="M230 140 l-4 -13 l-9 9 z" fill="currentColor" stroke="none"/>
-          <path d="M163 97 l10 10" stroke-width="1.6"/>
-          <circle cx="120" cy="140" r="4" fill="currentColor" stroke="none"/>
-          <circle cx="175" cy="85" r="5" fill="currentColor" stroke="none"/>
-        </g>
-        <g fill="currentColor" font-size="16" font-family="Cambria,Georgia,serif">
-          <text x="136" y="104">r</text>
-          <text x="214" y="104">v<tspan font-size="11" dy="3">t</tspan></text>
-        </g>
-      </svg>
-      <figcaption>v<sub>t</sub> is always perpendicular to r</figcaption>
-    </div>
+    <div class="iplot" data-widget="bat" data-q="vt" data-loop="5.7"></div>
   </div>
-  <aside class="notes">The perpendicularity is the thing to insist on. Tangential velocity is at right angles to the radius, always, and that is why a hammer released at the right instant flies off at a tangent rather than radially outward.
-
-Ask what happens to a point's velocity direction a quarter turn later. It has rotated by the same quarter turn — the magnitude is unchanged but the direction is completely different, and that change of direction is what Part 03 is about.</aside>
+  <aside class="notes">The perpendicularity is the thing to insist on. Tangential velocity is at right angles to the radius, always, and that is why a hammer released at the right instant flies off at a tangent rather than radially outward. Ask what happens to a point's velocity direction a quarter turn later. It has rotated by the same quarter turn — the magnitude is unchanged but the direction is completely different, and that change of direction is what Part 03 is about.</aside>
 </section>
 
 
 <!-- 28 -->
 <section id="w-tangential">
   <h2>Tangential velocity</h2>
-  <p class="subhead">Same ω everywhere — press play and watch the two arrows</p>
   <div class="iplot wide" data-widget="tangential"></div>
-  <aside class="notes">Press play and let it turn. The two points stay on the same radius line, so they share ω exactly, and the arrows stay perpendicular to that line as it sweeps round.
-
-The arrow lengths are the point: A's is about twice B's, because A is about twice as far out. Drag A's radius and watch the outer arrow grow while the inner one does not move.
-
-Then drag ω. Both arrows grow together, in proportion. Two different ways to make the bat tip faster — swing faster, or use a longer bat — and the figure shows them as two different sliders.</aside>
+  <aside class="notes">A is the tip of the bat and B is a point close to the hands. They stay on the same line, so they share ω. The graph shows why their velocities are different: v<sub>t</sub> = rω is a straight line, and ω is its slope. When ω changes the whole line turns about zero. Two ways to a faster tip: swing faster, or use a longer bat.</aside>
 </section>
 
 
 <!-- 29 -->
 <section>
   <h2>Angular velocity</h2>
-  <p class="subhead">Example Problem</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">What is the linear velocity of a point on a bicycle wheel
-         (radius = 34 cm) if the wheel rotates 30° in 0.2 s?</p>
+  <div class="cols tc half roomy2 ask">
+    <div class="box points">
+      <p><strong>What is the linear velocity of a point on a bicycle wheel (radius = 34 cm) if the wheel rotates 30° in 0.2 s?</strong></p>
+      <p class="giv"><span>r = 0.34 m</span> <span>θ = 30°</span> <span>Δt = 0.2 s</span></p>
     </div>
-    <div>
-      <p class="small"><strong>Given:</strong></p>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">r = 0.34 m</p>
-        <p class="eq" style="margin-bottom:.25em">θ = 30°</p>
-        <p class="eq" style="margin-bottom:0">Δt = 0.2 s</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="wheel" data-q="time" data-loop="5"></div>
   </div>
-  <aside class="notes">Same wheel, one extra piece of information. Ask them to lay out the route before calculating anything: degrees to radians, radians to angular velocity, angular velocity to tangential velocity. Three steps, and each one is a single multiplication or division.
-
-Getting students to name the route before doing arithmetic is the habit that makes the harder problems tractable.</aside>
+  <aside class="notes">Same wheel, one extra piece of information. Ask them to lay out the route before calculating anything: degrees to radians, radians to angular velocity, angular velocity to tangential velocity. Three steps, and each one is a single multiplication or division. Getting students to name the route before doing arithmetic is the habit that makes the harder problems tractable.</aside>
 </section>
 
 
 <!-- 30 -->
 <section>
   <h2>Angular velocity</h2>
-  <p class="subhead">Solution</p>
-  <div class="cols top">
-    <div>
-      <ul class="small"><li>Convert to radians</li></ul>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">θ = 30 × π / 180</p>
-        <p class="eq" style="margin-bottom:0">θ = 0.52 rad</p>
-      </div>
-      <ul class="small"><li>Solve for angular velocity</li></ul>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">ω = Δθ / Δt</p>
-        <p class="eq" style="margin-bottom:.25em">ω = (0.52 − 0) / 0.2</p>
-        <p class="eq" style="margin-bottom:0">ω = <strong>2.6 rad/s</strong></p>
-      </div>
+  <div class="cols tc half pr p3">
+    <div class="box points">
+      <p>First we need to convert 30° to radians</p>
+      <div class="wk4"><p class="eq">θ = 30 × <span class="fr"><span>π</span><span>180</span></span> = <strong>0.52 rad</strong></p></div>
+      <p>Then we need to solve for the angular velocity</p>
+      <div class="wk4"><p class="eq">ω = Δθ / Δt</p><p class="eq">ω = (0.52 rad − 0 rad) / 0.2 s = <strong>2.6 rad/s</strong></p></div>
+      <p>Then we need to convert angular velocity to tangential velocity</p>
+      <div class="wk4"><p class="eq">v<sub>t</sub> = ωr</p><p class="eq">v<sub>t</sub> = (2.6 rad/s)(0.34 m) = <strong>0.884 m/s</strong></p></div>
+      <p class="aside">That is about 3 km/h, a slow walk. Check every answer against something that you know.</p>
     </div>
-    <div>
-      <ul class="small"><li>Convert angular to tangential velocity</li></ul>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">v<sub>t</sub> = ωr</p>
-        <p class="eq" style="margin-bottom:.25em">v<sub>t</sub> = (2.6 rad/s)(0.34 m)</p>
-        <p class="eq" style="margin-bottom:0">v<sub>t</sub> = <strong>0.884 m/s</strong></p>
-      </div>
-      <div class="callout small">
-        <p style="margin-bottom:0">0.884 m/s is about 3 km/h, which is a very slow wheel — 30° in a
-           fifth of a second is barely moving. The arithmetic is worth sanity-checking against
-           something physical.</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="wheel" data-q="vel" data-loop="5"></div>
   </div>
-  <aside class="notes">The callout is a habit worth teaching: after any answer, ask whether the number is plausible for the thing described. A bicycle wheel at 0.884 m/s is walking pace, which matches a wheel that has turned only a twelfth of a revolution in a fifth of a second.
-
-Students who have slipped a factor of 57 somewhere — degrees instead of radians — would get 50 m/s here, and a sanity check catches it instantly.</aside>
+  <aside class="notes">The callout is a habit worth teaching: after any answer, ask whether the number is plausible for the thing described. A bicycle wheel at 0.884 m/s is walking pace, which matches a wheel that has turned only a twelfth of a revolution in a fifth of a second. Students who have slipped a factor of 57 somewhere — degrees instead of radians — would get 50 m/s here, and a sanity check catches it instantly.</aside>
 </section>
 
 
 <!-- 31 -->
 <section>
   <h2>The hammer throw</h2>
-  <p class="subhead">v<sub>t</sub> = rω, with only two things to change</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>The ball travels a circle, so its speed at release is the
-            <strong>tangential</strong> speed, v<sub>t</sub> = rω</li>
-        <li>Once it leaves, it is a projectile — the range depends on that speed
-            <strong>squared</strong></li>
-        <li>So the thrower has exactly two levers:
-          <ul>
-            <li>increase <strong>ω</strong> across successive turns</li>
-            <li>keep the hammer at a <strong>large effective radius</strong></li>
-          </ul>
-        </li>
-        <li>The second is why throwers fight to keep the arms long and the shoulders back
-            as the turns speed up</li>
-      </ul>
-      <div class="box accent workblock" style="max-width:22em">
-        <p class="eq" style="margin-bottom:0">v<sub>t</sub> = rω</p>
-      </div>
+  <div class="cols tc half">
+    <div class="box points">
+      <p class="eq bigq">v<sub>t</sub> = rω</p>
+      <p>In hammer throw, the ball is moving in a circle, so its speed at release is the <strong class="qV">tangential</strong> speed</p>
+      <p>Once it leaves it is a projectile: the range depends on that speed <strong>squared</strong></p>
+      <div class="li"><p>So the thrower increases tangential velocity mainly by</p><ul><li><strong>increasing angular velocity (ω)</strong> across successive turns</li><li>keeping the hammer at a <strong>large effective radius (r)</strong></li></ul></div>
     </div>
-    <div class="fig">
-      <img src="assets/hammer.jpg" alt="A hammer thrower turning, the ball at the end of the wire">
-      <figcaption>The release speed is tangential — the throw leaves along a straight line</figcaption>
-    </div>
+    <div class="figs one ph hmr"><div class="fg"><img src="assets/hammer.jpg" alt="A hammer thrower turning, the ball at the end of the wire"></div></div>
   </div>
-  <aside class="notes">This is the slide the centripetal figure was setting up. When the thrower lets go, the hammer does not fly outward along the wire's direction — it carries on along the tangent it already had. Every thrower knows which way to face at release; this is why.
-
-The squared term is the thing to insist on. Range goes as v², so a 10% gain in release speed is a 21% gain in distance. That is why the whole event is organised around the last turn.
-
-The radius point is subtle and worth drawing out: the "effective radius" is from the axis of rotation to the ball, and it is not fixed — it shrinks if the thrower lets the arms bend or the shoulders come forward under the load. Losing 10 cm of radius costs as much as losing the corresponding fraction of ω.</aside>
+  <aside class="notes">This is the slide the centripetal figure was setting up. When the thrower lets go, the hammer does not fly outward along the wire's direction — it carries on along the tangent it already had. Every thrower knows which way to face at release; this is why. The squared term is the thing to insist on. Range goes as v², so a 10% gain in release speed is a 21% gain in distance. That is why the whole event is organised around the last turn. The radius point is subtle and worth drawing out: the "effective radius" is from the axis of rotation to the ball, and it is not fixed — it shrinks if the thrower lets the arms bend or the shoulders come forward under the load. Losing 10 cm of radius costs as much as losing the corresponding fraction of ω.</aside>
 </section>
 
 
 <!-- 32 -->
 <section id="w-hammerv">
   <h2>The hammer throw</h2>
-  <p class="subhead">Set ω and r, then release</p>
-  <div class="iplot wide" data-widget="hammerv"></div>
-  <aside class="notes">Walk the three chips: turn 1 at ω = 5, turn 3 at ω = 11, release at ω = 17. The radius stays the same and the tangential speed roughly triples, and the predicted throw goes from a few metres to near the world record.
-
-Then hold ω and drag the radius instead. From 1.0 m to 2.2 m at fixed ω does the same job — which makes the point that these are two routes to the same place, and that losing radius under load is as expensive as losing turn speed.
-
-Press release while it is turning. It leaves along the tangent, not outward, exactly as the centripetal figure showed. Pause it just before release and ask the room to point at where it will go, before pressing.
-
-The range uses the projectile equation from lecture 8, at 44° from a 1.6 m release height — worth saying out loud, because it is the first time in this lecture that two lectures have been chained together.</aside>
+  <div class="iplot wide" data-widget="hammerv" data-loop="4.4"></div>
+  <aside class="notes">The thrower is seen from above and played slowly. At the release the ball goes on along the tangent, not outward along the wire. Set ω to 5, 11 and 17 rad/s for an early turn, the third turn and the release: the throw grows from a few metres to near the world record. Then hold ω and make the radius smaller. Losing radius costs as much as losing speed. The range is the projectile equation of lecture 8, from 1.6 m and at 44°.</aside>
 </section>
 
 
@@ -853,292 +480,146 @@ The range uses the projectile equation from lecture 8, at 44° from a 1.6 m rele
 <!-- 34 -->
 <section>
   <h2>Angular acceleration</h2>
-  <p class="subhead">The rate of change of angular velocity</p>
-  <div class="cols a top">
-    <div>
-      <div class="box accent workblock" style="max-width:22em">
-        <p class="eq big" style="margin-bottom:0">α = Δω / Δt</p>
-      </div>
-      <ul class="small">
-        <li>Represented by the Greek letter <strong>alpha, α</strong></li>
-        <li>The change in angular velocity occurring over a given period of time</li>
-        <li>A <strong>vector</strong> quantity</li>
-        <li>SI unit: <strong>rad/s²</strong></li>
-      </ul>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p class="eq bigq">α = Δω / Δt</p>
+      <p><strong class="qA">Alpha (α)</strong>: the change in angular velocity occurring over a given period of time. It is a <strong>vector</strong>, in rad/s².</p>
+      <p>It occurs when something starts, stops, speeds up or slows down in a circular path</p>
+      <p class="eq bigq">a<sub>t</sub> = αr</p>
+      <p>The component of linear acceleration <strong class="qA">tangent</strong> to the circular path is called the tangential acceleration</p>
+      <p>Notice that <strong class="qR">r is the common factor</strong> that defines the linear representation of the angular displacement, velocity and acceleration: <span class="nb">l = rθ</span>, <span class="nb">v<sub>t</sub> = rω</span>, <span class="nb">a<sub>t</sub> = rα</span>. This means that manipulating the radius or the length can affect the linear displacement or velocity.</p>
     </div>
-    <div>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq big" style="margin-bottom:.25em">a<sub>t</sub> = αr</p>
-        <p class="small" style="margin-bottom:0">The component of linear acceleration
-           <strong>tangent</strong> to the circular path is the tangential acceleration</p>
-      </div>
-      <div class="callout small">
-        <p style="margin-bottom:0">Notice that <strong>r is the common factor</strong> in all three:
-           l = rθ, v<sub>t</sub> = rω, a<sub>t</sub> = rα. Changing the radius changes every linear
-           quantity in the same proportion.</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="acc" data-loop="5.4"></div>
   </div>
-  <aside class="notes">The callout is the organising observation of the whole lecture and it is worth pausing on. Three angular quantities, three linear partners, one conversion factor.
-
-That is also why lengthening an implement is such a blunt instrument: it scales the distance, the speed and the acceleration at the tip all by the same amount, and it scales the moment of inertia by rather more — which is the catch, and it belongs to Angular Kinetics.</aside>
+  <aside class="notes">The last line is the organising observation of the whole lecture and it is worth pausing on. Three angular quantities, three linear partners, one conversion factor. That is also why lengthening an implement is such a blunt instrument: it scales the distance, the speed and the acceleration at the tip all by the same amount, and it scales the moment of inertia by rather more — which is the catch, and it belongs to Angular Kinetics.</aside>
 </section>
 
 
 <!-- 35 -->
 <section>
   <h2>Angular acceleration</h2>
-  <p class="subhead">Example Problem, and solution</p>
-  <div class="cols top">
-    <div>
-      <p class="small">What is the tangential acceleration of a point on a bicycle wheel
-         (radius = 34 cm) if the wheel's angular velocity changes from 0 to 2.6 rad/s in 0.2 s?</p>
-      <ul class="small"><li>First solve for the angular acceleration</li></ul>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">α = Δω / Δt</p>
-        <p class="eq" style="margin-bottom:.25em">α = (2.6 − 0) / 0.2</p>
-        <p class="eq" style="margin-bottom:0">α = <strong>13 rad/s²</strong></p>
-      </div>
+  <div class="cols tc half pr p3 s35">
+    <div class="box points">
+      <p><strong>What is the tangential acceleration of a point on a bicycle wheel (radius = 34 cm) if the wheel’s angular velocity changes from 0 rad/s to 2.6 rad/s in 0.2 s?</strong></p>
+      <p>First we need to solve for the angular acceleration</p>
+      <div class="wk4"><p class="eq">α = Δω / Δt</p><p class="eq">α = (2.6 rad/s − 0 rad/s) / 0.2 s = <strong>13 rad/s²</strong></p></div>
+      <p>Then we need to convert angular acceleration to tangential acceleration</p>
+      <div class="wk4"><p class="eq">a<sub>t</sub> = αr</p><p class="eq">a<sub>t</sub> = (13 rad/s²)(0.34 m) = <strong>4.42 m/s²</strong></p></div>
     </div>
-    <div>
-      <ul class="small"><li>Then convert to tangential acceleration</li></ul>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">a<sub>t</sub> = αr</p>
-        <p class="eq" style="margin-bottom:.25em">a<sub>t</sub> = (13 rad/s²)(0.34 m)</p>
-        <p class="eq" style="margin-bottom:0">a<sub>t</sub> = <strong>4.42 m/s²</strong></p>
-      </div>
-      <div class="callout small">
-        <p style="margin-bottom:0">Exactly the same shape as the velocity problem: divide by time
-           to get the angular quantity, multiply by r to get the linear one.</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="wheel" data-q="acc" data-loop="5"></div>
   </div>
-  <aside class="notes">Third time through the same wheel, and by now the route should be automatic. That repetition is deliberate — it is Marc's own structure and it works.
-
-The next figure puts all six steps in one column so they can see the chain whole rather than spread over four slides.</aside>
+  <aside class="notes">Third time through the same wheel, and by now the route should be automatic. That repetition is deliberate — it works. The next figure puts all six steps in one column so they can see the chain whole rather than spread over four slides.</aside>
 </section>
 
 
 <!-- 36 -->
 <section id="w-bikewheel">
   <h2>The bicycle wheel, all the way through</h2>
-  <p class="subhead">Every step is either × r or ÷ Δt</p>
-  <div class="iplot wide" data-widget="bikewheel"></div>
-  <aside class="notes">Reveal the chips one at a time and the whole lecture appears as a single column: degrees to radians, arc length, angular velocity, tangential velocity, angular acceleration, tangential acceleration.
-
-The numbers are the ones just worked — 0.524 rad, 0.178 m, 2.62 rad/s, 0.890 m/s, 13.1 rad/s², 4.45 m/s². They differ in the third decimal from the slides because the slides rounded 0.52 early and this carries full precision. Worth one sentence on when that matters and when it does not.
-
-Then change the radius and watch which rows move. The first row does not — the angle is the angle regardless. Everything below it scales. That is the lecture's whole point, made in one gesture.</aside>
+  <div class="iplot wide" data-widget="bikewheel" data-loop="9.2"></div>
+  <aside class="notes">The three problems in one picture. To the right you divide by time, down you multiply by r. Move the radius: the top row does not change and the bottom row does. That is the whole lecture in one movement.</aside>
 </section>
 
 
 <!-- 37 -->
 <section>
   <h2>Centripetal acceleration</h2>
-  <p class="subhead">Turning is accelerating, even at constant speed</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>If something is travelling round a circle then an external force or acceleration is
-            required to change its direction — <strong>Newton's first law</strong></li>
-        <li>That acceleration is <strong>centripetal</strong>, meaning centre-seeking</li>
-        <li>The force producing it points <strong>toward the centre</strong></li>
-        <li>It is also called <strong>radial</strong> acceleration</li>
-      </ul>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq big" style="margin-bottom:.25em">a<sub>r</sub> = ω²r</p>
-        <p class="small" style="margin-bottom:0">To keep an object at angular velocity ω on a circle
-           of radius r, an inward acceleration of a<sub>r</sub> is required</p>
-      </div>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>If something is turning around a circle then it requires an external force or acceleration to cause it to change direction (<strong>Newton’s 1st Law</strong>)</p>
+      <p>This acceleration is called <strong class="qA">centripetal</strong> (centre seeking). The force that you apply is directed <strong>toward the centre</strong> of the circle.</p>
+      <p class="eq bigq">a<sub>r</sub> = ω²r</p>
+      <p>In order to maintain an object traveling at an angular velocity (ω) in a circular path at a certain radial distance (r), an inward acceleration of a<sub>r</sub> is required</p>
+      <p>It is also referred to as <strong>radial</strong> acceleration</p>
     </div>
-    <div class="fig">
-      <img src="assets/hammer.jpg" alt="A hammer thrower rotating with the hammer extended on its wire">
-      <figcaption>The wire supplies the centre-seeking force</figcaption>
-    </div>
+    <div class="iplot" data-widget="whirl" data-loop="20.1"></div>
   </div>
-  <aside class="notes">The misconception to kill here is centrifugal force. There is no outward force on the hammer; there is an inward one, supplied by the wire, and without it the hammer travels in a straight line. What the thrower feels pulling outward on their hands is the hammer's reaction on them, which is a different force on a different body.
-
-Note the ω is squared. That is why this term dominates everything once the rotation is fast, and it is the reason the hammer answer two slides on is so lopsided.</aside>
+  <aside class="notes">The misconception to kill here is centrifugal force. There is no outward force on the hammer; there is an inward one, supplied by the wire, and without it the hammer travels in a straight line. What the thrower feels pulling outward on their hands is the hammer's reaction on them, which is a different force on a different body. Note the ω is squared. That is why this term dominates everything once the rotation is fast, and it is the reason the hammer answer two slides on is so lopsided.</aside>
 </section>
 
 
 <!-- 38 -->
 <section id="w-centripetal">
   <h2>Centripetal acceleration</h2>
-  <p class="subhead">Press play — then cut the wire</p>
   <div class="iplot wide" data-widget="centripetal"></div>
-  <aside class="notes">Press play. The red arrow always points at the centre and the blue one is always tangent, and both rotate with the ball.
-
-Now press "cut the wire". The inward acceleration vanishes and the dashed line shows where the ball goes — straight along the tangent, not radially outward. Ask the class to predict before pressing it; a good number will expect it to fly outward, and this is the cleanest way to settle that.
-
-Then drag ω. Doubling it quadruples the radial acceleration, because of the square. Doubling the radius only doubles it. Those two sliders behaving differently is the thing to leave them with.</aside>
+  <aside class="notes">The red arrow always points to the centre and the green one is always tangent. Ask where the ball goes before you press “Cut the wire”: many people expect it to fly outward. It goes straight on along the tangent, because without the wire there is no force. After a moment the figure starts again. The graph is a curve, not a line: twice the angular velocity needs four times the acceleration.</aside>
 </section>
 
 
 <!-- 39 -->
 <section>
   <h2>Total linear acceleration</h2>
-  <p class="subhead">Two perpendicular components, one resultant</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>When an object rotates there are <strong>two</strong> linear accelerations acting:</li>
-        <li><strong>a<sub>t</sub></strong>, tangential — because it is speeding up or slowing down</li>
-        <li><strong>a<sub>r</sub></strong>, radial — because it is turning</li>
-        <li>Both are <strong>linear</strong> accelerations, even though both arise from angular motion</li>
-        <li>They are perpendicular, so they combine by <strong>Pythagoras</strong></li>
-      </ul>
-      <div class="box accent workblock" style="max-width:26em">
-        <p class="eq big" style="margin-bottom:0">a<sub>total</sub>² = a<sub>r</sub>² + a<sub>t</sub>²</p>
-      </div>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>When an object is rotating, there are <strong>two types of linear acceleration</strong> acting on the object</p>
+      <div class="li"><ul><li><strong class="qT">a<sub>t</sub></strong> is tangential acceleration (in m/s²): it is speeding up or slowing down</li><li><strong class="qA">a<sub>r</sub></strong> is radial acceleration (in m/s²): it is turning</li></ul></div>
+      <p>Although tangential and radial acceleration occur as a result of angular motion, <strong>both are linear accelerations</strong></p>
+      <p>From them a resultant vector can be found, known as <strong>total acceleration</strong></p>
+      <p class="eq bigq">a<sub>total</sub>² = a<sub>r</sub>² + a<sub>t</sub>²</p>
     </div>
-    <div class="fig">
-      <svg viewBox="0 0 280 230" role="img" aria-label="A point on a circle with radial and tangential acceleration components and their resultant">
-        <g fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="92" cy="150" r="76" stroke-dasharray="5 5" opacity=".4"/>
-          <line x1="92" y1="150" x2="146" y2="96" stroke-width="1.6" opacity=".6"/>
-          <line x1="146" y1="96" x2="104" y2="138" stroke-width="3.2"/>
-          <path d="M104 138 l13 -2 l-4 -11 z" fill="currentColor" stroke="none"/>
-          <line x1="146" y1="96" x2="202" y2="152" stroke-width="3.2"/>
-          <path d="M202 152 l-4 -13 l-9 9 z" fill="currentColor" stroke="none"/>
-          <line x1="146" y1="96" x2="160" y2="194" stroke-width="3.6"/>
-          <path d="M160 194 l4 -13 l-13 2 z" fill="currentColor" stroke="none"/>
-          <g stroke-dasharray="4 4" stroke-width="1.3" opacity=".55">
-            <line x1="104" y1="138" x2="160" y2="194"/>
-            <line x1="202" y1="152" x2="160" y2="194"/>
-          </g>
-        </g>
-        <g fill="currentColor" font-size="15" font-family="Cambria,Georgia,serif">
-          <text x="92" y="128">a<tspan font-size="10" dy="3">r</tspan></text>
-          <text x="196" y="132">a<tspan font-size="10" dy="3">t</tspan></text>
-          <text x="166" y="186">a<tspan font-size="10" dy="3">total</tspan></text>
-        </g>
-      </svg>
-    </div>
+    <div class="iplot" data-widget="totals" data-loop="6"></div>
   </div>
-  <aside class="notes">Emphasise "both are linear". Students coming off the last two slides expect a_r and a_t to be angular because they came from ω and α, and they are not — they are in m/s², they act on a point, and they add as vectors.
-
-Because the two are perpendicular the resultant is never simply their sum, and it is always dominated by whichever is larger. The next problem makes that extreme.</aside>
+  <aside class="notes">The ball speeds up all the time with the same α, so the tangential arrow keeps its length. The radial arrow grows with ω squared. Emphasise "both are linear". Students coming off the last two slides expect a_r and a_t to be angular because they came from ω and α, and they are not — they are in m/s², they act on a point, and they add as vectors. Because the two are perpendicular the resultant is never simply their sum, and it is always dominated by whichever is larger. The next problem makes that extreme.</aside>
 </section>
 
 
 <!-- 40 -->
 <section id="w-atotal">
   <h2>Total linear acceleration</h2>
-  <p class="subhead">Change ω and α separately, and watch which one matters</p>
-  <div class="iplot wide" data-widget="atotal"></div>
-  <aside class="notes">It opens at ω = 6 rad/s so that both component arrows are actually visible — at the hammer's 12 rad/s the radial arrow is eighteen times the tangential one and they draw on top of each other.
-
-So do this deliberately. Note the two arrows at ω = 6, where radial is already 98% of the total. Then push ω to 12 and watch the green arrow shrink to nothing while the readout climbs to 173 m/s². That is the hammer throw answer, and the figure has just explained why the tangential part is irrelevant to it.
-
-Then set ω to zero. Now there is only tangential acceleration — a body that is speeding up but not yet turning. Those are the two extremes, and real movements sit between them.</aside>
+  <div class="iplot wide" data-widget="atotal" data-loop="12.6"></div>
+  <aside class="notes">The radius is 1.2 m, as in the next problem. The figure moves ω: at low values the tangential part matters, and then the radial part takes over because ω is squared. Set ω to 12 and α to 8 for the answer of the next problem. Set ω to zero and only the tangential part is left.</aside>
 </section>
 
 
 <!-- 41 -->
 <section>
   <h2>Total acceleration</h2>
-  <p class="subhead">Example Problem</p>
-  <div class="cols a top">
-    <div>
-      <div class="fig">
-        <img src="assets/hammer.jpg" alt="An athlete in the hammer throw" style="max-height:30vh">
-      </div>
-      <p class="small">During the hammer throw an athlete changes the angular velocity of the hammer
-         (1.2 m radius) from <strong>0 to 12 rad/s in 1.5 seconds</strong>.</p>
-      <p class="small">What is the total acceleration of the hammer?</p>
+  <div class="cols tc half roomy2 ask">
+    <div class="box points">
+      <p>During the hammer throw event in the Olympics an athlete changes the angular velocity of the hammer (1.2 m radius) from <strong>0 rad/s to 12 rad/s in 1.5 seconds</strong></p>
+      <p><strong>What is the total acceleration of the hammer?</strong></p>
+      <p class="giv"><span>t = 1.5 s</span> <span>r = 1.2 m</span> <span>ω<sub>i</sub> = 0 rad/s</span> <span>ω<sub>f</sub> = 12 rad/s</span></p>
     </div>
-    <div>
-      <p class="small"><strong>Given:</strong></p>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">t = 1.5 s</p>
-        <p class="eq" style="margin-bottom:.25em">r = 1.2 m</p>
-        <p class="eq" style="margin-bottom:.25em">ω<sub>i</sub> = 0 rad/s</p>
-        <p class="eq" style="margin-bottom:0">ω<sub>f</sub> = 12 rad/s</p>
-      </div>
-      <div class="callout small">
-        <p style="margin-bottom:0">To get the total we need <strong>both</strong> the tangential and
-           the radial accelerations, so this is three calculations and then a Pythagoras.</p>
-      </div>
-    </div>
+    <div class="figs one ph hmr"><div class="fg"><img src="assets/hammer.jpg" alt="An athlete in the hammer throw"></div></div>
   </div>
-  <aside class="notes">Ask for a guess at the ratio of the two components before working it. Most will expect them to be comparable. They are not — radial is eighteen times tangential, because ω is squared and ω is large.
-
-Ask also which ω to use for the radial part. The final one, 12 rad/s, because the question asks for the acceleration at the end of the wind-up. Using the average is the most common wrong turn here.</aside>
+  <aside class="notes">Ask for a guess at the ratio of the two components before working it. Most will expect them to be comparable. They are not — radial is eighteen times tangential, because ω is squared and ω is large. Ask also which ω to use for the radial part. The final one, 12 rad/s, because the question asks for the acceleration at the end of the wind-up. Using the average is the most common wrong turn here.</aside>
 </section>
 
 
 <!-- 42 -->
 <section>
   <h2>Total acceleration</h2>
-  <p class="subhead">Solution</p>
-  <div class="cols top">
-    <div>
-      <ul class="small"><li>Angular acceleration</li></ul>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">α = Δω / t = (12 − 0) / 1.5</p>
-        <p class="eq" style="margin-bottom:0">α = <strong>8 rad/s²</strong></p>
-      </div>
-      <ul class="small"><li>Tangential acceleration</li></ul>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">a<sub>t</sub> = αr = (8)(1.2)</p>
-        <p class="eq" style="margin-bottom:0">a<sub>t</sub> = <strong>9.6 m/s²</strong></p>
-      </div>
+  <div class="cols tc half pr">
+    <div class="box points">
+      <p>To calculate the total acceleration, we need to know both the tangential and radial accelerations</p>
+      <p>First, calculate the angular acceleration</p>
+      <div class="wk4"><p class="eq">α = Δω / t = (12 rad/s − 0) / 1.5 s</p><p class="eq">α = <strong>8 rad/s²</strong></p></div>
+      <p>Next, calculate the tangential acceleration</p>
+      <div class="wk4"><p class="eq">a<sub>t</sub> = αr = (8 rad/s²)(1.2 m)</p><p class="eq">a<sub>t</sub> = <strong>9.6 m/s²</strong></p></div>
     </div>
-    <div>
-      <ul class="small"><li>Radial acceleration</li></ul>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">a<sub>r</sub> = ω²r = (12)²(1.2)</p>
-        <p class="eq" style="margin-bottom:0">a<sub>r</sub> = <strong>172.8 m/s²</strong></p>
-      </div>
-      <ul class="small"><li>Total, by vector composition</li></ul>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.25em">a<sub>total</sub> = √(9.6² + 172.8²)</p>
-        <p class="eq" style="margin-bottom:0">a<sub>total</sub> ≈ <strong>173 m/s²</strong></p>
-      </div>
+    <div class="box points">
+      <p>Next, calculate the radial acceleration</p>
+      <div class="wk4"><p class="eq">a<sub>r</sub> = ω²r = (12 rad/s)²(1.2 m)</p><p class="eq">a<sub>r</sub> = <strong>172.8 m/s²</strong></p></div>
+      <p>Finally, calculate total acceleration through vector composition</p>
+      <div class="iplot" data-widget="tri"></div>
+      <div class="wk4"><p class="eq">a<sub>total</sub> = √(9.6² + 172.8²) ≈ <strong>173 m/s²</strong></p></div>
+      <p class="aside">About 17.6 g. For a 7.26 kg hammer that is roughly 1260 N through the wire and the arms.</p>
     </div>
   </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">173 m/s² is about <strong>17.6 g</strong>. On a 7.26 kg hammer that
-       is roughly <strong>1260 N</strong> through the wire and the thrower's arms — which is why the
-       event looks the way it does.</p>
-  </div>
-  <aside class="notes">The callout converts the answer into something a body can feel, which is the step that makes the number mean anything. 1260 N is about 1.7 times a thrower's own body weight, applied through two straight arms while spinning.
-
-Note how little the tangential part contributed: the total is 173 against a radial of 172.8. Including a_t changed the answer by about a tenth of a percent. That is not a reason to leave it out of the method — it is a reason to understand which term dominates and why.</aside>
+  <aside class="notes">The last line converts the answer into something a body can feel, which is the step that makes the number mean anything. 1260 N is about 1.7 times a thrower's own body weight, applied through two straight arms while spinning. Note how little the tangential part contributed: the total is 173 against a radial of 172.8. Including a_t changed the answer by about a tenth of a percent. That is not a reason to leave it out of the method — it is a reason to understand which term dominates and why.</aside>
 </section>
 
 
 <!-- 43 -->
 <section>
   <h2>Summary of concepts and equations</h2>
-  <p class="subhead">Three angular quantities, three linear partners, one radius</p>
-  <div class="ditable-wrap">
-    <table class="ditable">
-      <thead><tr><th></th><th>Angular</th><th>Unit</th><th>Linear partner</th><th>Unit</th></tr></thead>
-      <tbody>
-        <tr><th>Displacement</th><td class="eq">θ = angle₂ − angle₁</td><td>rad</td>
-            <td class="eq">l = rθ</td><td>m</td></tr>
-        <tr><th>Velocity</th><td class="eq">ω = Δθ / Δt</td><td>rad/s</td>
-            <td class="eq">v<sub>t</sub> = rω</td><td>m/s</td></tr>
-        <tr><th>Acceleration</th><td class="eq">α = Δω / Δt</td><td>rad/s²</td>
-            <td class="eq">a<sub>t</sub> = rα</td><td>m/s²</td></tr>
-        <tr><th>Turning</th><td class="eq">—</td><td></td>
-            <td class="eq">a<sub>r</sub> = ω²r</td><td>m/s²</td></tr>
-        <tr><th>Resultant</th><td class="eq">—</td><td></td>
-            <td class="eq">a<sub>total</sub> = √(a<sub>r</sub>² + a<sub>t</sub>²)</td><td>m/s²</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">Read the table across: every row is "divide by time to go down the
-       angular column, multiply by r to cross to the linear one". The only row without an angular
-       partner is radial acceleration, because turning has no angular equivalent — it is what
-       angular motion <em>does</em> to a linear path.</p>
-  </div>
-  <aside class="notes">This is the slide to photograph. Everything in Parts 01 to 03 is in it.
-
-The callout's last sentence is worth saying slowly. a_r exists because the direction is changing, and direction change is the thing that makes circular motion different from linear motion in a way that no amount of relabelling will fix.</aside>
+  <table class="which sumt"><tr><th></th><th>Angular</th><th>Linear partner</th><th>r</th></tr>
+    <tr class="rD"><td>Displacement</td><td class="eq">θ = angle<sub>2</sub> − angle<sub>1</sub> <i>rad</i></td><td class="eq">l = rθ <i>m</i></td><td>× r</td></tr>
+    <tr class="rV"><td>Velocity</td><td class="eq">ω = Δθ / Δt <i>rad/s</i></td><td class="eq">v<sub>t</sub> = rω <i>m/s</i></td><td>× r</td></tr>
+    <tr class="rA"><td>Acceleration</td><td class="eq">α = Δω / Δt <i>rad/s²</i></td><td class="eq">a<sub>t</sub> = rα <i>m/s²</i></td><td>× r</td></tr>
+    <tr class="rA"><td>Turning (radial)</td><td class="eq">–</td><td class="eq">a<sub>r</sub> = ω²r <i>m/s²</i></td><td></td></tr>
+    <tr><td>Total</td><td class="eq">–</td><td class="eq">a<sub>total</sub> = √(a<sub>r</sub>² + a<sub>t</sub>²) <i>m/s²</i></td><td></td></tr></table>
+  <div class="box topcard concl2"><p>Down the table: divide by time. Across the table: multiply by r. Only radial acceleration has no angular partner.</p></div>
+  <aside class="notes">This is the slide to photograph. Everything in Parts 01 to 03 is in it. The last sentence is worth saying slowly. a_r exists because the direction is changing, and direction change is the thing that makes circular motion different from linear motion in a way that no amount of relabelling will fix.</aside>
 </section>
 
 
@@ -1155,332 +636,120 @@ The callout's last sentence is worth saying slowly. a_r exists because the direc
 <!-- 45 -->
 <section>
   <h2>The Coriolis effect</h2>
-  <p class="subhead">How a sensor with no moving parts detects rotation</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>When a mass <strong>m</strong> moves with velocity <strong>v</strong> and an external
-            angular rate <strong>Ω</strong> is applied…</li>
-        <li>…the Coriolis effect generates a force that pushes the mass
-            <strong>perpendicular</strong> to its motion</li>
-        <li>The size of that displacement is <strong>directly related to the angular rate</strong></li>
-        <li>So measuring the sideways push measures the rotation</li>
-      </ul>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq" style="margin-bottom:0">F<sub>Coriolis</sub> = −2mΩ × v</p>
-      </div>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>In order to understand how we measure angular movement it is necessary to understand the <strong class="k1">Coriolis Effect</strong></p>
+      <p>The Coriolis Effect states that when a mass (m) moves in a specific direction with a velocity (<strong class="qV">v</strong>) and an external angular rate (<strong class="qT">Ω</strong>) is applied, the Coriolis Effect generates a <strong class="qR">force</strong> that causes the mass to move <strong>perpendicularly</strong></p>
+      <p>The value of this displacement is <strong>directly related to the angular rate</strong> applied</p>
+      <p class="eq bigq">F<sub>Coriolis</sub> = −2mΩ × v</p>
+      <p>So if you measure the sideways push, you measure the rotation</p>
     </div>
-    <div class="fig">
-      <svg viewBox="0 0 340 290" role="img"
-           aria-label="A mass moving along x on a platform rotating about z is pushed sideways along y by the Coriolis force">
-        <defs>
-          <marker id="cah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,0 L8,4 L0,8 z" fill="currentColor"/>
-          </marker>
-          <marker id="cag" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,0 L8,4 L0,8 z" fill="var(--good)"/>
-          </marker>
-        </defs>
-        <!-- the platform -->
-        <path d="M30,210 L190,160 L310,200 L150,250 Z" fill="currentColor" opacity=".10"/>
-        <path d="M30,210 L190,160 L310,200 L150,250 Z" fill="none"
-              stroke="currentColor" stroke-width="1.6" opacity=".55"/>
-        <!-- rotation about z -->
-        <line x1="170" y1="205" x2="170" y2="42" stroke="currentColor" stroke-width="1.4"
-              stroke-dasharray="5 5"/>
-        <ellipse cx="170" cy="48" rx="46" ry="16" fill="none" stroke="var(--accent)"
-                 stroke-width="2.6"/>
-        <path d="M214,44 L222,48 L212,54" fill="none" stroke="var(--accent)" stroke-width="2.6"/>
-        <text x="96" y="44" font-size="17" font-weight="700" fill="var(--accent)">Ω</text>
-        <text x="110" y="50" font-size="11" font-weight="700" fill="var(--accent)">z</text>
-        <!-- the mass -->
-        <path d="M110,200 L150,188 L186,200 L146,213 Z" fill="var(--brand)" opacity="0.45"/>
-        <path d="M110,200 L110,180 L150,168 L150,188 Z" fill="var(--brand)" opacity="0.8"/>
-        <path d="M150,168 L186,180 L186,200 L150,188 Z" fill="var(--brand)" opacity="0.65"/>
-        <text x="148" y="194" font-size="13" font-weight="700" fill="currentColor"
-              text-anchor="middle">m</text>
-        <!-- its velocity, and the push it gets -->
-        <line x1="190" y1="186" x2="262" y2="210" stroke="currentColor" stroke-width="3"
-              marker-end="url(#cah)"/>
-        <text x="258" y="232" font-size="15" font-weight="700" fill="currentColor">v</text>
-        <line x1="148" y1="176" x2="196" y2="128" stroke="var(--good)" stroke-width="3"
-              marker-end="url(#cag)"/>
-        <text x="202" y="122" font-size="14" font-weight="700" fill="var(--good)">F</text>
-        <text x="213" y="127" font-size="10" font-weight="700" fill="var(--good)">Coriolis</text>
-      </svg>
-      <figcaption>Move across a turning platform and something pushes you sideways —
-        perpendicular to both Ω and v</figcaption>
-    </div>
+    <div class="iplot" data-widget="coriolis"></div>
   </div>
-  <aside class="notes">This is the bridge from the physics to the instrument, and it is the part of the lecture students find genuinely surprising: a solid-state chip with nothing spinning in it can measure rotation.
-
-The cross product in the equation means the force is perpendicular to both the velocity and the rotation axis, which is what makes the effect usable — the sideways displacement is clean, separate from the driven motion, and proportional to Ω.</aside>
+  <aside class="notes">The block is driven along the line of the turning plate. Every time it moves out it is pushed to one side, and every time it moves back to the other side. Turn faster and it is pushed further. This is the bridge from the physics to the instrument, and it is the part of the lecture students find genuinely surprising: a solid-state chip with nothing spinning in it can measure rotation. The cross product in the equation means the force is perpendicular to both the velocity and the rotation axis, which is what makes the effect usable — the sideways displacement is clean, separate from the driven motion, and proportional to Ω.</aside>
 </section>
 
 
 <!-- 46 -->
 <section>
   <h2>Inside a MEMS gyroscope</h2>
-  <p class="subhead">Four masses, kept permanently vibrating</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>A <strong>proof mass</strong> in four parts (M1–M4) is held in continuous oscillation,
-            moving inward and outward in the horizontal plane</li>
-        <li>Rotate the structure and the Coriolis force <strong>changes that vibration</strong></li>
-        <li>Two masses oscillating in opposite directions get pushed in opposite directions, so they
-            move <strong>apart</strong></li>
-        <li>That changes the <strong>capacitance</strong> between them — the system's ability to
-            store charge — and the change is converted to a voltage</li>
-      </ul>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>A gyroscope in an IMU sensor consists of a <strong class="k1">proof mass of four parts</strong> (M1, M2, M3, and M4) that is maintained in a continuous oscillating movement: they simultaneously move inward and outward in the horizontal plane</p>
+      <p>When we begin to rotate the structure, the Coriolis force acting on the moving proof mass <strong>causes the vibration to change</strong></p>
+      <p>Consider two masses oscillating in opposite directions at a constant frequency. When an angular rate is applied, the Coriolis effect produced by each mass is in <strong>opposite directions</strong>.</p>
+      <p>This moves the masses away from one another which can result in a change in <strong>capacitance</strong> between the masses. Capacitance is ability of system to store an electric charge. By measuring this change in capacitance, the angular rate can be calculated.</p>
     </div>
-    <div class="fig">
-      <svg viewBox="0 0 320 300" role="img"
-           aria-label="Four proof masses on the two in-plane axes around a central anchor, each driven in and out along its own radius">
-        <g fill="none" stroke="currentColor" stroke-width="1.6">
-          <rect x="24" y="24" width="272" height="252" rx="4"/>
-        </g>
-        <rect x="148" y="138" width="24" height="24" fill="none"
-              stroke="currentColor" stroke-width="2"/>
-        <g stroke="currentColor" stroke-width="1.4">
-          <line x1="160" y1="138" x2="160" y2="92"/><line x1="160" y1="162" x2="160" y2="208"/>
-          <line x1="148" y1="150" x2="102" y2="150"/><line x1="172" y1="150" x2="218" y2="150"/>
-        </g>
-        <g fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="134" y="52" width="52" height="40"/>
-          <rect x="134" y="208" width="52" height="40"/>
-          <rect x="52" y="130" width="50" height="40"/>
-          <rect x="218" y="130" width="50" height="40"/>
-        </g>
-        <g fill="currentColor" font-size="15" font-weight="700" text-anchor="middle">
-          <text x="160" y="77">M1</text><text x="160" y="233">M3</text>
-          <text x="77" y="155">M2</text><text x="243" y="155">M4</text>
-        </g>
-        <g stroke="var(--accent)" stroke-width="2" marker-end="url(#ghd)">
-          <line x1="160" y1="44" x2="160" y2="28"/><line x1="160" y1="256" x2="160" y2="272"/>
-          <line x1="44" y1="150" x2="28" y2="150"/><line x1="276" y1="150" x2="292" y2="150"/>
-        </g>
-        <defs><marker id="ghd" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
-                      orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="var(--accent)"/></marker></defs>
-      </svg>
-      <figcaption>M1 and M3 on one axis, M2 and M4 on the other — all four driven together</figcaption>
-    </div>
+    <div class="iplot" data-widget="mems" data-loop="4.7"></div>
   </div>
-  <aside class="notes">The chain is worth stating as a chain: rotation causes a Coriolis force, which moves masses, which changes a capacitance, which changes a voltage, which is what the chip reports. Four conversions between the physical thing and the number.
-
-That is a theme from Sensors and Data Acquisition earlier in the course — nothing measures what you want directly, it measures something that varies with it.</aside>
+  <aside class="notes">This is the sensor at rest: the masses move all the time, and the signal is zero. The chain is worth stating as a chain: rotation causes a Coriolis force, which moves masses, which changes a capacitance, which changes a voltage, which is what the chip reports. Four conversions between the physical thing and the number. That is a theme from Sensors and Data Acquisition earlier in the course — nothing measures what you want directly, it measures something that varies with it.</aside>
 </section>
 
 
 <!-- 47 -->
 <section>
   <h2>Three axes, three modes</h2>
-  <p class="subhead">Roll, pitch and yaw come from which masses move</p>
-  <div class="cols a top">
-    <div>
-      <div class="ditable-wrap">
-        <table class="ditable">
-          <tr><th>Roll</th><td>Angular rate along <strong>X</strong>. M1 and M3 move up and down out
-              of the plane</td></tr>
-          <tr><th>Pitch</th><td>Angular rate along <strong>Y</strong>. M2 and M4 move up and down out
-              of the plane</td></tr>
-          <tr><th>Yaw</th><td>Angular rate along <strong>Z</strong>. M2 and M4 move horizontally in
-              opposite directions</td></tr>
-        </table>
-      </div>
-      <p class="small">Whenever the Coriolis effect is detected, the constant motion of the driving
-         mass causes a change in capacitance (∆C) that the sensing structure converts into a
-         voltage signal.</p>
-    </div>
-    <div class="fig">
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq" style="margin-bottom:.4em">a<sub>Coriolis</sub> = −2 Ω × v</p>
-        <p class="small" style="margin-bottom:0">The pair that responds is always the pair whose
-           drive velocity runs <strong>across</strong> the rotation axis. Everything in the table
-           is that cross product, worked out three times.</p>
-      </div>
-      <figcaption>The next slide does it live — pick an axis and watch</figcaption>
-    </div>
-  </div>
-  <aside class="notes">Students do not need to memorise which masses do what. What they need is that one chip resolves rotation about three independent axes, which is why a single sensor on a wheel can tell you about the wheel's spin and separately about the chair's turning and tilting.
-
-Mounting orientation therefore matters enormously in the lab. A gyroscope mounted at the wrong angle reports a mixture of axes and there is no way to unmix it afterwards without knowing the orientation.</aside>
+  <div class="box topcard"><p>There are three modes depending on the axis along which the angular rotation is applied</p></div>
+  <div class="iplot wide" data-widget="mems" data-q="three" data-loop="4.7"></div>
+  <div class="cds mods"><div class="box tT"><p class="hdp"><strong>Roll mode</strong></p><p>Angular rate applied along <strong>X</strong>-axis: M1 and M3 will move up and down out of the plane due to the coriolis effect. This causes a change in the <strong>roll angle</strong>.</p></div><div class="box tT"><p class="hdp"><strong>Pitch mode</strong></p><p>Angular rate is applied along <strong>Y</strong>-axis: M2 and M4 will move up and down out of the plane. This causes a change in the <strong>pitch angle</strong>.</p></div><div class="box tT"><p class="hdp"><strong>Yaw mode</strong></p><p>Angular rate is applied along <strong>Z</strong>-axis: M2 and M4 will move horizontally in opposite directions. This causes a change in the <strong>yaw angle</strong>.</p></div></div>
+  <div class="box topcard concl2"><p>Whenever the Coriolis effect is detected, the constant motion of the driving mass will cause a change in <strong>capacitance (∆C)</strong> that is detected by the sensing structure and converted into a voltage signal</p></div>
+  <aside class="notes">Students do not need to memorise which masses do what. What they need is that one chip resolves rotation about three independent axes, which is why a single sensor on a wheel can tell you about the wheel's spin and separately about the chair's turning and tilting. Mounting orientation therefore matters enormously in the lab. A gyroscope mounted at the wrong angle reports a mixture of axes and there is no way to unmix it afterwards without knowing the orientation.</aside>
 </section>
 
 
 <!-- 48 -->
 <section id="w-gyromems">
   <h2>Roll, pitch and yaw inside the chip</h2>
-  <p class="subhead">Turn it and watch which pair gets pushed</p>
+  <div class="box topcard"><p>In a Coriolis effect gyroscope, an oscillating proof mass is used that creates a <strong>secondary vibration</strong> when the gyro is rotated due to the Coriolis effect on the proof mass. The secondary vibration is measured to determine the <strong>rate of rotation</strong> and resulting angular change.</p></div>
   <div class="iplot wide" data-widget="gyromems"></div>
-  <aside class="notes">Start on "no rotation" and press play. All four masses oscillate in and out together, nothing is pushed off its line, and the capacitance trace is flat. That is a gyroscope reading zero — not a gyroscope doing nothing.
-
-Then take the three axes in turn and let them predict before you click. The rule is in the cross product and it is on the readout each time: the pair that responds is the pair whose drive velocity is across the rotation axis. Roll pushes M1 and M3 out of the plane. Pitch pushes M2 and M4 out of the plane. Yaw pushes M2 and M4 sideways, in opposite directions.
-
-Now the rotation-rate slider, which is the whole measurement. The deflection grows with Ω and so does the capacitance wobble. Take Ω negative and the wobble flips phase — which is how the chip knows the direction as well as the rate.
-
-The thing to leave them with: nothing in here spins. A mechanical gyroscope resists being turned; this one does not resist anything. It just lets the Coriolis term push some very small masses a very small distance, and measures the gap.</aside>
+  <aside class="notes">Green is the drive, which never stops. Red is the push from the Coriolis effect, and the orange masses are the pair that is pushed. The figure changes the rotation rate: at zero the red signal is flat, and it grows with the rate. That is the measurement. Then choose another axis and let them say which pair will move: always the pair that is driven across the axis of rotation. The pushes are drawn much larger than they are.</aside>
 </section>
 
 
 <!-- 49 -->
 <section>
   <h2>A wheel-mounted sensor</h2>
-  <p class="subhead">Wheelchair racing metrics from an IMU on the wheel</p>
-  <div class="cols top">
-    <div class="fig">
-      <img src="assets/wheelchair.jpg" alt="A wheelchair racer on a track">
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Wheelchair racing metrics from a <strong class="k1">wheel-mounted IMU</strong></p>
+      <p>The gyroscope measures the <strong class="qV">angular velocity</strong> of the wheel, in degrees per second</p>
+      <div class="li"><p>In the signal you can see</p><ul><li>the start and the build up</li><li>every push, as a step in the rise</li><li>the top speed, and the slowing at the end</li></ul></div>
+      <p>It is not a speed yet. To turn it into one <strong>you need the radius</strong>.</p>
     </div>
-    <div class="fig">
-      <img src="assets/wc-speed.jpg" alt="A trace of wheel angular velocity across a sprint, rising then plateauing">
-    </div>
+    <div class="phw wch"><div class="fg"><img src="assets/wheelchair.jpg" alt="A wheelchair racer on a track"></div><div class="iplot" data-widget="wtrace" data-loop="9"></div></div>
   </div>
-  <ul class="small two">
-    <li>The gyroscope reports the wheel's angular velocity, in <strong>degrees per second</strong></li>
-    <li>The trace shows a start, a build, a plateau at top speed, and the slowing at the end</li>
-    <li>Every push is visible as a step in the rise</li>
-    <li>Nothing here is a speed yet — turning it into one needs the radius</li>
-  </ul>
-  <aside class="notes">Point at the staircase in the rising part of the trace. Each step is one push; between pushes the wheel coasts and the angular velocity flattens or decays slightly. You can count pushes straight off the trace, and the spacing gives push frequency.
-
-This is the measurement the lab works with, and the next slide is the arithmetic that makes it interpretable.</aside>
+  <aside class="notes">Point at the staircase in the rising part of the trace. Each step is one push; between pushes the wheel coasts and the angular velocity flattens or decays slightly. You can count pushes straight off the trace, and the spacing gives push frequency. This is the measurement the lab works with, and the next slide is the arithmetic that makes it interpretable.</aside>
 </section>
 
 
 <!-- 50 -->
 <section>
   <h2>From degrees per second to km/h</h2>
-  <p class="subhead">Three conversions, and the middle one is this lecture</p>
-  <div class="textstrip three">
-    <div class="firstcol">
-      <p><strong>deg/s → rad/s</strong></p>
-      <p class="eq" style="margin:.2em 0 .3em">× π / 180</p>
-      <p class="small">Because every equation needs radians</p>
-    </div>
-    <div>
-      <p><strong>rad/s → m/s</strong></p>
-      <p class="eq" style="margin:.2em 0 .3em">v<sub>t</sub> = rω</p>
-      <p class="small">The wheel is 66 cm across, so r = 0.33 m</p>
-    </div>
-    <div>
-      <p><strong>m/s → km/h</strong></p>
-      <p class="eq" style="margin:.2em 0 .3em">× 3600 / 1000</p>
-      <p class="small">That is just × 3.6</p>
-    </div>
-  </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">Only the middle step needs anything you did not already know. The
-       sensor never measures speed — it measures <strong>turning</strong>, and the radius is what
-       turns one into the other.</p>
-  </div>
-  <aside class="notes">This is the payoff slide for the whole lecture. The thing that makes a wheel-mounted gyroscope useful as a speedometer is v = rω, which is three slides of theory ago.
-
-Worth flagging the assumption buried in it: this only gives ground speed if the wheel is not slipping. On a track that is safe. On a treadmill or a loose surface it is not, and the same arithmetic would quietly give the wrong answer.</aside>
+  <div class="cds sum c3b"><div class="box tT"><p class="hdp"><strong>deg/s to rad/s</strong></p><p class="eq">× <span class="fr"><span>π</span><span>180</span></span></p><p>every equation needs radians</p></div><div class="box tR"><p class="hdp"><strong>rad/s to m/s</strong></p><p class="eq">v<sub>t</sub> = rω</p><p>× radius. The wheel diameter is 66 cm, so r = 0.33 m</p></div><div class="box tD"><p class="hdp"><strong>m/s to km/h</strong></p><p class="eq">× <span class="fr"><span>3600 s</span><span>1000 m</span></span></p><p>that is × 3.6</p></div></div>
+  <div class="box topcard concl2"><p>The sensor never measures speed. It measures <strong>turning</strong>, and the <strong class="qR">radius</strong> turns one into the other.</p></div>
+  <aside class="notes">This is the payoff slide for the whole lecture. The thing that makes a wheel-mounted gyroscope useful as a speedometer is v = rω, which is three slides of theory ago. Worth flagging the assumption buried in it: this only gives ground speed if the wheel is not slipping. On a track that is safe. On a treadmill or a loose surface it is not, and the same arithmetic would quietly give the wrong answer.</aside>
 </section>
 
 
 <!-- 51 -->
 <section id="w-gyroconv">
   <h2>The conversion chain</h2>
-  <p class="subhead">Move the sensor reading and watch it propagate</p>
   <div class="iplot wide" data-widget="gyroconv"></div>
-  <aside class="notes">Walk the three chips, which are read off the trace on the next slide. A first push clears about 200 deg/s, which is only 4 km/h — the chair is barely moving. Ten seconds later it is through 1000, about 21 km/h. Top speed is just under 1900, which is a shade under 40 km/h.
-
-Then change the wheel radius and watch everything downstream of the second box move while the first two boxes do not. The gyroscope reading and the rad/s are properties of the wheel's rotation; only the speed depends on how big the wheel is.
-
-That is a practical point for the lab: get the radius wrong and every speed is wrong in proportion, and nothing in the data will look suspicious.</aside>
+  <aside class="notes">The figure moves the reading of the gyroscope from zero to top speed. Stop it at 200 deg/s for the first push: only 4 km/h. 1000 deg/s is about 21 km/h, and 1900, the top speed of the next slide, is just under 40 km/h. The red box on the wheel is the sensor. Only the middle step uses the size of the wheel: with the wrong radius every speed is wrong by the same factor, and nothing in the data looks wrong.</aside>
 </section>
 
 
 <!-- 52 -->
 <section id="w-wcdata">
   <h2>The measured trace</h2>
-  <p class="subhead">Scrub the cursor and run the chain on real data</p>
-  <div class="iplot wide" data-widget="wcdata"></div>
-  <aside class="notes">This is the measured trace from the wheel-mounted sensor, digitised from the recording. Nothing on the figure is drawn in: every number in the four boxes is computed from the array at whatever time the cursor sits on.
-
-Park the cursor in three places. Around 12 s, just after the first push, the wheel is near 200 deg/s — about 4 km/h, and the chair is barely moving. Around 22 s it is through 1000. On the plateau after 40 s it is just under 1900 deg/s, which is close to 40 km/h.
-
-Then switch the unit buttons and watch the trace keep its shape while the axis changes. That is the point: the sensor measured one thing, and all four of these are the same measurement in different clothes.
-
-The ripples are worth naming. Each one is a push — the wheel speeds up under the hand and coasts slightly between contacts. Count them across ten seconds and you have push frequency, from a sensor that never measured a push.
-
-Finally drag the wheel radius and watch only the last two boxes move. If you get the radius wrong, your speeds are wrong by exactly that ratio, and nothing in the data will tell you.</aside>
+  <div class="iplot wide" data-widget="wcdata" data-loop="13"></div>
+  <aside class="notes">This is the measured signal of the wheel-mounted sensor. The cursor runs along it and the numbers on the right are the same reading in four units. Switch the unit: the shape of the curve stays and only the scale changes. The small steps on the way up are the pushes.</aside>
 </section>
 
 
 <!-- 53 -->
 <section>
   <h2>What you can get from it</h2>
-  <p class="subhead">Velocity over time is the raw material for everything else</p>
-  <div class="cols top">
-    <div class="fig">
-      <img src="assets/fv-profile.jpg" alt="A force-velocity profile fitted from wheelchair sprint data">
-    </div>
-    <div class="fig">
-      <img src="assets/power-profile.jpg" alt="A force-power profile showing maximum power at an intermediate velocity">
-    </div>
-  </div>
-  <ul class="small two">
-    <li>Differentiate the velocity and you have acceleration, and with mass, force</li>
-    <li>Plot force against velocity across a sprint and you recover a
-        <strong>force–velocity profile</strong> — F<sub>0</sub> and v<sub>0</sub> for the athlete
-        in their chair</li>
-    <li>Force times velocity gives <strong>power</strong>, peaking at an intermediate speed</li>
-    <li>Push-by-push metrics — frequency, contact time, impulse per push — come from the same trace</li>
-  </ul>
-  <aside class="notes">This closes the loop back to Work, Energy and Power and forward to Muscle Mechanics: the force–velocity relationship that was a property of a muscle fibre there appears here as a property of a whole athlete-plus-chair system, measured on a track with one sensor.
-
-The shapes are the same because the underlying constraint is the same. That is worth saying explicitly — it is one of the few places in the course where a reductionist property shows up intact at the whole-body level.</aside>
+  <div class="box topcard t53"><p>Wheelchair velocity data can be used to calculate</p><div class="t2"><div><p class="hdp"><strong class="hd">Force–velocity profile</strong></p><ul><li>the change in velocity gives <strong>acceleration</strong>, and with the mass, <strong>force</strong></li><li>force times velocity gives <strong>power</strong>, with its peak at an intermediate speed</li></ul></div><div><p class="hdp"><strong class="hd">Push profile metrics</strong></p><ul><li>frequency, contact time and impulse of each push</li></ul></div></div></div>
+  <div class="figs two53"><div class="fg"><img src="assets/fv-profile.jpg" alt="A force-velocity profile fitted from wheelchair sprint data"></div><div class="fg"><img src="assets/power-profile.jpg" alt="A force-power profile showing maximum power at an intermediate velocity"></div></div>
+  <aside class="notes">This closes the loop back to Work, Energy and Power and forward to Muscle Mechanics: the force–velocity relationship that was a property of a muscle fibre there appears here as a property of a whole athlete-plus-chair system, measured on a track with one sensor. The shapes are the same because the underlying constraint is the same. That is worth saying explicitly — it is one of the few places in the course where a reductionist property shows up intact at the whole-body level.</aside>
 </section>
 
 
 <!-- 54 -->
 <section id="w-wcfv">
   <h2>A force–velocity profile from one sprint</h2>
-  <p class="subhead">Fit the rise, differentiate it, multiply by mass</p>
-  <div class="iplot wide" data-widget="wcfv"></div>
-  <aside class="notes">This is the sprint-profiling method, applied to the trace on the previous slide. The recipe is four steps and each one is something this lecture has already done.
-
-One: fit a rising exponential to the velocity. Two: differentiate it, which gives acceleration. Three: multiply by the system mass — athlete plus chair — which gives force. Four: plot that force against the velocity it occurred at, and the relationship comes out as a straight line.
-
-The two intercepts are the profile. F₀ is the force the athlete could apply if the chair were held still. v₀ is the speed at which no force is left over. Maximum power sits exactly halfway between them, at F₀v₀/4, and that is a result worth deriving on the board.
-
-Use the fit-window slider deliberately. Start it at 11 s and the fit is poor, because the first several seconds are a rolling start rather than a maximal effort and the exponential cannot describe both. Move it to 18 s and the residual drops to about 0.1 m/s — one per cent. Knowing which part of a trial to throw away is most of applied biomechanics.
-
-Then the mass slider. v₀ and τ do not move, because they are kinematics. F₀ and P<sub>max</sub> scale directly with mass. Ask what that means for comparing two athletes in different chairs.</aside>
+  <div class="iplot wide" data-widget="wcfv" data-loop="7"></div>
+  <aside class="notes">Four steps, and all of them are in this lecture. Fit a curve to the velocity. Its slope is the acceleration. Multiply by the mass of the athlete and the chair, and you have the force. Plot that force against the velocity at the same moment: a straight line. F<sub>0</sub> is the force if the chair could not move, v<sub>0</sub> the velocity where no force is left, and the power is highest halfway. The red dot is the same moment in both graphs. The first part of the test, before 18 s, is a rolling start and is not used for the fit. Change the mass: force and power change, the velocity does not.</aside>
 </section>
 
 
 <!-- 55 -->
 <section>
   <h2>Summary</h2>
-  <div class="textstrip three">
-    <div class="firstcol">
-      <p><strong>ANGLES</strong></p>
-      <p class="small">Absolute angles are measured from a fixed reference, relative angles between
-         two segments. Distance φ is a scalar, displacement θ a vector. Calculations use
-         <strong>radians</strong>, where θ = l/r.</p>
-    </div>
-    <div>
-      <p><strong>RATES</strong></p>
-      <p class="small">ω = Δθ/Δt and α = Δω/Δt. Every angular quantity has a linear partner through
-         the radius: l = rθ, v<sub>t</sub> = rω, a<sub>t</sub> = rα.</p>
-    </div>
-    <div>
-      <p><strong>TURNING</strong></p>
-      <p class="small">Circular motion needs a centre-seeking acceleration a<sub>r</sub> = ω²r, even
-         at constant speed. With a<sub>t</sub> it gives the total linear acceleration by Pythagoras.</p>
-    </div>
-  </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">If you remember one thing: <strong>the angle is shared, the distance
-       is not.</strong> Every point on a rotating body turns through the same θ, and the radius
-       decides what that means in metres, metres per second, and metres per second squared.</p>
-  </div>
-  <aside class="notes">Close on the callout — it is the sentence that generates all six equations in the summary table.
-
-Flag what carries forward: ω and α return immediately in Angular Kinetics, where they meet moments and moment of inertia; the sign convention returns there too; and v = rω is already in use in the lab.</aside>
+  <div class="cds sum"><div class="box tD"><p class="hdp"><strong>Angles</strong></p><p>Absolute angles are measured from a fixed reference, relative angles between two segments. Distance φ is a scalar, displacement θ a vector.</p><p class="eq">θ = l / r</p><p>Calculations use <strong>radians</strong>.</p></div><div class="box tV"><p class="hdp"><strong>Rates</strong></p><p class="eq">ω = Δθ / Δt</p><p class="eq">α = Δω / Δt</p><p>Every angular quantity has a linear partner through the radius: <span class="nb">l = rθ</span>, <span class="nb">v<sub>t</sub> = rω</span>, <span class="nb">a<sub>t</sub> = rα</span></p></div><div class="box tA"><p class="hdp"><strong>Turning</strong></p><p class="eq">a<sub>r</sub> = ω²r</p><p>Circular motion needs a centre-seeking acceleration, even at constant speed. With a<sub>t</sub> it gives the total linear acceleration by Pythagoras.</p></div></div>
+  <div class="box topcard concl2"><p>If you remember one thing: <strong>the angle is shared, the distance is not.</strong></p></div>
+  <aside class="notes">Close on the last line — it is the sentence that generates all six equations in the summary table. Flag what carries forward: ω and α return immediately in Angular Kinetics, where they meet moments and moment of inertia; the sign convention returns there too; and v = rω is already in use in the lab.</aside>
 </section>
 
 
@@ -1491,6 +760,7 @@ Flag what carries forward: ω and α return immediately in Angular Kinetics, whe
     <h1>Questions?</h1>
     <div class="rule"></div>
     <p class="sub">Next up: general kinematics · Further reading: McGinnis Chpt 6, pg 147–158</p>
+    <p class="srcs">Walking and running: measured, SUSU youth motion dataset, University of Victoria, <a href="https://doi.org/10.5281/zenodo.20504820">doi:10.5281/zenodo.20504820</a>, CC BY 4.0. The sprint is the measured run with a larger swing, and the other movements are modelled. Body: MakeHuman, CC0. Predicted sprint kinematics: Miyashiro et al. (2019).</p>
   </div>
 </section>
 
@@ -1501,8 +771,8 @@ Flag what carries forward: ω and α return immediately in Angular Kinetics, whe
 <script src="reveal/plugin/notes/notes.js"></script>
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
-<script src="annotate.js?v=20261004"></script>
-<script src="mobile.js?v=20261004"></script>
+<script src="annotate.js?v=20261226d"></script>
+<script src="mobile.js?v=20261226d"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -1524,11 +794,15 @@ Reveal.initialize(Object.assign({
   plugins: [ RevealNotes, RevealSearch, RevealZoom ]
 }, window.DECK_GEOM || {}));
 </script>
-<script src="deck-core.js?v=20261004"></script>
-<script src="angular.js?v=20261004"></script>
-<script src="deck-tools.js?v=20261005"></script>
-<script src="fit.js?v=20261004"></script>
+<script src="deck-core.js?v=20261226d"></script>
+<script src="../../hub/people.js?v=20261227f"></script>
+<script src="angular.js?v=20261227a"></script>
+<script src="deck-tools.js?v=20261226d"></script>
+<script src="skin.js?v=20261226d"></script>
+<script src="fit.js?v=20261226d"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
-<script src="review.js?v=20261028c"></script>
+<script src="review.js?v=20261226d"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
 </body>
 </html>

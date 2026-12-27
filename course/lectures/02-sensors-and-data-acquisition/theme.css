@@ -805,7 +805,229 @@ html[data-portrait] .isp-tab th.lab{ width:7.4em; }
   html[data-portrait] #uvic-badge{ top:calc(10px + env(safe-area-inset-top)); }
 }
 
-/* slide 2's signal chain: Chrome moves a block that would cross the bottom
-   of a printed page onto the next sheet, where the page clip hides it. In
-   print it is held short enough to stay on its own page. */
-@media print{ svg.daqv{ max-height:300px; width:auto !important; margin:0 auto; } }
+/* the new look: the small line above a section title, on navy */
+html:not(.skin-print) .section-slide .course{ color:var(--head-mut); font-size:.62em; letter-spacing:.14em; font-weight:700; text-transform:uppercase; }
+/* on paper a picture taller than the page is dropped by the browser: keep it to the page */
+.pdf-page .slide-body > .fig img{ width:auto; max-width:100%; max-height:500px !important; }
+
+/* ---- review round of 24 December 2026 ---- */
+/* the signal chain */
+.chain ol{ list-style:none; margin:0 !important; padding:0 !important; display:grid; grid-template-columns:repeat(7,1fr); }
+.reveal .chain li{ margin:0; font-size:1em; line-height:1.2; position:relative; display:flex; flex-direction:column; align-items:center; gap:9px; color:var(--muted); }
+.cht{ position:relative; z-index:1; width:78px; height:78px; border-radius:20px; display:grid; place-items:center; box-sizing:border-box;
+  background:var(--card); border:2px dashed color-mix(in srgb,var(--muted) 45%,transparent); color:color-mix(in srgb,var(--muted) 62%,transparent); }
+.cht svg{ width:50px; height:50px; }
+.chs.on .cht{ border:0; color:#fff; background:linear-gradient(155deg,#1f5f9e,#003366 72%); box-shadow:0 6px 14px -5px rgba(0,40,90,.55), inset 0 1px 0 rgba(255,255,255,.28); }
+.chs.now .cht{ background:linear-gradient(155deg,#e2622b,#b83a08 75%); box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 20%,transparent), 0 8px 16px -5px rgba(150,45,0,.55), inset 0 1px 0 rgba(255,255,255,.3); }
+.chx b{ display:block; font-size:19px; font-weight:650; color:inherit; } .chs.on .chx b{ color:var(--ink-strong); } .chs.now .chx b{ color:var(--accent); font-weight:750; }
+.chx i{ font-style:normal; display:block; font-size:16.5px; color:var(--ink); margin-top:3px; }
+.chain:not(.down) .chx{ text-align:center; } .chain:not(.down) .chs.now .chx{ width:190px; margin:0 -30px; }
+.chain:not(.down) .chs.now:last-child .chx{ margin:0; width:auto; }
+.chain li + li::before{ content:""; position:absolute; z-index:0; background:color-mix(in srgb,var(--muted) 35%,transparent); }
+.chain:not(.down) li + li::before{ height:4px; top:37px; left:-50%; width:100%; }
+.reveal .chain li.on + li.on::before{ background:linear-gradient(90deg,#1f5f9e,#5b9bd5); }
+.reveal .chend{ margin:0; font-size:16.5px; font-weight:600; color:var(--muted); }
+.chain:not(.down){ display:grid; grid-template-columns:1fr 1fr; row-gap:12px; } .chain:not(.down) ol{ grid-column:1/-1; grid-row:2; } .chain:not(.down) .chend:last-child{ text-align:right; grid-column:2; grid-row:1; }
+.reveal .iplot[data-widget="daqchain"]{ padding:12px 20px 16px; }
+.reveal .iplot.bare{ background:none; border:0; box-shadow:none; padding:0; }
+.chain.down{ max-width:480px; margin:0 auto; } .chain.down ol{ grid-template-columns:1fr; gap:11px; margin:7px 0 !important; }
+.reveal .chain.down li{ flex-direction:row; gap:18px; } .chain.down .cht{ width:50px; height:50px; border-radius:14px; flex:none; } .chain.down .cht svg{ width:34px; height:34px; }
+.chain.down li + li::before{ width:4px; left:23px; top:-12px; height:16px; } .chain.down .chx b{ font-size:21px; } .chain.down .chx i{ font-size:17px; margin-top:0; }
+html[data-portrait] .chain.down .cht{ width:62px; height:62px; } html[data-portrait] .chain.down .cht svg{ width:42px; height:42px; } html[data-portrait] .chain.down li + li::before{ left:29px; }
+html[data-portrait] .chain.down .chx b{ font-size:27px; } html[data-portrait] .chain.down .chx i{ font-size:23px; } html[data-portrait] .reveal .chend{ font-size:22px; }
+/* larger graphs: the reading and the controls sit side by side, so the height goes to the graph */
+html:not([data-portrait]) .iplot.wide:is([data-widget="sampling"],[data-widget="strain"],[data-widget="calib"],[data-widget="mux"]) .ictls{ display:grid; align-items:center; gap:.4em 1.5em; max-width:none; }
+html:not([data-portrait]) .iplot.wide:is([data-widget="sampling"],[data-widget="strain"],[data-widget="calib"],[data-widget="mux"]) .ictl{ grid-template-columns:auto 1fr auto; } html:not([data-portrait]) .iplot.wide:is([data-widget="sampling"],[data-widget="strain"],[data-widget="calib"],[data-widget="mux"]) .ictl-v{ white-space:nowrap; } html:not([data-portrait]) .iplot.wide:is([data-widget="sampling"],[data-widget="strain"],[data-widget="calib"],[data-widget="mux"]) .ictl-row{ margin:0; }
+html:not([data-portrait]) .iplot.wide[data-widget="sampling"] .ictls{ grid-template-columns:1.5fr auto 1fr; }
+html:not([data-portrait]) .iplot.wide[data-widget="strain"] .ictls{ grid-template-columns:1.35fr 1fr auto; }
+
+html:not([data-portrait]) .iplot.wide[data-widget="mux"] .ictls{ grid-template-columns:auto 1fr 1fr; } html:not([data-portrait]) .iplot.wide[data-widget="mux"] .iwrap.isplit{ grid-template-columns:minmax(0,1fr) 336px; gap:.4em .9em; } .muxread{ grid-column:2; font-size:.66em; } html:not([data-portrait]) .muxread .hint{ margin-top:.6em; line-height:1.45; }
+html:not([data-portrait]) .iplot.wide:is([data-widget="strain"],[data-widget="calib"]) .iwrap.isplit{ grid-template-columns:minmax(0,1fr) 278px; gap:.4em .9em; } html:not([data-portrait]) .iplot.wide[data-widget="strain"] .icalc{ white-space:nowrap; font-size:.6em; } 
+
+
+
+
+
+
+
+
+html:not([data-portrait]) .textstrip.three.s18{ grid-template-columns:1fr 1.75fr .55fr; }
+/* the height kept for the longest reading was measured in a narrow box: these four never need it */
+html:not([data-portrait]) .iplot.wide:is([data-widget="sampling"],[data-widget="strain"],[data-widget="calib"],[data-widget="mux"]),html:not([data-portrait]) .iplot.wide:is([data-widget="sampling"],[data-widget="strain"],[data-widget="calib"],[data-widget="mux"]) :is(.iread,.ictls){ min-height:0 !important; } html:not([data-portrait]) .iplot.wide:is([data-widget="sampling"],[data-widget="strain"],[data-widget="calib"],[data-widget="mux"]) .iread{ padding-top:.35em; padding-bottom:.35em; }
+/* points in one card, a rule between them */
+.reveal .box.points{ padding:.35em 1em .55em; } .reveal .box.points > p{ margin:0; padding:.62em 0; } .reveal .box.points > p + p:not(.eq){ border-top:1px solid var(--edge); }
+.reveal .box.points > p.last{ padding-bottom:.2em; } .reveal .box.points > .eq{ padding:.1em 0 .2em; }
+/* photographs */
+.reveal .pics .fig img{ height:236px; max-height:none !important; width:auto; border-radius:12px; }
+.reveal .chainpics{ align-items:center; } .reveal .chainpics .fig img{ border-radius:12px; } .reveal .chainpics .fig:nth-child(-n+2) img{ height:196px; max-height:none !important; }
+.reveal .fig.render{ background:none; box-shadow:none; border:0; padding:0; } .reveal .cols .fig.render img{ width:100%; max-height:none !important; border-radius:14px; box-shadow:var(--lift); }
+html[data-portrait] .reveal .pics .fig img,html[data-portrait] .reveal .chainpics .fig:nth-child(-n+2) img{ height:auto; width:100%; }
+.cols.ampcols{ grid-template-columns:1.78fr 1fr; } html[data-portrait] .cols.ampcols{ grid-template-columns:1fr; } .cols.ampcols .iplot{ max-width:none; }
+html:not([data-portrait]) .ampcols .ictls{ display:grid; grid-template-columns:1fr 1fr; gap:.25em 1.5em; font-size:.62em; } html:not([data-portrait]) .ampcols .ictls > :is(.iread,.ictl-row){ grid-column:1/-1; } html:not([data-portrait]) .ampcols .ictl{ grid-template-columns:auto 1fr auto; } html:not([data-portrait]) .ampcols .ictl-v{ white-space:nowrap; }
+/* software, each with its logo */
+.reveal ul.logos{ list-style:none; margin:0; padding:0; display:grid; gap:12px; } .reveal ul.logos li{ margin:0; display:grid; grid-template-columns:104px 1fr; gap:22px; align-items:center; font-size:.8em;
+  background:var(--card); border:1px solid var(--edge); border-radius:14px; box-shadow:var(--lift); padding:8px 18px 8px 8px; }
+.logos .lg{ display:grid; place-items:center; height:74px; background:#fff; border-radius:9px; } .reveal .logos .lg img{ max-width:88px; max-height:66px; margin:0; box-shadow:none; border:0; }
+.pdf-page .iplot[data-widget="daqchain"] .cht{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+/* the text above the calibration figures gets the room its empty third column had */
+html:not([data-portrait]) .textstrip.three.s13{ grid-template-columns:1.15fr 1.5fr .8fr; } html:not([data-portrait]) .textstrip.three.s14{ grid-template-columns:1.2fr 1.35fr .5fr; }
+.iplot[data-brief] .icalc-vals{ display:none; }
+
+html[data-portrait] .reveal .chainpics .fig:nth-child(-n+2){ flex:0 0 100%; } html[data-portrait] .reveal .chainpics .fig:nth-child(n+3){ flex:0 0 28%; }
+
+/* ---- round 3, 2026-12-24 ---- */
+.reveal .shots{ display:grid; gap:.7em; margin:.6em 0 .5em; } .reveal .shots figure{ margin:0; text-align:center; }
+.reveal .shots.three{ grid-template-columns:repeat(3,1fr); } .reveal .shots.five{ grid-template-columns:repeat(5,1fr); gap:.6em; }
+.reveal .shots img{ display:block; width:100%; max-width:100%; height:auto; max-height:none !important; margin:0; border-radius:12px; box-shadow:0 3px 12px rgba(10,30,60,.16); }
+.reveal .shots figcaption{ font-size:.66em; line-height:1.35; color:var(--muted); margin-top:.5em; } .reveal .shots figcaption b{ display:block; color:var(--ink-strong); font-size:1.12em; }
+.reveal .shots.parts{ gap:.5em; margin-top:.15em; } .reveal .cols.parts{ grid-template-columns:1.28fr 1fr; }
+.reveal .cols.gauges{ grid-template-columns:1fr auto; gap:1.6em; } .reveal img.gauges{ display:block; height:566px; width:auto; max-width:none; max-height:none !important; border-radius:12px; margin:0; }
+html[data-portrait] .reveal .cols.gauges,html[data-portrait] .reveal .cols.parts,html[data-portrait] .reveal .cols.calex{ grid-template-columns:1fr; }
+html[data-portrait] .reveal img.gauges{ width:100%; height:auto; } html[data-portrait] .reveal .shots.three:not(.parts),html[data-portrait] .reveal .shots.five{ grid-template-columns:1fr 1fr; }
+/* calibration in three steps */
+.reveal .textstrip.calt{ margin-bottom:.35em; }
+html:not([data-portrait]) .iplot.wide[data-widget="calib"][data-widget] .iwrap.isplit{ grid-template-columns:minmax(0,1fr) 520px; gap:.45em 1em; align-items:center; }
+.steps3{ grid-column:2; display:grid; gap:.42em; }
+.steps3 .s3{ display:grid; grid-template-columns:auto 1fr; gap:.6em; align-items:start; border:1.5px solid var(--edge,var(--hair)); border-radius:12px; padding:.38em .7em; text-align:left; transition:border-color .2s,opacity .2s; }
+.steps3 .s3 > i{ font-style:normal; font-weight:750; font-size:.68em; width:1.75em; height:1.75em; border-radius:50%; display:grid; place-items:center; background:var(--chip); color:var(--muted); }
+.steps3 .s3.now{ border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); } .steps3 .s3.now > i{ background:var(--accent); color:#fff; } .steps3 .s3.off > div{ opacity:.72; }
+.reveal .steps3 p{ margin:0; font-size:.7em; font-weight:700; color:var(--ink-strong); line-height:1.5; }
+.steps3 .ln{ font-size:.64em; color:var(--muted); line-height:1.3; margin-top:.05em; min-height:2.6em; display:grid; align-content:center; } .steps3 .ln b{ color:var(--ink-strong); }
+.steps3 .q{ font-family:"Cambria Math",Cambria,Georgia,serif; color:var(--ink-strong); font-weight:400; white-space:nowrap; }
+.steps3 .big{ font-size:1.16em; line-height:1.3; font-weight:700; color:var(--brand); margin-top:.1em; } .steps3 .big.v{ color:#6d28d9; } html[data-theme="dark"] .steps3 .big.v{ color:#c084fc; } .steps3 .big small{ font:500 .5em Inter,system-ui,sans-serif; color:var(--muted); margin-left:.7em; }
+.steps3 .prs{ display:grid; grid-template-columns:repeat(3,1fr); gap:.4em; margin-top:.25em; } .steps3 .pr{ font-size:.68em; white-space:nowrap; color:var(--muted); background:var(--surface); border-radius:8px; padding:.2em .3em; text-align:center; } .steps3 .pr b{ margin-left:.45em; font-size:1.2em; color:var(--accent); } .steps3 .pr.no b{ color:var(--muted); }
+.steps3 .fr{ display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; line-height:1.2; margin:0 .15em; } .steps3 .fr s{ text-decoration:none; padding:0 .25em; } .steps3 .fr s + s{ border-top:1.4px solid currentColor; }
+html:not([data-portrait]) .iplot.wide[data-widget="calib"][data-widget] .ictls{ display:grid; grid-template-columns:minmax(0,1fr) 520px; gap:.5em 1em; align-items:center; max-width:none; }
+.iplot[data-widget="calib"] .ictl-row{ margin:0; flex-wrap:nowrap; gap:.7em; } .iplot[data-widget="calib"] .ictl-row.use{ display:grid; grid-template-columns:1fr auto; }
+html:not([data-portrait]) .iplot.wide[data-widget="calib"][data-widget] .ictl{ grid-template-columns:auto 1fr 3.4em; gap:.6em; } .iplot[data-widget="calib"] .ictl-l{ white-space:nowrap; }
+.iplot .ibtn.alt{ background:transparent; color:var(--brand) !important; box-shadow:inset 0 0 0 1.4px var(--edge,var(--rule)); }
+.iplot .ibtn:disabled,.iplot input[type=range]:disabled{ opacity:.4; cursor:not-allowed; }
+html:not([data-portrait]) .iplot[data-widget="calib"] :is(.iseg,.iseg-lab){ flex-wrap:nowrap; } html:not([data-portrait]) .iplot[data-widget="calib"] .iseg-lab > span{ white-space:nowrap; } html:not([data-portrait]) .iplot[data-widget="calib"] .ictls{ font-size:.72em; } .iplot[data-widget="calib"] .ibtn{ white-space:nowrap; }
+html[data-portrait] .iplot[data-widget="calib"] .iwrap.isplit{ grid-template-columns:minmax(0,1fr); } html[data-portrait] .steps3{ grid-column:1; }
+html[data-portrait] .iplot[data-widget="calib"] .ictls{ grid-template-columns:1fr; } html[data-portrait] .iplot[data-widget="calib"] .ictl-row{ flex-wrap:wrap; } html[data-portrait] .iplot[data-widget="calib"] .ictl-row.use{ grid-template-columns:1fr; justify-items:center; } html[data-portrait] .iplot[data-widget="calib"] .ictl-row.use > div{ width:100%; } html[data-portrait] .iplot[data-widget="calib"] .iseg-lab{ flex-wrap:wrap; justify-content:center; }
+/* the worked example */
+.reveal .cols.calex{ grid-template-columns:.8fr 1.2fr; margin-top:.5em; } .calg{ display:block; width:100%; max-width:430px; margin:0 auto; font:600 15px Inter,system-ui,sans-serif; fill:var(--muted); }
+.calg .gd{ stroke:var(--hair); stroke-width:1.2; } .calg .ax{ fill:none; stroke:var(--ink); stroke-width:1.6; } .calg .ft{ stroke:var(--brand); stroke-width:3; } .calg .pt{ fill:var(--accent); } .calg .lb{ fill:var(--ink-strong); font-weight:700; }
+.reveal .worked{ display:grid; gap:.55em; } .reveal .wk{ background:var(--card,var(--surface)); border:1px solid var(--edge,var(--hair)); border-left:3px solid var(--accent); border-radius:12px; padding:.55em .9em .6em; } .reveal .wk p{ margin:0; font-size:.74em; } .reveal .wk p.eq{ font-size:1em; margin-top:.3em; color:var(--ink-strong); }
+/* Ohm's law on the beam */
+.ohmeq{ display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:.3em .8em; align-items:center; margin:.1em 0 .15em; } .ohmeq em{ font:700 1.5em Inter,system-ui,sans-serif; color:var(--muted); }
+.ohmeq .ot{ display:grid; grid-template-columns:1fr auto; align-items:baseline; background:var(--surface); border-radius:12px; border-bottom:4px solid var(--k); padding:.3em .8em .35em; --k:#6d28d9; } .ohmeq .ot.i{ --k:var(--good); } .ohmeq .ot.r{ --k:var(--accent); } html[data-theme="dark"] .ohmeq .ot.v{ --k:#c084fc; }
+.ohmeq .ot span{ grid-column:1/-1; font-size:.62em; font-weight:650; color:var(--muted); } .ohmeq .ot b{ font-size:1.5em; line-height:1.15; color:var(--k); font-variant-numeric:tabular-nums; } .ohmeq .ot u{ text-decoration:none; font-size:.6em; margin-left:.25em; } .ohmeq .ot i{ font-style:normal; font-size:.7em; font-weight:700; color:var(--ink-strong); font-variant-numeric:tabular-nums; }
+.reveal .ohmeq .oh{ grid-column:1/-1; margin:.15em 0 0; font-size:.62em; line-height:1.4; color:var(--muted); text-align:center; } .reveal .ohmeq .oh b{ color:var(--ink-strong); }
+.iplot[data-widget="ohms"] .ictls.ohmc{ display:grid; grid-template-columns:1fr auto; gap:.45em 1.6em; align-items:center; max-width:none; } .iplot[data-widget="ohms"] .ictl{ grid-template-columns:auto 1fr 3.9em; } .iplot[data-widget="ohms"] .ictl-l,.iplot[data-widget="ohms"] .ictl-v,.iplot[data-widget="ohms"] .ibtn{ white-space:nowrap; } .iplot[data-widget="ohms"] .ictl-row,.iplot[data-widget="ohms"] .iseg-lab{ flex-wrap:nowrap; }
+html[data-portrait] .ohmeq{ grid-template-columns:1fr; } html[data-portrait] .ohmeq em{ display:none; } html[data-portrait] .iplot[data-widget="ohms"] .ictls.ohmc{ grid-template-columns:1fr; } html[data-portrait] .iplot[data-widget="ohms"] .iseg-lab{ flex-wrap:wrap; justify-content:center; }
+.iplot[data-widget="ohms"] .ohmc .ictl-row{ margin:0; } .iplot[data-widget="ohms"] .ohmc .ictl-l{ width:6.6em; text-align:left; } html[data-portrait] .iplot[data-widget="ohms"] .ohmc .ictl-row{ grid-column:1; justify-content:center; }
+html:not([data-portrait]) .iplot[data-widget="calib"] .iseg-lab > span{ display:none; } html:not([data-portrait]) .iplot[data-widget="calib"] .ictl-row:not(.use){ justify-content:flex-start; gap:.55em; } html:not([data-portrait]) .iplot[data-widget="calib"] .ibtn{ padding-left:.85em; padding-right:.85em; }
+.steps3 .ln.n1{ white-space:nowrap; letter-spacing:-.01em; } .steps3 .ln .q{ font-size:1.12em; }
+html[data-portrait] .steps3{ font-size:1.5em; } html[data-portrait] .ohmeq{ font-size:1.15em; }
+
+/* ---- the wearable, 2026-12-24 ---- */
+.reveal .iplot[data-widget="wearchain"]{ padding:14px 18px 12px; }
+.wear{ display:grid; grid-template-columns:7fr 1.12fr; gap:12px 26px; align-items:stretch; }
+.wear ol{ list-style:none; margin:0 !important; padding:0 !important; display:grid; grid-template-columns:repeat(7,1fr); } .wear .wout ol{ grid-template-columns:1fr; }
+.reveal .wear li{ margin:0; font-size:1em; line-height:1.2; position:relative; display:flex; flex-direction:column; align-items:center; gap:9px; color:var(--muted); }
+.wear .wcase{ border:3px solid var(--ink-strong); border-radius:26px; padding:8px 8px 14px; background:var(--surface); } .wear .wout{ padding:11px 0 14px; }
+.reveal .wear .wlab{ margin:0 0 9px; font-size:17px; font-weight:650; color:var(--muted); text-align:center; }
+.wear .chx{ text-align:center; padding:0 5px; } .wear .chx b{ font-size:18.5px; } .wear .chx i{ font-size:15.5px; line-height:1.28; margin-top:4px; color:var(--muted); }
+.wear .chs + .chs::before,.wear .wout .chs::before{ content:""; position:absolute; z-index:0; height:4px; top:37px; left:-50%; width:100%; background:linear-gradient(90deg,#1f5f9e,#5b9bd5); }
+.wear .wout .chs::before{ left:-58px; width:110px; background:repeating-linear-gradient(90deg,var(--accent) 0 8px,transparent 8px 15px); }
+.reveal .wear .wgone,.reveal .wear .wkey{ margin:0; font-size:17.5px; color:var(--muted); display:flex; align-items:center; gap:.6em; } .wear .wgone .cht{ width:46px; height:46px; border-radius:12px; } .wear .wgone .cht svg{ width:32px; height:32px; } .wear .wgone b{ color:var(--ink-strong); }
+.wear .wkey{ justify-content:flex-end; white-space:nowrap; } .wear .wkey s{ width:20px; height:20px; border-radius:6px; background:linear-gradient(155deg,#e2622b,#b83a08 75%); }
+.reveal .cols.wearpts{ align-items:stretch; grid-template-columns:repeat(3,1fr); gap:.8em; margin-top:.6em; } .reveal .wearpts .box{ padding:.55em .9em; } .reveal .wearpts p{ margin:0; font-size:.7em; line-height:1.42; }
+html[data-portrait] .wear{ grid-template-columns:1fr; } html[data-portrait] .wear ol{ grid-template-columns:1fr; gap:12px; } html[data-portrait] .reveal .wear li{ flex-direction:row; gap:18px; } html[data-portrait] .wear .chx{ text-align:left; } html[data-portrait] .wear .chx b{ font-size:26px; } html[data-portrait] .wear .chx i{ font-size:22px; }
+html[data-portrait] .wear .cht{ width:62px; height:62px; flex:none; } html[data-portrait] .wear .cht svg{ width:42px; height:42px; } html[data-portrait] .wear .chs + .chs::before{ width:4px; height:16px; left:29px; top:-13px; } html[data-portrait] .wear .wout .chs::before{ display:none; }
+html[data-portrait] .reveal .wear :is(.wlab,.wgone,.wkey){ font-size:22px; } html[data-portrait] .wear .wcase{ padding:14px 20px 20px; } html[data-portrait] .wear .wout{ padding:0 23px; } html[data-portrait] .wear .wkey{ justify-content:flex-start; } html[data-portrait] .reveal .cols.wearpts{ grid-template-columns:1fr; }
+.pdf-page .wear .cht,.pdf-page .wear .wkey s{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+/* the runner's shank */
+.iplot[data-widget="shank"] .iwrap.shgrid{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:.5em 1.1em; align-items:center; }
+.shpic img{ display:block; height:336px; width:auto; max-width:none; max-height:none !important; margin:0; border-radius:12px; }
+.shtiles{ grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr) 1.15fr; gap:.6em; align-items:center; } .shtiles > div{ background:var(--surface); border-radius:10px; border-left:4px solid var(--edge,var(--hair)); padding:.28em .7em .34em; } .shtiles > .ok{ border-color:var(--good); } .shtiles > .bad{ border-color:var(--accent); }
+.shtiles span{ display:block; font-size:.56em; font-weight:650; color:var(--muted); line-height:1.35; } .shtiles b{ font-size:1.05em; color:var(--ink-strong); font-variant-numeric:tabular-nums; } .shtiles .ok b{ color:var(--good); } .shtiles .bad b{ color:var(--accent); } .shtiles i{ font-style:normal; font-size:.6em; font-weight:650; color:var(--muted); margin-left:.5em; }
+.reveal .shtiles p{ margin:0; font-size:.64em; line-height:1.35; font-weight:700; min-height:2.7em; display:grid; align-content:center; } .shtiles p.ok{ color:var(--good); } .shtiles p.bad{ color:var(--accent); }
+.iplot[data-widget="shank"] .ictls{ grid-column:1/-1; max-width:none; } .iplot[data-widget="shank"] .ictl-row{ justify-content:center; gap:2.2em; }
+html[data-portrait] .iplot[data-widget="shank"] .iwrap.shgrid{ grid-template-columns:1fr; } html[data-portrait] .shpic img{ height:330px; margin:0 auto; } html[data-portrait] .shtiles{ grid-column:1; grid-template-columns:1fr 1fr; font-size:1.25em; } html[data-portrait] .shtiles p{ grid-column:1/-1; min-height:0; } html[data-portrait] .iplot[data-widget="shank"] .iseg-lab{ justify-content:center; }
+
+/* slide 6: the gauge in its circuit */
+.reveal .cols.g6{ grid-template-columns:1.12fr 1fr; gap:1.1em; align-items:stretch; } .reveal .g6 .box.points{ display:grid; align-content:space-evenly; } .reveal .g6 .box.points p{ font-size:.86em; line-height:1.42; }
+.g6 .vir{ font-family:"Cambria Math",Cambria,Georgia,serif; font-style:italic; white-space:nowrap; } .reveal .g6 .whitecard{ display:grid; align-items:center; } .gcirc{ display:block; width:100%; height:auto; font-family:Inter,ui-sans-serif,system-ui,sans-serif; }
+.gcirc .flow{ stroke-dasharray:.1 17; animation:gflow 1s linear infinite; } @keyframes gflow{ to{ stroke-dashoffset:-17.1; } } @media (prefers-reduced-motion:reduce){ .gcirc .flow{ animation:none; } }
+html[data-portrait] .reveal .cols.g6{ grid-template-columns:1fr; }
+
+/* ---- text cards beside a figure, 2026-12-25: .cols.tc > .box.points + figure ---- */
+.reveal .cols.tc{ grid-template-columns:1.12fr 1fr; gap:1.1em; align-items:stretch; }
+.reveal .cols.tc.wide{ grid-template-columns:1fr 1.32fr; } .reveal .cols.tc.half{ grid-template-columns:1fr 1fr; } .reveal .cols.tc.t5{ grid-template-columns:1fr 1.1fr; } .reveal .cols.tc.disk{ grid-template-columns:1fr 1.45fr; } .reveal .cols.tc.step{ grid-template-columns:1.7fr 1fr; } .reveal .cols.tc.gauges{ grid-template-columns:1fr auto; }
+.reveal .tc > .box.points{ display:grid; align-content:space-evenly; margin:0; } .reveal .tc > .box.points p{ font-size:.84em; line-height:1.42; } .reveal .tc > .box.points p.aside{ font-size:.7em; color:var(--muted); }
+.reveal .tc > .box.points > .pt{ border-top:1px solid var(--edge); padding:.6em 0 .3em; } .reveal .tc .pt table{ margin:0 auto; width:92%; font-size:.8em; box-shadow:none; }
+.reveal .tc > .whitecard{ display:grid; align-items:center; } .reveal .tc > .fig{ margin:0; align-self:center; } .reveal .tc > .iplot{ margin:0; max-width:none; }
+.reveal .tc p.bigq{ font-family:"Cambria Math",Cambria,Georgia,serif; font-size:1.25em !important; text-align:center; color:var(--ink-strong); } .reveal .tc .eqi{ font-family:"Cambria Math",Cambria,Georgia,serif; font-size:1.12em; white-space:nowrap; color:var(--ink-strong); }
+.reveal .tc .imgrow.pair{ flex-wrap:nowrap; align-items:center; } .reveal .tc .imgrow.pair .fig:first-child{ flex:1.75; } .reveal .tc .imgrow.pair .fig:last-child{ flex:1; } .reveal .tc .imgrow.pair img{ max-height:none !important; width:100%; }
+.reveal .tc.step .fig img{ max-height:480px !important; } .reveal .tc.half > .fig img{ max-height:none !important; width:100%; }
+.reveal .box.topcard{ padding:.5em 1em .6em; margin-bottom:.5em; } .reveal .topcard p{ margin:0; font-size:.78em; line-height:1.42; } .reveal .topcard p.def{ font-size:.9em; padding-bottom:.4em; } .reveal .topcard > div{ display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--edge); padding-top:.45em; } .reveal .topcard > div p + p{ border-left:1px solid var(--edge); padding-left:1.1em; } .reveal .topcard > div p:first-child{ padding-right:1.1em; }
+.iplot[data-widget="volts"] .ictls{ display:grid; grid-template-columns:1fr auto; gap:1.2em; align-items:center; max-width:none; } .iplot[data-widget="volts"] .ictl{ grid-template-columns:auto 1fr 2.4em; } .iplot[data-widget="volts"] .ictl-l,.iplot[data-widget="volts"] .ibtn{ white-space:nowrap; } .iplot[data-widget="volts"] .ictl-v{ color:#6d28d9; font-weight:750; } html[data-theme="dark"] .iplot[data-widget="volts"] .ictl-v{ color:#c084fc; }
+html[data-portrait] .reveal .cols.tc{ grid-template-columns:1fr; } html[data-portrait] .reveal .topcard > div{ grid-template-columns:1fr; } html[data-portrait] .reveal .topcard > div p{ padding:.3em 0 !important; border-left:0 !important; } html[data-portrait] .iplot[data-widget="volts"] .ictls{ grid-template-columns:1fr; } html[data-portrait] .reveal .cols.tc.gauges img.gauges{ width:100%; height:auto; }
+.reveal .tc .imgrow.pair.even .fig:first-child,.reveal .tc .imgrow.pair.even .fig:last-child{ flex:1; } .reveal .tc .imgrow.pair.even .fig:last-child{ flex:1.22; }
+.reveal .tc.roomy2 > .box.points p{ font-size:1em; } .reveal .tc.roomy2 > .box.points p.aside{ font-size:.86em; }
+html:not([data-portrait]) .tc > .iplot:not(.wide){ display:grid; align-content:center; }
+/* hysteresis: reading, buttons and slider in one row, so the graphs get the height */
+html:not([data-portrait]) .iplot.wide[data-widget="hysteresis"],html:not([data-portrait]) .iplot.wide[data-widget="hysteresis"] :is(.iread,.ictls){ min-height:0 !important; }
+html:not([data-portrait]) .iplot.wide[data-widget="hysteresis"] .ictls{ display:grid; grid-template-columns:1.75fr auto 1fr; gap:.4em 1.3em; align-items:center; max-width:none; } html:not([data-portrait]) .iplot.wide[data-widget="hysteresis"] .ictl{ grid-template-columns:auto 1fr 2.4em; } html:not([data-portrait]) .iplot.wide[data-widget="hysteresis"] .ictl-row{ margin:0; flex-wrap:nowrap; } html:not([data-portrait]) .iplot.wide[data-widget="hysteresis"] .ibtn{ white-space:nowrap; }
+.reveal .tc p.def > strong:first-child,.reveal .topcard p.def strong{ color:var(--brand); }
+/* ---- the rest of the text into cards, 2026-12-25 ---- */
+.reveal .topcard > div:first-child{ border-top:0; padding-top:.1em; } .reveal .topcard > div.t3{ grid-template-columns:1fr 1fr 1.45fr; } .reveal .topcard > div.t3 p{ padding-right:1.1em; } .reveal .topcard > div.t3 p:last-child{ padding-right:0; }
+.reveal .topcard > div.eqr{ grid-template-columns:1.25fr 1.9fr .66fr; align-items:center; } .reveal .topcard p.eq{ font-size:1.05em; text-align:center; white-space:nowrap; align-self:stretch; display:grid; place-content:center; }
+.reveal .topcard > p.more{ border-top:1px solid var(--edge); margin-top:.45em; padding-top:.45em; } .reveal .iplot.wide + .topcard{ margin-top:.6em; } .reveal .shots + .topcard{ margin-top:.8em; }
+/* on a phone the cards stack, and their text goes up to the size of the slide's text */
+html[data-portrait] .reveal .topcard > div,html[data-portrait] .reveal .topcard > div.t3,html[data-portrait] .reveal .topcard > div.eqr{ grid-template-columns:1fr; }
+html[data-portrait] .reveal .topcard > div p + p{ border-top:1px solid var(--edge); padding:.55em 0 !important; } html[data-portrait] .reveal .topcard > div p:first-child{ padding:.35em 0 .55em !important; }
+html[data-portrait] .reveal .tc > .box.points p,html[data-portrait] .reveal .topcard p,html[data-portrait] .reveal .topcard p.def{ font-size:1em; } html[data-portrait] .reveal .tc > .box.points p.aside{ font-size:.88em; } html[data-portrait] .reveal .topcard p.eq,html[data-portrait] .reveal .tc p.bigq{ font-size:1.25em !important; }
+html:not([data-portrait]) .reveal .cols.tc.ampcols{ grid-template-columns:1fr 1.78fr; } html:not([data-portrait]) .reveal .cols.tc.parts{ grid-template-columns:1fr 1.28fr; } .reveal .tc.ampcols > .box.points p{ font-size:.82em; } .reveal .tc.parts > .box.points p{ font-size:.72em; padding:.5em 0; } html[data-portrait] .reveal .tc.parts > .box.points p{ font-size:1em; }
+.reveal .topcard > p.def:only-child{ padding-bottom:.1em; }
+html:not([data-portrait]) .reveal .tc.ampcols > .iplot{ display:block; }
+html:not([data-portrait]) .reveal .topcard:has(+ .iplot[data-widget="calib"]) p:not(.eq){ font-size:.72em; } .reveal .topcard:has(+ .iplot[data-widget="calib"]){ padding:.3em 1em .35em; margin-bottom:.4em; }
+/* full phone slides are scaled to fit, so their card text starts larger */
+html[data-portrait] .reveal .topcard:has(+ .iplot[data-widget="calib"]) p.eq{ font-size:1.7em !important; } html[data-portrait] .reveal .topcard:has(+ .iplot[data-widget="calib"]) p:not(.eq){ font-size:1.32em; line-height:1.34; } html[data-portrait] .reveal .topcard:has(+ .iplot[data-widget="calib"]) > div p{ padding:.3em 0 !important; }
+html[data-portrait] .reveal .tc.ampcols > .box.points p,html[data-portrait] .reveal .topcard:has(+ .iplot[data-widget="sampling"]) p{ font-size:1.15em; line-height:1.36; }
+/* a widget stretched to the height of the text beside it must not keep that height */
+.reveal .tc > .iplot:not(.wide){ min-height:0 !important; }
+
+/* ============================================================
+   PHONES HELD UPRIGHT: big enough to read and to touch
+   A slide that does not fit scrolls under its heading (fit.js); it is never
+   shrunk. Sizes are slide px, and 100 of them are about 54 px on the glass:
+   81 is the 44 px a finger needs.
+   ============================================================ */
+html{ --phone-scroll:1; }
+html[data-portrait] .reveal{ font-size:30px; }
+html[data-portrait] .reveal .small,html[data-portrait] .reveal .lead{ font-size:1em; } html[data-portrait] .reveal .tiny{ font-size:.9em; }
+html[data-portrait] .reveal .slides section > .slide-body{ box-sizing:border-box; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 20px 28px 6px; scrollbar-width:none; }
+html[data-portrait] .reveal .slides section > .slide-body::-webkit-scrollbar{ display:none; }
+html[data-portrait] .reveal .slides section.has-more > .slide-body{ -webkit-mask-image:linear-gradient(#000 calc(100% - 90px),transparent); mask-image:linear-gradient(#000 calc(100% - 90px),transparent); }
+.phone-more{ display:none; }
+html[data-portrait] section.has-more > .phone-more{ display:grid; place-items:center; position:absolute; right:16px; width:82px; height:82px; border-radius:50%; border:0; padding:0; z-index:5; color:#fff; background:var(--accent); box-shadow:0 4px 16px rgba(0,0,0,.28); cursor:pointer; }
+.phone-more svg{ width:44px; height:44px; }
+/* text */
+html[data-portrait] .iread{ font-size:.96em; line-height:1.42; } html[data-portrait] .iread .hint{ font-size:.88em; }
+html[data-portrait] .icalc,html[data-portrait] .iwrap.isplit .icalc,html[data-portrait] .iplot[data-widget] .icalc{ font-size:.92em; }
+html[data-portrait] .iwrap.isplit .icalc,html[data-portrait] .iplot:not(.wide) .iwrap.isplit .icalc{ grid-template-columns:minmax(0,1fr); }
+html[data-portrait] .iplot .istage canvas,html[data-portrait] .iplot .iwrap canvas{ max-width:none !important; }
+html[data-portrait] .reveal .tc > [data-widget="integral-sum"] .istage{ max-width:none; }
+html[data-portrait] .ictl-scale{ font-size:.86em; }
+/* controls */
+html[data-portrait] .iplot .ictls{ font-size:.96em; gap:.75em; }
+html[data-portrait] .iplot .ictl{ grid-template-columns:auto auto; grid-template-areas:"l v" "s s"; gap:0 .6em; align-items:end; }
+html[data-portrait] .iplot .ictl > .ictl-l{ grid-area:l; text-align:left; white-space:normal; } html[data-portrait] .iplot .ictl > .ictl-v{ grid-area:v; text-align:right; } html[data-portrait] .iplot .ictl > :not(.ictl-l):not(.ictl-v){ grid-area:s; }
+html[data-portrait] .iplot .ibtn,html[data-portrait] .iplot .iseg-b,html[data-portrait] .iplot .icalc-chip{ min-height:82px; padding:.4em .95em; font-size:1em; }
+html[data-portrait] .iplot .iseg,html[data-portrait] .iplot .icalc-chips{ gap:14px; flex-wrap:wrap; justify-content:center; } html[data-portrait] .iplot .ictl-row{ gap:14px; }
+html[data-portrait] .iplot input[type=range]{ height:82px; background:none; touch-action:pan-y; }
+html[data-portrait] .iplot input[type=range]::-webkit-slider-runnable-track{ height:14px; border-radius:8px; background:var(--rule); }
+html[data-portrait] .iplot input[type=range]::-moz-range-track{ height:14px; border-radius:8px; background:var(--rule); }
+html[data-portrait] .iplot input[type=range]::-webkit-slider-thumb{ width:54px; height:54px; margin-top:-20px; border-width:5px; }
+html[data-portrait] .iplot input[type=range]::-moz-range-thumb{ width:48px; height:48px; border-width:5px; }
+html[data-portrait] .iplot input[type=text],html[data-portrait] .iplot .ieqin input{ min-height:78px; font-size:1em; }
+/* the size of the card text no longer has to make up for a shrunken slide */
+html[data-portrait] .reveal .tc > .box.points p,html[data-portrait] .reveal .tc > .box.points:has(+ .iplot) p,html[data-portrait] .reveal .topcard p,html[data-portrait] .reveal .topcard:has(+ .iplot) p:not(.eq),html[data-portrait] .reveal .tc.ampcols > .box.points p{ font-size:1em !important; line-height:1.42; } html[data-portrait] .reveal .tc > .box.points p.aside{ font-size:.9em !important; }
+/* calibration: the buttons come right under the graph they change, then the three steps */
+html[data-portrait] .iplot[data-widget="calib"] .iwrap.isplit{ display:flex; flex-direction:column; align-items:stretch; } html[data-portrait] .iplot[data-widget="calib"] .iwrap.isplit > .ictls{ order:1; } html[data-portrait] .iplot[data-widget="calib"] .iwrap.isplit > .steps3{ order:2; }
+html[data-portrait] .iplot .icalc-chip{ display:inline-flex; align-items:center; justify-content:center; }
+html[data-portrait] .reveal .cols.tc > .fig img{ max-height:none; width:100%; }
+html[data-portrait] .ditable th,html[data-portrait] .ditable td{ padding-left:.5em; padding-right:.6em; }

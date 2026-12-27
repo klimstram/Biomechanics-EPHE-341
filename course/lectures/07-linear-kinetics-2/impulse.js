@@ -63,22 +63,6 @@ function label(c, s, x, y, o) {
   c.fillStyle = o.color || C().INK;
   c.fillText(s, x, y); c.restore();
 }
-function arrow(c, x1, y1, x2, y2, o) {
-  o = o || {};
-  var col = o.color || '#888', w = o.width || 3, head = o.head || (7 + w * 1.5);
-  var dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
-  if (L < 0.5) return;
-  var ux = dx / L, uy = dy / L, bx = x2 - ux * head, by = y2 - uy * head;
-  c.save();
-  c.strokeStyle = col; c.fillStyle = col; c.lineWidth = w; c.lineCap = 'round';
-  if (o.dash) c.setLineDash(o.dash);
-  c.beginPath(); c.moveTo(x1, y1); c.lineTo(bx, by); c.stroke();
-  c.setLineDash([]);
-  c.beginPath(); c.moveTo(x2, y2);
-  c.lineTo(bx - uy * head * 0.42, by + ux * head * 0.42);
-  c.lineTo(bx + uy * head * 0.42, by - ux * head * 0.42);
-  c.closePath(); c.fill(); c.restore();
-}
 /* fill the region between a curve and a horizontal line */
 function fillTo(ax, pts, base, col) {
   var c = ax.c;
@@ -101,25 +85,153 @@ function keepOut(row) {
   return row;
 }
 
-/* a legend on a plate, sized from its own text so it never sits on a curve */
-function key(c, x, y, rows, o) {
-  o = o || {}; var size = o.size || 13, pad = 7, lh = size * 1.5, i, w = 0;
-  c.save();
-  c.font = '700 ' + size + 'px ui-sans-serif,system-ui,sans-serif';
-  for (i = 0; i < rows.length; i++) w = Math.max(w, c.measureText(rows[i][1]).width);
-  var bw = w + pad * 2 + 22, bh = rows.length * lh + pad * 2;
-  c.fillStyle = C().PLATE; c.globalAlpha = 0.9;
-  c.fillRect(x, y, bw, bh); c.globalAlpha = 1;
-  c.strokeStyle = C().PANEL; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, bw, bh);
-  for (i = 0; i < rows.length; i++) {
-    var cy = y + pad + lh * i + lh / 2;
-    c.fillStyle = rows[i][0]; c.fillRect(x + pad, cy - 4, 13, 8);
-    c.fillStyle = C().INK; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.fillText(rows[i][1], x + pad + 20, cy);
-  }
-  c.restore();
-  return { w: bw, h: bh };
+
+function light() { return document.documentElement.getAttribute('data-theme') === 'light'; }
+function still() { return /print-pdf/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+/* a figure that lays itself out: w × h on a screen, pw × ph on a phone.
+   ctl: false for a figure without controls, 'read' for one with a line of text */
+function fig(node, w, h, pw, ph, ctl) {
+  var u = build(node), port = D.portrait();
+  var ax = new Axes(u.cv, { w: port ? pw : w, h: port ? ph : h, padl: 0, padr: 0, padt: 0, padb: 0, xmin: 0, xmax: 1, ymin: 0, ymax: 1, fluid: false });
+  if (port) u.cv.style.maxWidth = '680px';
+  if (ctl === false) u.ctl.parentNode.removeChild(u.ctl);
+  return { ax: ax, port: port, ctl: u.ctl, W: ax.W, H: ax.H, cv: u.cv, out: ctl === 'read' ? readout(u.ctl) : null };
 }
+/* use one part of the canvas for a graph */
+function part(ax, x0, y0, x1, y1, a, b, lo, hi) { ax.pl = x0; ax.pt = y0; ax.pr = ax.W - x1; ax.pb = ax.H - y1; ax.setRange(a, b, lo, hi); }
+/* a figure that plays by itself and starts over; step(seconds). Standing still
+   (on paper, or with reduced motion) it shows step(rest) */
+function plays(node, step, rest) {
+  var raf = null, t0 = 0, now = rest;
+  function loop(ts) { if (!t0) t0 = ts; now = (ts - t0) / 1000; step(now); raf = requestAnimationFrame(loop); }
+  node._start = function () { cancelAnimationFrame(raf); if (still()) return; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { cancelAnimationFrame(raf); now = rest; step(rest); };
+  node._draw = function () { step(now); };
+  step(rest);
+}
+/* a slider that is moved by the figure until somebody takes hold of it.
+   at(seconds) gives the value, 0 to max */
+function selfslide(node, host, name, max, rest, show, set, at) {
+  var on = false, raf, t0 = 0, v = rest;
+  var s = slider(host, name, 0, max, 1, rest, show, function (x) { if (!on) { v = x; set(v, 9); } });
+  function loop(ts) { if (!on) return; if (!t0) t0 = ts; var q = (ts - t0) / 1000; v = at(q); s.quiet(Math.round(v)); set(v, q); raf = requestAnimationFrame(loop); }
+  function stop() { on = false; cancelAnimationFrame(raf); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { s.input.addEventListener(e, stop, { passive: true }); });
+  node._start = function () { stop(); if (still()) return; on = true; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { stop(); v = rest; s.quiet(rest); set(rest, 0); };
+  return s;
+}
+function arrow(c, x0, y0, x1, y1, o) {
+  var L = Math.hypot(x1 - x0, y1 - y0), w = o.width || 3, h = Math.min(L, 5 + w * 2.6), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+  if (!(L > 1)) return;
+  c.save(); c.strokeStyle = c.fillStyle = o.color; c.lineWidth = w; c.lineCap = 'butt';
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - ux * h * .8, y1 - uy * h * .8); c.stroke();
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - ux * h - uy * h * .5, y1 - uy * h + ux * h * .5); c.lineTo(x1 - ux * h + uy * h * .5, y1 - uy * h - ux * h * .5); c.closePath(); c.fill(); c.restore();
+}
+function line(c, a, col, w, dash) { c.save(); c.strokeStyle = col; c.lineWidth = w || 1.5; if (dash) c.setLineDash(dash); c.beginPath(); a.forEach(function (p, i) { i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); c.restore(); }
+function ease(q) { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }
+function d0(v) { return minus(v.toFixed(0)); }
+function wtext(c, s, size) { c.save(); c.font = '700 ' + size + 'px ui-sans-serif,system-ui,sans-serif'; var w = c.measureText(s).width; c.restore(); return w; }
+/* text with a small letter under the line: sub(c, ['ΣF', 'x', ' = 0 N'], …) */
+function sub(c, parts, x, y, o) { parts.forEach(function (p, i) { var s = i % 2 ? o.size * .75 : o.size; label(c, p, x, i % 2 ? y + o.size * .3 : y, { color: o.color, size: s }); x += wtext(c, p, s) + 1; }); return x; }
+function shade(col, k) { var n = parseInt(col.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
+/* a ball with light on it */
+var BA = '#2f66a8', BB = '#d97a1e';
+function sphere(c, x, y, r, col, txt, al) {
+  c.save(); if (al != null) c.globalAlpha = al; var g = c.createRadialGradient(x - r * .38, y - r * .42, r * .06, x, y, r * 1.04); g.addColorStop(0, shade(col, .72)); g.addColorStop(.35, shade(col, .16)); g.addColorStop(1, shade(col, -.38));
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (txt) label(c, txt, x, y + 1, { color: '#fff', size: Math.max(14, r * .72), align: 'center' }); c.restore();
+}
+function shadow(c, x, y, w) { c.save(); c.globalAlpha = light() ? .16 : .4; c.fillStyle = '#0b1b30'; c.beginPath(); c.ellipse(x, y, w, Math.max(2, w * .16), 0, 0, 7); c.fill(); c.restore(); }
+function floorline(c, x0, x1, y, K) { c.save(); c.fillStyle = light() ? '#e4e8e2' : '#24364f'; c.fillRect(x0, y, x1 - x0, 9); c.restore(); line(c, [[x0, y], [x1, y]], K.INK, 2.4); }
+
+/* ---------------- the people -----------------------------------------------
+   Drawn live in 3D by ../../hub/people.js (MakeHuman body, CC0). Walking, running,
+   the squat and the jumps are measured; the other movements are solved from the
+   positions of the hands and the feet. Where 3D cannot be drawn a simple body of
+   round limbs takes its place. */
+window.CAST = {"jump": "marcus", "stand": "joseph"};
+var PON = false, PALL = /print-pdf/i.test(location.search);
+function pnear() { var all = window.Reveal && Reveal.getSlides ? Reveal.getSlides() : [], i = all.indexOf(window.Reveal && Reveal.getCurrentSlide ? Reveal.getCurrentSlide() : null), q = PALL || i < 0 ? all : all.slice(Math.max(0, i - 1), i + 3), o = []; q.forEach(function (s) { Array.prototype.push.apply(o, s.querySelectorAll('.iplot')); }); return o; }
+function pdraw() { pnear().forEach(function (n) { if (n._draw) { try { n._draw(); } catch (e) {} } }); }
+function pslide() { PON = true; pdraw(); }
+if (window.Reveal) { Reveal.on('ready', pslide); Reveal.on('slidechanged', pslide); if (Reveal.isReady && Reveal.isReady()) setTimeout(pslide, 0); } window.addEventListener('load', function () { setTimeout(pslide, 60); });
+document.addEventListener('people-ready', function () { setTimeout(pdraw, 30); });
+/* the body without 3D */
+function plain(c, B, S) {
+  var J = B.j, q = function (k) { return [J[k][0] * S, -J[k][1] * S]; }, L = function (a, b, w, col) { a = q(a); b = q(b); c.strokeStyle = col; c.lineWidth = w * S; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }, sk = '#a9714b', sh = '#334155', st = '#1f8a8f'; c.save(); c.lineCap = 'round';
+  L('shL', 'elL', .085, sk); L('elL', 'wrL', .07, sk); L('wrL', 'tipL', .06, sk); L('hipL', 'kneeL', .14, sh); L('kneeL', 'ankL', .10, sk); L('heelL', 'toeL', .07, '#475569'); L('neck', 'top', .11, sk); var h = q('head'); c.fillStyle = sk; c.beginPath(); c.arc(h[0], h[1], .10 * S, 0, 7); c.fill(); L('neck', 'hips', .26, st); L('hipR', 'kneeR', .15, sh); L('kneeR', 'ankR', .11, sk); L('heelR', 'toeR', .075, '#475569'); L('shR', 'elR', .09, sk); L('elR', 'wrR', .075, sk); L('wrR', 'tipR', .06, sk); c.restore();
+}
+/* draw a person: u is the part of the cycle or of the clip, x and gy the place of the origin, S pixels per metre.
+   o: flip, alpha, who, add (turned joints), az (seen from another side), tl, floor (y of the ground, for a shadow), rot and about (the whole picture turned about a point), box (only this part of the picture plane, in metres).
+   Gives back a function: name of a joint -> [x, y]; .com is the centre of gravity and .B the whole body */
+function guy(c, name, u, x, gy, S, o) {
+  o = o || {}; var none = function () { return [x, gy]; }, B, f = o.flip ? -1 : 1, k, x0 = 9, x1 = -9, z0 = 9, z1 = -9, rot = o.rot || 0, ab = o.about || [0, 0]; none.com = [x, gy]; none.B = null; if (!window.P3 || !P3.body) return none; if (o.az != null || o.tl) { var v = viewOf(name, o); o.ri = v[0]; o.up = v[1]; }
+  B = P3.body(name, u, o); if (!B) return none; for (k in B.j) { x0 = Math.min(x0, B.j[k][0]); x1 = Math.max(x1, B.j[k][0]); z0 = Math.min(z0, B.j[k][1]); z1 = Math.max(z1, B.j[k][1]); } x0 -= .24; x1 += .24; z0 -= .16; z1 += .18; if (o.box) { x0 = o.box[0]; z0 = o.box[1]; x1 = o.box[2]; z1 = o.box[3]; }
+  if (o.floor != null) { var q = Math.max(0, Math.min(1, 1 - (o.floor - gy + z0 * S * -1 - S * .1) / S / 3)); c.save(); c.fillStyle = light() ? '#0f172a' : '#000'; c.globalAlpha = (light() ? .10 : .35) * q * (o.alpha || 1); c.beginPath(); c.ellipse(x + f * B.com[0] * S, o.floor + .012 * S, .30 * S * (o.wide || 1), .035 * S, 0, 0, 7); c.fill(); c.restore(); }
+  c.save(); c.imageSmoothingQuality = 'high'; if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(x, gy); c.scale(f, 1); if (rot) { c.translate(ab[0] * S, -ab[1] * S); c.rotate(-rot); c.translate(-ab[0] * S, ab[1] * S); }
+  if (PON && !P3.wait && !P3.blit(c, name, u, x0 * S, -z1 * S, (x1 - x0) * S, (z1 - z0) * S, x0, z1, S, o)) plain(c, B, S); c.restore();
+  var at = function (p) { var X = p[0] - ab[0], Y = p[1] - ab[1], C_ = Math.cos(rot), S_ = Math.sin(rot); return [x + f * S * (ab[0] + X * C_ - Y * S_), gy - S * (ab[1] + X * S_ + Y * C_)]; }, P = function (n) { return B.j[n] ? at(B.j[n]) : [x, gy]; }; P.com = at(B.com); P.B = B; P.at = at; return P;
+}
+/* the picture plane of a clip turned by az about the vertical and tilted by tl */
+function viewOf(name, o) { var q = P3.clip(name), m = q && (q.m || q.f), r = m ? m.v[0] : [1, 0, 0], a = o.az || 0, t = o.tl || 0, R = [r[0] * Math.cos(a) - r[1] * Math.sin(a), r[0] * Math.sin(a) + r[1] * Math.cos(a), 0], l = Math.hypot(R[0], R[1]) || 1; R = [R[0] / l, R[1] / l, 0]; var E = [R[1], -R[0], 0]; return [R, [-E[0] * Math.sin(t), -E[1] * Math.sin(t), Math.cos(t)]]; }
+/* a body that sways about its ankles by the angle a (forwards is positive), the feet stay on the ground */
+function sway(c, name, x, gy, S, a, o) { o = o || {}; var ad = [{ b: 'pelvis', ax: [0, 1, 0], a: a }, { b: 'foot_l', ax: [0, 1, 0], a: -a }, { b: 'foot_r', ax: [0, 1, 0], a: -a }], A, B; o.add = ad.concat(o.more || []); if (!window.P3 || !P3.body || !(A = P3.body(name, 0, { who: o.who }))) return guy(c, name, 0, x, gy, S, o); B = P3.body(name, 0, o); var k = B.j.ankR, q = A.j.ankR; return guy(c, name, 0, x + (q[0] - k[0]) * S * (o.flip ? -1 : 1), gy + (k[1] - q[1]) * S, S, o); }
+
+/* a measured movement drawn on the 3D body. P is a projector, P(x, y, z) in metres (x forwards, y to the left, z up) gives a point of the canvas;
+   the hips stand above the point px, py of the floor. k makes the body larger */
+function bodyP(c, name, u, P, px, py, k, o) {
+  o = o || {}; if (!window.P3 || !P3.body) return null; var a = P(0, 0, 0), x = P(1, 0, 0), y = P(0, 1, 0), z = P(0, 0, 1), S = Math.sqrt(Math.pow(x.x - a.x, 2) + Math.pow(y.x - a.x, 2) + Math.pow(z.x - a.x, 2)), ri = [(x.x - a.x) / S, (y.x - a.x) / S, (z.x - a.x) / S], up = [-(x.y - a.y) / S, -(y.y - a.y) / S, -(z.y - a.y) / S], B = P3.body(name, u, { who: o.who, ri: ri, up: up }); if (!B) return null;
+  var h = B.v.hips, q = P(px, py, 0), gx = h[0] * ri[0] + h[1] * ri[1], gz = h[0] * up[0] + h[1] * up[1]; S *= k || 1; return guy(c, name, u, q.x - gx * S, q.y + gz * S, S, { who: o.who, ri: ri, up: up, alpha: o.alpha, shirt: o.shirt });
+}
+/* a pose seen from the side. J(name) gives a joint on the canvas, S pixels per metre: the 3D body takes the angles of the thighs, the legs,
+   the feet, the arms and the trunk, and its feet stand where the feet of the pose stand */
+function hang(a, b) { return Math.atan2(b[0] - a[0], a[1] - b[1]); }
+function poseSag(c, J, S, o) {
+  o = o || {}; var W = o.who || castOf_('stand'), B0 = window.P3 && P3.body ? P3.body('stand', 0, { who: W, ri: [1, 0, 0], up: [0, 0, 1] }) : null; if (!B0) return null; var f = J('toeR')[0] + J('toeL')[0] >= J('heelR')[0] + J('heelL')[0] ? 1 : -1; if (o.dir) f = o.dir; var T = function (n) { var p = J(n); return [f * p[0] / S, -p[1] / S]; }, N = B0.j, nz = function (v) { while (v > Math.PI) v -= 2 * Math.PI; while (v < -Math.PI) v += 2 * Math.PI; return v; }, D_ = function (a, b) { return -nz(hang(T(a), T(b)) - hang(N[a], N[b])); }, hm = function (F) { var a = F('hipR'), b = F('hipL'); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }, F0 = function (n) { return N[n]; }, up_ = function (F) { var h = hm(F), s = F('neck'); return Math.atan2(s[0] - h[0], s[1] - h[1]); }, dT = nz(up_(T) - up_(F0)), pe = .6 * dT, ad = [['pelvis', pe], ['spine_01', .2 * dT], ['spine_02', .2 * dT]], hd = nz(Math.atan2(T('head')[0] - T('neck')[0], T('head')[1] - T('neck')[1]) - Math.atan2(N.head[0] - N.neck[0], N.head[1] - N.neck[1])); ad.push(['neck_01', Math.max(-.7, Math.min(.7, .7 * nz(hd - dT)))]);
+  ['R', 'L'].forEach(function (s) { var l = s.toLowerCase(), th = D_('hip' + s, 'knee' + s), ca = D_('knee' + s, 'ank' + s), ft = D_('heel' + s, 'toe' + s), ua = D_('sh' + s, 'el' + s), fa = D_('el' + s, 'wr' + s); ad.push(['thigh_' + l, nz(th - pe)], ['calf_' + l, nz(ca - th)], ['foot_' + l, nz(ft - ca)], ['upperarm_' + l, ua - dT], ['lowerarm_' + l, nz(fa - ua)]); });
+  ad = ad.map(function (q) { return { b: q[0], ax: [0, 1, 0], a: q[1] }; }); var B = P3.body('stand', 0, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1] }), low = function (F) { return Math.min(F('heelR')[1], F('toeR')[1], F('heelL')[1], F('toeL')[1]); }, FB = function (n) { return B.j[n]; }, z0 = low(F0), t = low(T), bl = low(FB), ht = hm(T), hb = hm(FB), k = o.k || Math.max(.90, Math.min(1.12, (ht[1] - t) / Math.max(.2, hb[1] - bl))), fl = t - (o.sole == null ? .035 : o.sole), Sk = S * k; if (o.big) Sk *= o.big;
+  /* placed by its centre of mass; tall is the height of the centre of mass above the soles, in metres */
+  if (o.tall) Sk = S * o.tall / (B.com[1] - bl + z0); if (o.com) return guy(c, 'stand', 0, o.com[0] - f * B.com[0] * Sk, o.com[1] + B.com[1] * Sk, Sk, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1], flip: f < 0, alpha: o.alpha, shirt: o.shirt });
+  return guy(c, 'stand', 0, f * ht[0] * S - f * hb[0] * Sk, -fl * S + (bl - z0) * Sk, Sk, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1], flip: f < 0, alpha: o.alpha, shirt: o.shirt });
+}
+function castOf_(n) { return window.CAST[n] || 'mateo'; }
+/* pictures that do not change while something else moves: drawn once, then copied */
+function keep3(c, store, key, x, y, w, h, alpha, fn) {
+  var id = key + (light() ? 'l' : 'd'), q = store[id]; if (!window.P3 || !P3.body || P3.wait || !PON) { c.save(); c.globalAlpha *= alpha; fn(c, x, y); c.restore(); return; }
+  if (!q) { q = document.createElement('canvas'); q.width = Math.ceil(w * 3); q.height = Math.ceil(h * 3); var k = q.getContext('2d'); k.scale(3, 3); fn(k, 0, 0); store[id] = q; } c.save(); c.imageSmoothingQuality = 'high'; c.globalAlpha *= alpha; c.drawImage(q, x, y, w, h); c.restore();
+}
+/* the measured jump (SUSU-46) at the time t; the clip of the 3D body is the same trial */
+function jump3(c, t, P, o) { if (!window.P3 || !P3.body) return null; var a = s46('hipR', t), b = s46('hipL', t); return bodyP(c, 'jump', Math.max(0, Math.min(1, .565 + (t - .96) * .6)), P, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, .945, o); }
+
+
+/* ---------------- people: a measured body drawn with simple limbs ----------------
+   J(name) gives a joint on the canvas as [x, y, depth]; S is pixels in a metre */
+function bodyCols() {
+  return light()
+    ? { skin: '#c79f83', skin2: '#b18a70', shirt: '#7d93ad', shirt2: '#667c96', leg: '#59647a', leg2: '#465064', shoe: '#2f3642' }
+    : { skin: '#b08d74', skin2: '#947460', shirt: '#6d86a6', shirt2: '#4f647f', leg: '#56637c', leg2: '#3f4a60', shoe: '#1d2532' };
+}
+function limb(c, a, b, w, col) { c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = w; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+function person3(c, J, S, o) {
+  o = o || {}; var B = bodyCols(), k = o.fat || 1; if (o.shirt) { B.shirt = o.shirt; B.shirt2 = shade(o.shirt, -.22); }
+  function side(s, far) {
+    var hip = J('hip' + s), kn = J('knee' + s), an = J('ank' + s), he = J('heel' + s), mt = J('mt' + s), to = J('toe' + s);
+    limb(c, he, mt, .075 * S, B.shoe); limb(c, mt, to, .06 * S, B.shoe); limb(c, an, he, .07 * S, B.shoe);
+    limb(c, kn, an, .1 * S * k, far ? B.leg2 : B.leg); limb(c, hip, kn, .15 * S * k, far ? B.leg2 : B.leg);
+  }
+  function armOf(s, far) {
+    var sh = J('sh' + s), e = J('el' + s), w = J('wr' + s);
+    limb(c, e, w, .065 * S * k, far ? B.skin2 : B.skin); limb(c, sh, e, .09 * S * k, far ? B.shirt2 : B.shirt);
+    c.fillStyle = far ? B.skin2 : B.skin; c.beginPath(); c.arc(w[0], w[1], .045 * S, 0, 7); c.fill();
+  }
+  var near = J('shL')[2] > J('shR')[2] ? 'L' : 'R', far = near === 'L' ? 'R' : 'L';
+  c.save(); c.globalAlpha = o.alpha == null ? 1 : o.alpha; armOf(far, true); side(far, true);
+  var n = J('neck'), h = J('head'), q = [J('hipR'), J('hipL'), J('shL'), J('shR')], hc = [n[0] + (h[0] - n[0]) * .62, n[1] + (h[1] - n[1]) * .62];
+  limb(c, n, hc, .1 * S, B.skin); c.fillStyle = c.strokeStyle = B.shirt; c.lineJoin = 'round'; c.lineWidth = .15 * S * k;
+  c.beginPath(); q.forEach(function (v, i) { c[i ? 'lineTo' : 'moveTo'](v[0], v[1]); }); c.closePath(); c.fill(); c.stroke();
+  side(near, false); c.fillStyle = B.skin; c.beginPath(); c.ellipse(hc[0], hc[1], .09 * S, .118 * S, 0, 0, 7); c.fill(); armOf(near, false); c.restore();
+}
+
 
 /* ============================================================
    A MEASURED COUNTERMOVEMENT JUMP
@@ -211,657 +323,6 @@ var J46K = (function () {
            tAt: function (i) { return i / J46.rate; } };
 })();
 
-
-/* ============================================================
-   1. IMPULSE = FORCE × TIME
-   The same change in momentum can be had from a big force briefly or a
-   small force for a long time, and the figure is that sentence with an area
-   attached to it. The bobsled problem from the slide is a chip.
-   ============================================================ */
-D.register('impulse', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 460 : 880, h: port ? 380 : 380,
-                            padl: 66, padr: 22, padt: 24, padb: 50 });
-  var out = readout(u.ctl);
-  var F = 100, T = 7, m = 90;
-
-  function draw() {
-    var c = ax.c, K = C();
-    ax.clear();
-    var J = F * T, dv = J / m;
-    /* the axes follow the pulse, so a 100 N push and a 700 N one both fill
-       the figure and the AREA is what the eye compares */
-    var TMAX = Math.max(T * 1.45, 2), FMAX = Math.max(F * 1.35, 20);
-    ax.setRange(0, TMAX, 0, FMAX);
-    ax.frame({ grid: true, xticks: axisTicks(0, TMAX, 5), yticks: axisTicks(0, FMAX, 4),
-               xlabel: 'Time (s)', ylabel: 'Force (N)', ylabelx: 16,
-               xfmt: function (v) { return v.toFixed(v < 10 ? 1 : 0); },
-               yfmt: function (v) { return v.toFixed(0); } });
-    /* the pulse, and the area that is the impulse */
-    ax.rect(0, 0, T, F, { fill: K.ACCFILL, stroke: K.ACC, width: 2.4 });
-    var pts = [[0, 0], [0, F], [T, F], [T, 0]];
-    ax.poly(pts, { color: K.ACC, width: 2.6 });
-    label(c, 'impulse = F × t = ' + fmt(J, 0) + ' N·s',
-          ax.X(T / 2), ax.Y(F / 2), { color: K.ACC, size: 16, align: 'center', plate: true });
-    /* the two dimensions of that area, named — both inside the frame, so
-       nothing is clipped whatever the range */
-    arrow(c, ax.X(T) + 26, ax.Y(0), ax.X(T) + 26, ax.Y(F), { color: K.BLUE, width: 2 });
-    label(c, fmt(F, 0) + ' N', ax.X(T) + 34, ax.Y(F / 2),
-          { color: K.BLUE, size: 13, plate: true });
-    arrow(c, ax.X(0), ax.Y(F) - 26, ax.X(T), ax.Y(F) - 26, { color: K.BLUE, width: 2 });
-    label(c, fmt(T, 1) + ' s', ax.X(T / 2), ax.Y(F) - 40,
-          { color: K.BLUE, size: 13, align: 'center', plate: true });
-
-    out.innerHTML =
-      'F·t = <b class="r">' + fmt(J, 0) + ' N·s</b>' +
-      ' &nbsp;·&nbsp; Δv = J / m = ' + fmt(J, 0) + ' / ' + fmt(m, 0) +
-      ' = <b>' + fmt(dv, 2) + ' m/s</b>' +
-      '<span class="hint">Impulse is the <b>area under a force–time graph</b>, and it is equal ' +
-      'to the change in momentum. Halve the force and double the time and the area — and the ' +
-      'change in velocity — is exactly the same. That is why a long push and a hard shove can ' +
-      'do the same job, and why landing softly hurts less than landing stiffly.</span>';
-  }
-
-  chips(u.ctl, [['bob', 'bobsled: 100 N for 7 s'], ['half', '50 N for 14 s'],
-                ['hard', '700 N for 1 s']], 'bob', function (k) {
-    if (k === 'bob') { F = 100; T = 7; }
-    else if (k === 'half') { F = 50; T = 14; }
-    else { F = 700; T = 1; }
-    sF.quiet(F); sT.quiet(T); draw();
-  });
-  u.ctl.classList.add('g2');
-  var sF = slider(u.ctl, 'Force', 10, 800, 10, F, function (v) { return fmt(v, 0) + ' N'; },
-    function (v) { F = v; draw(); }, { scale: 3, tick: function (v) { return fmt(v, 0); } });
-  var sT = slider(u.ctl, 'Time', 0.5, 12, 0.5, T, function (v) { return fmt(v, 1) + ' s'; },
-    function (v) { T = v; draw(); }, { scale: 3, tick: function (v) { return fmt(v, 0); } });
-  var sM = slider(u.ctl, 'Mass', 10, 200, 1, m, function (v) { return fmt(v, 0) + ' kg'; },
-    function (v) { m = v; draw(); }, { scale: 3, tick: function (v) { return fmt(v, 0); } });
-  node._draw = draw;
-  draw();
-});
-
-
-/* ============================================================
-   2. THE VERTICAL JUMP
-   The lecture works a real force trace by hand: subtract body weight, take
-   the area of each of the three phases, add them up, and the net impulse
-   gives the take-off velocity and the height.
-
-   The trace here is SYNTHESISED to those published areas. Each of the three
-   phases is a shape with a closed-form integral, so the amplitude that
-   carries −86.6, +204.1 and −15.0 N·s is solved for exactly, and the
-   arithmetic on screen is the arithmetic on the slide.
-   ============================================================ */
-var JUMP = (function () {
-  var M0 = 66.6, BW0 = M0 * G;
-  var TARGET = [-86.6, 204.1, -15.0];
-
-  /* Each phase is a fixed window, so the three areas are exact rather than
-     fitted.  Phases 1 and 2 are half-sine-squared bumps that leave and
-     return to body weight; the integral of sin²(pi u) over one window is
-     half its width, so the amplitude that carries a given area is
-     2 * area / width.  Phase 3 is the final drop to take-off: the force
-     falls all the way to zero, and a quadratic fall of height BW over a
-     window of width d carries the area BW * d / 3, which fixes d.        */
-  var Q  = 0.15;                                /* quiet standing first   */
-  var P1 = [Q, 0.60];
-  var P2 = [0.60, 1.00];
-  var D3 = 3 * Math.abs(TARGET[2]) / BW0;
-  var P3 = [P2[1], P2[1] + D3];
-  var T0 = 0, T1 = P3[1], N = 1200, dt = (T1 - T0) / N;
-
-  var A1 = 2 * TARGET[0] / (P1[1] - P1[0]);
-  var A2 = 2 * TARGET[1] / (P2[1] - P2[0]);
-
-  function excess(t) {                          /* F − body weight        */
-    var u;
-    if (t >= P1[0] && t < P1[1]) {
-      u = (t - P1[0]) / (P1[1] - P1[0]);
-      return A1 * Math.pow(Math.sin(Math.PI * u), 2);
-    }
-    if (t >= P2[0] && t < P2[1]) {
-      u = (t - P2[0]) / (P2[1] - P2[0]);
-      return A2 * Math.pow(Math.sin(Math.PI * u), 2);
-    }
-    if (t >= P3[0] && t <= P3[1]) {
-      u = (t - P3[0]) / D3;
-      return -BW0 * u * u;
-    }
-    return 0;
-  }
-  var ps = [{ a: P1[0], b: P1[1], sign: -1 },
-            { a: P2[0], b: P2[1], sign:  1 },
-            { a: P3[0], b: P3[1], sign: -1 }];
-  function areaOf(p) {
-    var s = 0, n = 400, h = (p.b - p.a) / n, i;
-    for (i = 0; i < n; i++) s += excess(p.a + (i + 0.5) * h) * h;
-    return s;
-  }
-  return {
-    m0: M0, bw0: BW0, t0: T0, t1: T1, dt: dt,
-    excess: excess,
-    force: function (t, m) { return Math.max(0, m * G + excess(t) * (m / M0)); },
-    phases: ps,
-    area: function (p) { return areaOf(p); }
-  };
-})();
-
-D.register('jump', function (node, d) {
-  var u = build(node);
-  var wrap = u.cv.parentNode.parentNode;
-  wrap.classList.add('isplit');
-  var side = el('div', 'icalc');
-  wrap.insertBefore(side, u.ctl);
-
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 460 : 760, h: port ? 470 : 500,
-                            padl: 80, padr: 26, padt: 18, padb: 50 });
-  var out = readout(u.ctl);
-  var m = 66.6;
-  var step = parseInt(d.step || 4, 10);          /* 1 raw · 2 minus BW · 3 areas · 4 answer */
-  /* Steps 1 and 2 are one full-height panel; from step 3 the running total
-     of the impulse joins it underneath. The two bands never touch, so the
-     upper panel's tick labels have somewhere to go. */
-  var P1_FULL = { pt: 18, pb: 54 };
-  var P = [{ pt: 18, pb: 292 }, { pt: 266, pb: 54 }];
-
-  function areas() {
-    var f = m / JUMP.m0;
-    return JUMP.phases.map(function (p) { return JUMP.area(p) * f; });
-  }
-
-  function draw() {
-    var c = ax.c, K = C(), i, t;
-    ax.clear();
-    var BW = m * G;
-    var A = areas(), net = A.reduce(function (a, b) { return a + b; }, 0);
-    var v = net / m, h = v * v / (2 * G);
-    var COL = [K.ACC, K.GRN, K.ORG];
-
-    var twoUp = step >= 3;
-    /* ---- top: the force trace ---- */
-    ax.pt = twoUp ? P[0].pt : P1_FULL.pt;
-    ax.pb = twoUp ? P[0].pb : P1_FULL.pb;
-    var fmax = 0, fmin = 0, q;
-    for (t = JUMP.t0; t <= JUMP.t1; t += JUMP.dt * 4) {
-      q = step >= 2 ? JUMP.excess(t) * (m / JUMP.m0) : JUMP.force(t, m);
-      if (q > fmax) fmax = q;
-      if (q < fmin) fmin = q;
-    }
-    fmax *= 1.14; fmin *= 1.14;
-    ax.setRange(JUMP.t0, JUMP.t1, fmin, fmax);
-    ax.frame({ grid: true, xticks: [0, 0.2, 0.4, 0.6, 0.8, 1.0],
-               yticks: axisTicks(fmin, fmax, 4),
-               xlabel: twoUp ? null : 'Time (s)',
-               ylabel: step >= 2 ? 'force − body weight (N)' : 'Force (N)',
-               ysize: 12, ylabelx: 14,
-               xfmt: function (q) { return q.toFixed(1); },
-               yfmt: function (q) { return q.toFixed(0); } });
-
-    var base = step >= 2 ? 0 : BW;
-    /* shade each phase once step 3 has been reached */
-    if (step >= 3) {
-      JUMP.phases.forEach(function (p, k) {
-        var seg2 = [];
-        for (t = p.a; t <= p.b; t += JUMP.dt * 2) {
-          seg2.push([t, step >= 2 ? JUMP.excess(t) * (m / JUMP.m0) : JUMP.force(t, m)]);
-        }
-        fillTo(ax, seg2, base, k === 1 ? 'rgba(74,222,128,0.30)'
-                                       : 'rgba(248,113,113,0.26)');
-        /* the third phase is only 70 ms wide, so its number is pinned inside
-           the frame rather than centred on a sliver at the right edge */
-        var span = JUMP.t1 - JUMP.t0;
-        var lx = Math.min(Math.max((p.a + p.b) / 2, JUMP.t0 + span * 0.05),
-                          JUMP.t1 - span * 0.035);
-        label(c, String(k + 1), ax.X(lx), ax.Y(base) + (p.sign > 0 ? -34 : 26),
-              { color: COL[k], size: 15, align: 'center', plate: true });
-      });
-    }
-    var pts = [];
-    for (t = JUMP.t0; t <= JUMP.t1; t += JUMP.dt * 2) {
-      pts.push([t, step >= 2 ? JUMP.excess(t) * (m / JUMP.m0) : JUMP.force(t, m)]);
-    }
-    ax.poly(pts, { color: K.INK, width: 2.4 });
-    ax.poly([[JUMP.t0, base], [JUMP.t1, base]], { color: K.BLUE, width: 1.8, dash: [6, 4] });
-    label(c, step >= 2 ? 'zero' : 'body weight ' + fmt(BW, 0) + ' N',
-          ax.X(JUMP.t0) + 6, ax.Y(base) - 12,
-          { color: K.BLUE, size: 12, plate: true });
-
-    /* ---- bottom: the running total, once the areas are on the table ---- */
-    if (!twoUp) { restore(); return finish(A, net, v, h, BW, COL); }
-    ax.pt = P[1].pt; ax.pb = P[1].pb;
-    var cum = [], s = 0;
-    for (t = JUMP.t0; t <= JUMP.t1; t += JUMP.dt) {
-      s += JUMP.excess(t) * (m / JUMP.m0) * JUMP.dt;
-      cum.push([t, s]);
-    }
-    var lo = Math.min.apply(null, cum.map(function (q) { return q[1]; }));
-    var hi = Math.max.apply(null, cum.map(function (q) { return q[1]; }));
-    ax.setRange(JUMP.t0, JUMP.t1, lo * 1.2 - 5, hi * 1.15 + 5);
-    ax.frame({ grid: true, xticks: [0, 0.2, 0.4, 0.6, 0.8, 1.0],
-               yticks: axisTicks(lo * 1.2 - 5, hi * 1.15 + 5, 4),
-               xlabel: 'Time (s)', ylabel: 'cumulative impulse (N·s)',
-               ysize: 12, ylabelx: 14,
-               xfmt: function (q) { return q.toFixed(1); },
-               yfmt: function (q) { return q.toFixed(0); } });
-    ax.poly([[JUMP.t0, 0], [JUMP.t1, 0]], { color: K.SOFT, width: 1 });
-    ax.poly(cum, { color: K.GRN, width: 2.6 });
-    ax.dots([[JUMP.t1, net]], { color: K.GRN, r: 5 });
-    label(c, 'net ' + num(net, 1) + ' N·s', ax.X(JUMP.t1) - 8, ax.Y(net) - 14,
-          { color: K.GRN, size: 13, align: 'right', plate: true });
-    restore();
-    finish(A, net, v, h, BW, COL);
-  }
-
-  function restore() { ax.pt = P[0].pt; ax.pb = P[0].pb; }
-
-  function finish(A, net, v, h, BW, COL) {
-    /* ---- the working ---- */
-    var html = '<div class="icalc-h">' +
-      ['the force trace', 'subtract body weight', 'the three impulses',
-       'velocity and height'][step - 1] + '</div>';
-    if (step === 1) {
-      html += '<div class="icalc-t">A countermovement jump measured on a force plate. Before it ' +
-        'means anything we have to know where <b>body weight</b> sits on it — that is the ' +
-        'dashed line, ' + fmt(BW, 0) + ' N.</div>';
-    } else if (step === 2) {
-      html += '<div class="icalc-t">First, subtract the jumper’s body weight from the force ' +
-        'vs time data. What is left is the <b>net</b> force, and its area is the change in ' +
-        'momentum.</div>';
-    } else {
-      html += '<table class="icalc-tab"><thead><tr><th></th><th>impulse</th></tr></thead><tbody>' +
-        '<tr><td style="color:' + COL[0] + '">1st negative</td><td>' + num(A[0], 1) + ' N·s</td></tr>' +
-        '<tr><td style="color:' + COL[1] + '">positive</td><td>' + num(A[1], 1) + ' N·s</td></tr>' +
-        '<tr><td style="color:' + COL[2] + '">2nd negative</td><td>' + num(A[2], 1) + ' N·s</td></tr>' +
-        '<tr class="now"><td>net impulse</td><td>' + num(net, 1) + ' N·s</td></tr>' +
-        '</tbody></table>';
-      if (step >= 4) {
-        html += '<div class="icalc-work" style="margin-top:.5em">' +
-          '<div class="icalc-t">Ft = m(v₂ − v₁), and v₁ = 0</div>' +
-          '<div class="icalc-eq">' + num(net, 1) + ' = (' + fmt(m, 1) + ') v₂</div>' +
-          '<div class="icalc-eq">v₂ = <b class="r">' + fmt(v, 2) + '</b> m/s</div>' +
-          '<div class="icalc-t" style="margin-top:.5em">rise to the peak</div>' +
-          '<div class="icalc-eq">h = v² / 2g = <b class="r">' + fmt(h, 2) + '</b> m</div>' +
-          '</div>';
-      }
-    }
-    side.innerHTML = html;
-
-    out.innerHTML =
-      'net impulse <b class="g">' + num(net, 1) + ' N·s</b>' +
-      ' &nbsp;·&nbsp; take-off <b>' + fmt(v, 2) + ' m/s</b>' +
-      ' &nbsp;·&nbsp; height <b class="r">' + fmt(h * 100, 0) + ' cm</b>' +
-      '<span class="hint">The height is decided by the <b>net</b> impulse — the positive area ' +
-      'minus both negative ones. That is why the answer is not just the big push: everything the ' +
-      'jumper did before it is still on the books.</span>';
-  }
-
-  chips(u.ctl, [[1, '1 · the trace'], [2, '2 · minus body weight'],
-                [3, '3 · the three areas'], [4, '4 · the answer']], step,
-    function (v) { step = +v; draw(); });
-  slider(u.ctl, 'Jumper mass', 40, 110, 0.1, m, function (v) { return fmt(v, 1) + ' kg'; },
-    function (v) { m = v; draw(); }, { scale: 4, tick: function (v) { return fmt(v, 0); } });
-  node._draw = draw;
-  draw();
-});
-
-
-/* ============================================================
-   3. STATIC AND KINETIC FRICTION
-   Push gently and friction pushes back exactly as hard. Push past μs·N and
-   it lets go, and from then on friction is a smaller constant. The curling
-   rock from the slide is the preset.
-   ============================================================ */
-D.register('friction', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 460 : 880, h: port ? 400 : 400,
-                            padl: 70, padr: 22, padt: 22, padb: 50 });
-  var out = readout(u.ctl);
-  var N = 90, us = 0.3, uk = 0.05, Fa = 12;
-
-  function draw() {
-    var c = ax.c, K = C(), x;
-    ax.clear();
-    var Fmax = us * N, Fk = uk * N;
-    var XMAX = Math.max(Fmax * 1.9, Fa * 1.25, 10);
-    var YMAX = Math.max(Fmax * 1.35, 1);
-    ax.setRange(0, XMAX, 0, YMAX);
-    ax.frame({ grid: true, xticks: axisTicks(0, XMAX, 5), yticks: axisTicks(0, YMAX, 4),
-               xlabel: 'applied force (N)', ylabel: 'friction force (N)',
-               xfmt: function (v) { return v.toFixed(0); },
-               yfmt: function (v) { return v.toFixed(0); } });
-
-    /* friction matches the push, right up to the critical point */
-    ax.poly([[0, 0], [Fmax, Fmax]], { color: K.BLUE, width: 3 });
-    ax.dots([[Fmax, Fmax]], { color: K.ACC, r: 5.5 });
-    label(c, 'Fmsfr = μs N = ' + fmt(Fmax, 1) + ' N',
-          ax.X(Fmax) + 8, ax.Y(Fmax) - 4, { color: K.ACC, size: 13, plate: true });
-    /* and then lets go */
-    ax.poly([[Fmax, Fk], [XMAX, Fk]], { color: K.GRN, width: 3 });
-    ax.poly([[Fmax, Fmax], [Fmax, Fk]], { color: K.SOFT, width: 1.6, dash: [4, 3] });
-    label(c, 'Fkfr = μk N = ' + fmt(Fk, 1) + ' N',
-          ax.X(XMAX) - 8, ax.Y(Fk) - 14,
-          { color: K.GRN, size: 13, align: 'right', plate: true });
-    label(c, 'static — nothing moves', ax.X(Fmax * 0.45), ax.Y(Fmax * 0.45) - 16,
-          { color: K.BLUE, size: 12, align: 'center', plate: true });
-    label(c, 'kinetic — sliding', ax.X((Fmax + XMAX) / 2), ax.Y(Fk) + 18,
-          { color: K.GRN, size: 12, align: 'center', plate: true });
-
-    /* where the current push sits */
-    var moving = Fa > Fmax;
-    var Ff = moving ? Fk : Fa;
-    ax.poly([[Fa, 0], [Fa, YMAX]], { color: K.MUT, width: 1.4, dash: [4, 3] });
-    ax.dots([[Fa, Ff]], { color: moving ? K.GRN : K.BLUE, r: 6 });
-
-    out.innerHTML =
-      'pushing with <b>' + fmt(Fa, 1) + ' N</b> &nbsp;·&nbsp; friction pushes back with <b class="' +
-      (moving ? 'g' : 'b') + '">' + fmt(Ff, 1) + ' N</b> &nbsp;·&nbsp; ' +
-      (moving ? '<b class="g">sliding</b>' : '<b class="b">still stuck</b>') +
-      '<span class="hint">' +
-      (moving
-        ? 'Once it is moving, friction stops growing. It is now μₖN, and every newton ' +
-          'above that goes into accelerating the object — which is why something that has just ' +
-          'started to slide tends to take off.'
-        : 'Static friction is not a fixed number — it is whatever it needs to be, up to ' +
-          'μₛN. Push with 5 N and it pushes back with 5 N.') +
-      ' The coefficient indicates the ease of sliding: the greater μ, the less easily one ' +
-      'surface slides on another.</span>';
-  }
-
-  chips(u.ctl, [['curl', 'curling rock: 90 N, 0.3 / 0.05'],
-                ['rub', 'rubber on concrete: 1.0'],
-                ['ice', 'steel on ice: 0.005']], 'curl', function (k) {
-    if (k === 'curl') { N = 90; us = 0.3; uk = 0.05; }
-    else if (k === 'rub') { N = 700; us = 1.0; uk = 0.8; }
-    else { N = 700; us = 0.005; uk = 0.003; }
-    sN.quiet(N); sS.quiet(us); sK.quiet(uk); draw();
-  });
-  u.ctl.classList.add('g2');
-  var sN = slider(u.ctl, 'Normal force', 10, 900, 10, N, function (v) { return fmt(v, 0) + ' N'; },
-    function (v) { N = v; draw(); }, { scale: 3, tick: function (v) { return fmt(v, 0); } });
-  var sA = slider(u.ctl, 'Applied force', 0, 120, 0.5, Fa, function (v) { return fmt(v, 1) + ' N'; },
-    function (v) { Fa = v; draw(); }, { scale: 3, tick: function (v) { return fmt(v, 0); } });
-  var sS = slider(u.ctl, 'μ static', 0.005, 1.2, 0.005, us, function (v) { return fmt(v, 3); },
-    function (v) { us = v; if (uk > us) { uk = us * 0.5; sK.quiet(uk); } draw(); },
-    { scale: 3, tick: function (v) { return fmt(v, 1); } });
-  var sK = slider(u.ctl, 'μ kinetic', 0.002, 1.2, 0.002, uk, function (v) { return fmt(v, 3); },
-    function (v) { uk = Math.min(v, us); draw(); },
-    { scale: 3, tick: function (v) { return fmt(v, 1); } });
-  node._draw = draw;
-  draw();
-});
-
-
-/* ============================================================
-   4. DOES THE HIKER SLIP?
-   The whole of the friction half of this lecture in one figure: the weight
-   resolved onto the slope, the friction the slope demands, the friction the
-   boot can supply, and the angle at which the second runs out.
-   ============================================================ */
-D.register('slopefric', function (node, d) {
-  var u = build(node);
-  var wrap = u.cv.parentNode.parentNode;
-  wrap.classList.add('isplit');
-  var side = el('div', 'icalc');
-  wrap.insertBefore(side, u.ctl);
-
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 460 : 640, h: port ? 420 : 460,
-                            padl: 0, padr: 0, padt: 0, padb: 0,
-                            xmin: 0, xmax: 1, ymin: 0, ymax: 1, fluid: false });
-  var out = readout(u.ctl);
-  var m = 80, th = 35, us = 0.83;
-  var step = parseInt(d.step || 3, 10);   /* 1 free body · 2 resolve · 3 compare */
-
-  function draw() {
-    var c = ax.c, K = C(), W = ax.W, H = ax.H;
-    ax.clear();
-    var t = th * Math.PI / 180;
-    var Fw = m * G, Fpd = Fw * Math.cos(t), Fpl = Fw * Math.sin(t);
-    var N = Fpd, Ffr = Fpl, Fmsfr = us * N;
-    var slips = Ffr > Fmsfr;
-    var critical = Math.atan(us) * 180 / Math.PI;
-    /* name only while the diagram is being drawn; magnitudes once the
-       weight has been resolved */
-    function tag(name, v) { return step >= 2 ? name + ' ' + v : name; }
-
-    /* ---- ground, slope and the angle between them ---- */
-    var gx = W * 0.07, gy = H * 0.84, run = W * 0.84;
-    if (t > 0.02) run = Math.min(run, (gy - H * 0.16) / Math.tan(t));
-    var ex = gx + run, ey = gy - run * Math.tan(t);
-    c.save(); c.strokeStyle = K.SOFT; c.lineWidth = 1.3;
-    c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + W * 0.88, gy); c.stroke(); c.restore();
-    c.save(); c.strokeStyle = K.INK; c.lineWidth = 2.6;
-    c.beginPath(); c.moveTo(gx, gy); c.lineTo(ex, ey); c.stroke(); c.restore();
-    c.save(); c.strokeStyle = K.MUT; c.lineWidth = 1.5; c.setLineDash([3, 3]);
-    c.beginPath(); c.arc(gx, gy, 58, -t, 0); c.stroke(); c.restore();
-    label(c, fmt(th, 0) + '\u00b0', gx + 70, gy - 16, { color: K.MUT, size: 13, plate: true });
-
-    /* ---- the hiker's boot, part way up ---- */
-    var f = 0.52, bx = gx + (ex - gx) * f, by = gy + (ey - gy) * f;
-    c.save(); c.translate(bx, by); c.rotate(-t);
-    c.fillStyle = K.FILL; c.strokeStyle = K.BLUE; c.lineWidth = 2;
-    c.fillRect(-27, -50, 54, 50); c.strokeRect(-27, -50, 54, 50);
-    c.restore();
-    var px = bx - Math.sin(t) * 25, py = by - Math.cos(t) * 25;
-
-    /* one scale for every arrow, sized so the weight never leaves the frame */
-    var S = Math.min(H * 0.30, W * 0.26) / Math.max(Fw, 1);
-
-    /* ---- gravity, and its two components on the axes of the slope ---- */
-    arrow(c, px, py, px, py + Fw * S, { color: K.INK, width: 3.6 });
-    label(c, tag('Fw', num(-Fw, 1) + ' N'), px + 11, py + Fw * S + 13,
-          { color: K.INK, size: 12, plate: true });
-    var pdx = px + Math.cos(-t + Math.PI / 2) * Fpd * S,
-        pdy = py + Math.sin(-t + Math.PI / 2) * Fpd * S;
-    arrow(c, px, py, pdx, pdy, { color: K.ACC, width: 2.6, dash: [5, 4] });
-    label(c, tag('Fpd', num(-Fpd, 1)), pdx - 10, pdy + 12,
-          { color: K.ACC, size: 12, align: 'right', plate: true });
-    var plx = px + Math.cos(-t) * -Fpl * S, ply = py + Math.sin(-t) * -Fpl * S;
-    arrow(c, px, py, plx, ply, { color: K.ORG, width: 2.6, dash: [5, 4] });
-    label(c, tag('Fpl', fmt(Fpl, 1)), plx - 8, ply + 15,
-          { color: K.ORG, size: 12, align: 'right', plate: true });
-
-    /* ---- and what the slope gives back ---- */
-    var nx = px + Math.cos(-t - Math.PI / 2) * N * S, ny = py + Math.sin(-t - Math.PI / 2) * N * S;
-    arrow(c, px, py, nx, ny, { color: K.GRN, width: 3.2 });
-    label(c, tag('N', fmt(N, 1)), nx - 6, ny - 14,
-          { color: K.GRN, size: 12, align: 'right', plate: true });
-    var frx = px + Math.cos(-t) * Ffr * S, fry = py + Math.sin(-t) * Ffr * S;
-    arrow(c, px, py, frx, fry, { color: slips && step >= 3 ? K.ACC : K.BLUE, width: 3.2 });
-    label(c, tag('Ffr', fmt(Ffr, 1)), frx + 10, fry - 12,
-          { color: slips && step >= 3 ? K.ACC : K.BLUE, size: 12, plate: true });
-
-    /* ---- the working alongside ---- */
-    var html = '<div class="icalc-h">' + fmt(m, 0) + ' kg on a <span class="v">' + fmt(th, 0) +
-      '\u00b0</span> slope, \u03bc\u209b = ' + fmt(us, 2) + '</div>';
-    if (step === 1) {
-      html += '<div class="icalc-t">Every force on the boot, drawn from one point:</div>' +
-        '<ul class="icalc-list">' +
-        '<li><b>Fw</b> — weight, straight down</li>' +
-        '<li><b>Fpd</b> — the part of it pressing into the slope</li>' +
-        '<li><b>Fpl</b> — the part of it pulling down the slope</li>' +
-        '<li><b>N</b> — the normal force, equal and opposite to Fpd</li>' +
-        '<li><b>Ffr</b> — friction, equal and opposite to Fpl</li>' +
-        '</ul>' +
-        '<div class="icalc-t">The two axes are the <b>compression axis</b> (perpendicular) and ' +
-        'the <b>shear axis</b> (parallel).</div>';
-    } else {
-      html += '<div class="icalc-work">' +
-        '<div class="icalc-eq">F<sub>w</sub> = mg = ' + num(-Fw, 1) + ' N</div>' +
-        '<div class="icalc-eq">F<sub>pd</sub> = W cos' + fmt(th, 0) + '\u00b0 = ' + num(-Fpd, 1) + ' N</div>' +
-        '<div class="icalc-eq">F<sub>pl</sub> = W sin' + fmt(th, 0) + '\u00b0 = ' + fmt(Fpl, 1) + ' N</div>' +
-        '<div class="icalc-t" style="margin-top:.45em">what the ground gives back</div>' +
-        '<div class="icalc-eq">N = \u2212F<sub>pd</sub> = ' + fmt(N, 1) + ' N</div>' +
-        '<div class="icalc-eq">F<sub>fr</sub> needed = ' + fmt(Ffr, 1) + ' N</div>';
-      if (step >= 3) {
-        html += '<div class="icalc-t" style="margin-top:.45em">what the boot can supply</div>' +
-          '<div class="icalc-eq">F<sub>msfr</sub> = \u03bc<sub>s</sub>N = ' + fmt(Fmsfr, 1) + ' N</div>';
-      }
-      html += '</div>';
-      if (step >= 3) {
-        html += '<div class="icalc-vals">' +
-          '<div><span>needed</span><b>' + fmt(Ffr, 0) + '</b></div>' +
-          '<div><span>available</span><b>' + fmt(Fmsfr, 0) + '</b></div>' +
-          '<div><span>slips at</span><b>' + fmt(critical, 1) + '\u00b0</b></div>' +
-          '</div>';
-      }
-    }
-    side.innerHTML = html;
-
-    out.innerHTML = step < 3
-      ? 'slope <b>' + fmt(th, 0) + '\u00b0</b> &nbsp;\u00b7&nbsp; F<sub>pd</sub> = <b>' +
-        num(-Fpd, 1) + ' N</b> &nbsp;\u00b7&nbsp; F<sub>pl</sub> = <b>' + fmt(Fpl, 1) + ' N</b>' +
-        '<span class="hint">Gravity has not changed — only the axes have. Drag the slope and ' +
-        'watch the weight arrow stay exactly where it is while the two dashed components trade ' +
-        'length: all of it is compression at 0\u00b0 and all of it is shear at 90\u00b0.</span>'
-      : 'F<sub>fr</sub> = <b>' + fmt(Ffr, 1) + ' N</b> ' + (slips ? '&gt;' : '&lt;') +
-        ' F<sub>msfr</sub> = <b>' + fmt(Fmsfr, 1) + ' N</b> &nbsp;\u00b7&nbsp; ' +
-        (slips ? '<b class="r">the hiker slips</b>' : '<b class="g">the hiker does not slip</b>') +
-        '<span class="hint">Both sides of the comparison move together as the slope steepens \u2014 ' +
-        'the shear grows while the normal force, and therefore the friction available, shrinks. They ' +
-        'cross at <b>' + fmt(critical, 1) + '\u00b0</b>, where tan\u03b8 = \u03bc\u209b. Mass cancels ' +
-        'out of that entirely: a heavier hiker is not any safer.</span>';
-  }
-
-  chips(u.ctl, [['hike', 'the hiker: 80 kg, 35°, μ 0.83'],
-                ['wet', 'wet rock, μ 0.35'],
-                ['crit', 'right at the critical angle']], 'hike', function (k) {
-    if (k === 'hike') { m = 80; th = 35; us = 0.83; }
-    else if (k === 'wet') { us = 0.35; }
-    else { th = Math.round(Math.atan(us) * 180 / Math.PI); }
-    sM.quiet(m); sT.quiet(th); sU.quiet(us); draw();
-  });
-  u.ctl.classList.add('g2');
-  var sM = slider(u.ctl, 'Mass', 40, 140, 1, m, function (v) { return fmt(v, 0) + ' kg'; },
-    function (v) { m = v; draw(); }, { scale: 3, tick: function (v) { return fmt(v, 0); } });
-  var sT = slider(u.ctl, 'Slope', 0, 60, 1, th, function (v) { return fmt(v, 0) + '°'; },
-    function (v) { th = v; draw(); }, { scale: 3, tick: function (v) { return fmt(v, 0); } });
-  var sU = slider(u.ctl, 'μ static', 0.05, 1.2, 0.01, us, function (v) { return fmt(v, 2); },
-    function (v) { us = v; draw(); }, { scale: 3, tick: function (v) { return fmt(v, 1); } });
-  node._draw = draw;
-  draw();
-});
-
-
-/* ============================================================
-   5. READING AN ACTIVITY OFF A FORCE PLATE
-   Understanding impulse and momentum means a force trace can be read like
-   a sentence. This is the Headon and Curwen sequence: the same person,
-   eight things done in a row, one trace.
-   ============================================================ */
-function gs(u, mu, sg) { return Math.exp(-Math.pow((u - mu) / sg, 2)); }
-function lg(u, mu, sg) { return 1 / (1 + Math.exp(-(u - mu) / sg)); }
-
-/* Segment starts and widths are read off the published record (Headon and
-   Curwen's ten activities across 11.5 s), and the shapes are drawn to it.
-   The trace in the paper is plotted upside down; this one is the right way
-   up, so body weight sits at 1. */
-var ACTS = [
-  { t: 0.0000, d: 0.0652, name: 'Static (feet only)', f: function () { return 0.28; } },
-  { t: 0.0652, d: 0.1305, name: 'Rise to stand',
-    f: function (u) { return 0.24 + 0.76 * lg(u, 0.28, 0.045)
-                           + 0.22 * gs(u, 0.37, 0.08) - 0.42 * gs(u, 0.80, 0.07); } },
-  { t: 0.1957, d: 0.2217, name: 'Static (stand)', f: function () { return 1.0; } },
-  { t: 0.4174, d: 0.0304, name: 'Crouch',
-    f: function (u) { return 1 - 0.60 * gs(u, 0.45, 0.22); } },
-  { t: 0.4478, d: 0.0826, name: 'Jump',
-    f: function (u) { return u > 0.96 ? 0.03 : 1 + 0.85 * Math.pow(u, 1.8); } },
-  { t: 0.5304, d: 0.0392, name: 'Static (no load)', f: function () { return 0.03; } },
-  { t: 0.5696, d: 0.0652, name: 'Dropland',
-    f: function (u) {
-      if (u < 0.12) return 0.03;
-      return 1.0 * (1 - Math.exp(-(u - 0.12) / 0.10))
-           + 1.90 * gs(u, 0.22, 0.075) - 0.15 * gs(u, 0.45, 0.10);
-    } },
-  { t: 0.6348, d: 0.1826, name: 'Static (stand)', f: function () { return 1.0; } },
-  { t: 0.8174, d: 0.1043, name: 'Sit',
-    f: function (u) { return 1 - 0.30 * gs(u, 0.22, 0.10) + 0.25 * gs(u, 0.60, 0.11)
-                           - 0.85 * lg(u, 0.85, 0.055); } },
-  { t: 0.9217, d: 0.0783, name: 'Static (feet only)', f: function () { return 0.18; } }
-];
-
-D.register('activity', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 460 : 940, h: port ? 380 : 380,
-                            padl: 66, padr: 22, padt: 46, padb: 52 });
-  var out = readout(u.ctl);
-  var reveal = false, cursor = 0.45, m = 75;
-  var DUR = 11.5;                                /* seconds across the record */
-
-  function trace(x) {                            /* x is 0..1 across the record */
-    for (var i = 0; i < ACTS.length; i++) {
-      var a = ACTS[i];
-      if (x >= a.t && x < a.t + a.d) return { v: a.f((x - a.t) / a.d), i: i };
-    }
-    return { v: 0.55, i: ACTS.length - 1 };
-  }
-
-  function draw() {
-    var c = ax.c, K = C(), x;
-    ax.clear();
-    var BW = m * G;
-    ax.setRange(0, DUR, 0, 3.3);
-    ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8, 10], yticks: [0, 1, 2, 3],
-               xlabel: 'Time (s)', ylabel: 'force (body weights)',
-               yfmt: function (v) { return v.toFixed(0); } });
-    ax.poly([[0, 1], [DUR, 1]], { color: K.BLUE, width: 1.4, dash: [5, 4] });
-    label(c, 'body weight', ax.X(DUR) - 6, ax.Y(1) - 12,
-          { color: K.BLUE, size: 11, align: 'right', plate: true });
-
-    if (reveal) {
-      ACTS.forEach(function (a, i) {
-        if (i % 2 === 0) {
-          ax.rect(a.t * DUR, 0, (a.t + a.d) * DUR, 3.3, { fill: 'rgba(148,163,184,0.10)' });
-        }
-        c.save();
-        c.translate(ax.X((a.t + a.d / 2) * DUR), ax.pt - 6);
-        c.rotate(-Math.PI / 4);
-        label(c, (i + 1) + ' ' + a.name, 0, 0, { color: K.MUT, size: 10, weight: '600' });
-        c.restore();
-      });
-    }
-
-    var pts = [];
-    for (x = 0; x <= 1; x += 0.0007) pts.push([x * DUR, Math.max(0, trace(x).v)]);
-    ax.poly(pts, { color: K.INK, width: 1.8 });
-
-    var cur = trace(cursor);
-    ax.poly([[cursor * DUR, 0], [cursor * DUR, 3.3]], { color: K.ACC, width: 1.5, dash: [4, 3] });
-    ax.dots([[cursor * DUR, Math.max(0, cur.v)]], { color: K.ACC, r: 5 });
-
-    out.innerHTML =
-      't = ' + fmt(cursor * DUR, 1) + ' s &nbsp;·&nbsp; <b class="r">' +
-      fmt(cur.v, 2) + ' BW</b> = ' + fmt(cur.v * BW, 0) + ' N' +
-      (reveal ? ' &nbsp;·&nbsp; <b>' + ACTS[cur.i].name + '</b>' : '') +
-      '<span class="hint">' +
-      (reveal
-        ? 'Every one of these is recognisable from the trace alone: a jump is unweighting, a big ' +
-          'push, nothing at all, then a landing spike; sitting down is a slow fall to a partial ' +
-          'load that never comes back.'
-        : 'Ten things done in a row on one force plate. Before revealing the labels, work out from ' +
-          'the trace alone which is the jump, which is the drop landing, and where the person is ' +
-          'sitting down — the shapes are the argument.') +
-      '</span>';
-  }
-
-  slider(u.ctl, 'Cursor', 0, 0.999, 0.002, cursor,
-    function (v) { return fmt(v * DUR, 1) + ' s'; }, function (v) { cursor = v; draw(); },
-    { scale: 5, tick: function (v) { return fmt(v * DUR, 0); } });
-  var r = ctlRow(u.ctl);
-  var rb = el('button', 'ibtn', 'Reveal the activities');
-  rb.addEventListener('click', function () {
-    reveal = !reveal; rb.classList.toggle('on', reveal);
-    rb.textContent = reveal ? 'Hide the activities' : 'Reveal the activities';
-    draw();
-  });
-  r.appendChild(rb);
-  node._draw = draw;
-  draw();
-});
 
 /* ============================================================
    THE SAME JUMP, AS A MEASURED SKELETON
@@ -1097,32 +558,6 @@ var S46_LINKS = [
   ['pelvis', 'hipR', 'r'], ['hipR', 'kneeR', 'r'], ['kneeR', 'ankR', 'r'],
   ['ankR', 'heelR', 'r'], ['heelR', 'mtR', 'r'], ['mtR', 'toeR', 'r'], ['ankR', 'mtR', 'r']
 ];
-function s46Draw(c, P, t, o) {
-  o = o || {};
-  var K = C();
-  var col = { c: o.mid || K.INK, l: o.left || K.SOFT, r: o.right || K.MUT };
-  var w = o.w || 5, i;
-  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-  c.globalAlpha = o.alpha == null ? 1 : o.alpha;
-  /* far side, then the trunk, then the near side on top */
-  ['l', 'c', 'r'].forEach(function (side) {
-    c.strokeStyle = col[side];
-    c.lineWidth = side === 'r' ? w : w * 0.82;
-    for (i = 0; i < S46_LINKS.length; i++) {
-      var s = S46_LINKS[i];
-      if (s[2] !== side) continue;
-      var a = s46(s[0], t), b = s46(s[1], t);
-      var A = P(a[0], a[1], a[2]), B = P(b[0], b[1], b[2]);
-      c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
-    }
-  });
-  var h = s46('head', t), n2 = s46('neck', t);
-  var H = P(h[0], h[1], h[2]), N2 = P(n2[0], n2[1], n2[2]);
-  var r = Math.max(4, Math.hypot(H.x - N2.x, H.y - N2.y) * 0.46);
-  c.fillStyle = col.c;
-  c.beginPath(); c.arc(H.x, H.y, r, 0, 7); c.fill();
-  c.restore();
-}
 function s46Floor(c, P, K, half, step) {
   var i;
   c.save(); c.strokeStyle = K.SOFT; c.globalAlpha = 0.4; c.lineWidth = 1;
@@ -1157,411 +592,486 @@ function dragRotate(cv, st, redraw) {
 }
 
 
+
+/* the whole-body centre of mass, from the segments (Dempster) */
+function com46(t) {
+  var o = [0, 0, 0]; function add(m, a, b, u) { var p = s46(a, t), q = s46(b, t); for (var i = 0; i < 3; i++) o[i] += m * (p[i] + (q[i] - p[i]) * u); }
+  add(.081, 'neck', 'head', .5); add(.497, 'neck', 'pelvis', .5); ['L', 'R'].forEach(function (s) { add(.028, 'sh' + s, 'el' + s, .436); add(.022, 'el' + s, 'wr' + s, .68); add(.1, 'hip' + s, 'knee' + s, .433); add(.0465, 'knee' + s, 'ank' + s, .433); add(.0145, 'heel' + s, 'toe' + s, .5); });
+  return o;
+}
+
+
+/* text with small letters, at the left, the right or the middle */
+function subw(c, parts, size) { var w = 0; parts.forEach(function (p, i) { w += wtext(c, p, i % 2 ? size * .75 : size) + 1; }); return w; }
+function subt(c, parts, x, y, o) { var w = subw(c, parts, o.size); x = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x; if (o.plate) { c.save(); c.fillStyle = C().PLATE; c.globalAlpha = .88; c.fillRect(x - 4, y - o.size * .7, w + 8, o.size * 1.5); c.restore(); } return sub(c, parts, x, y, o); }
+function dot(c, x, y, r, col) { c.save(); c.fillStyle = '#fff'; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.restore(); }
+function tint(col, a) { var n = parseInt(col.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function key2(c, rows, x, y, size) { rows.forEach(function (r) { c.save(); c.strokeStyle = r[1]; c.lineWidth = 4; if (r[2]) c.setLineDash(r[2]); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 26, y); c.stroke(); c.restore(); label(c, r[0], x + 33, y, { color: r[1], size: size }); y += size * 1.5; }); }
+
+
 /* ============================================================
-   THE MEASURED JUMP, AND ITS KINEMATICS
-
-   The worked example above takes the area of each phase and stops at the
-   take-off velocity. That is only the first integral. Do it again and you
-   have the centre of mass through the whole movement — which is the thing
-   a coach actually asks about, and the thing a force plate alone is
-   usually assumed not to give you.
-
-   Two claims are worth making on this figure and both are checkable:
-
-     1. the dip is 35 cm, and an INDEPENDENT measurement — 83 markers at
-        90 Hz, a twelve-segment centre of mass — puts it in the same place
-        to about 16 mm
-     2. the jump height from the take-off velocity (25.9 cm) matches the
-        height from the flight time (25.2 cm), and those two numbers come
-        from different parts of the record
+   THE AREA UNDER A GRAPH: acceleration and time give a change in velocity,
+   and with the mass, force and time give a change in momentum
    ============================================================ */
-D.register('jumpkin', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 460 : 900, h: port ? 660 : 560,
-                            padl: 82, padr: 30, padt: 22, padb: 52 });
-  var out = readout(u.ctl);
-  var show = d.show || 'all';                 /* all · f · fv */
-  var overlay = d.overlay !== '0';
-  var cur = J46.tTo, playing = false, raf = null, last = 0;
-  var DUR = J46K.dur;
-
-  /* Three bands carved out of one canvas by moving pt/pb. They must not
-     overlap or the two sets of axis numbers interleave. */
-  var P = [{ pt: 22, pb: 396 }, { pt: 200, pb: 218 }, { pt: 378, pb: 52 }];
-
-  function phaseAt(t) {
-    if (t < J46.tOnset) return { k: 'stand', n: 'quiet standing' };
-    if (t < J46.tBottom) return { k: 'unw', n: 'unweighting — the body is falling' };
-    if (t < J46.tTo) return { k: 'push', n: 'braking, then propulsion' };
-    if (t < J46.tLand) return { k: 'fly', n: 'flight — the plate reads zero' };
-    return { k: 'land', n: 'landing' };
-  }
-
-  function band(i, cb) { ax.pt = P[i].pt; ax.pb = P[i].pb; cb(); }
-
-  function draw() {
-    var c = ax.c, K = C(), i, t, r;
-    ax.clear();
-    var now = J46K.at(cur);
-    var nTo = Math.round(J46.tTo * J46.rate);
-
-    /* shade the phases identically on every panel */
-    function shade() {
-      [[0, J46.tOnset, K.PANEL, 0.22],
-       [J46.tOnset, J46.tBottom, 'rgba(248,113,113,0.13)', 1],
-       [J46.tBottom, J46.tTo, 'rgba(74,222,128,0.13)', 1],
-       [J46.tTo, J46.tLand, 'rgba(56,189,248,0.12)', 1]].forEach(function (b) {
-        c.save(); c.globalAlpha = b[3]; c.fillStyle = b[2];
-        c.fillRect(ax.X(b[0]), ax.pt, ax.X(b[1]) - ax.X(b[0]), ax.Y(ax.ymin) - ax.pt);
-        c.restore();
-      });
-    }
-    function cursor() {
-      c.save(); c.strokeStyle = K.ACC; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(ax.X(cur), ax.pt); c.lineTo(ax.X(cur), ax.Y(ax.ymin));
-      c.stroke(); c.restore();
-    }
-
-    /* ---------------- 1. the measured force ---------------- */
-    band(0, function () {
-      /* tall enough for the LANDING spike, not just the push-off: 3.8 body
-         weights against 2.1, which is the whole argument for landing softly */
-      var HI = 2450;
-      ax.setRange(0, DUR, 0, HI);
-      shade();
-      ax.frame({ grid: true, xticks: [0, 0.4, 0.8, 1.2, 1.6],
-                 yticks: [0, 600, 1200, 1800, 2400],
-                 ylabel: 'Force (N)', ysize: 12, ylabelx: 13,
-                 xfmt: function (q) { return q.toFixed(1); },
-                 yfmt: function (q) { return q.toFixed(0); } });
-      ax.poly([[0, J46.bw], [DUR, J46.bw]], { color: K.MUT, width: 1.3, dash: [5, 4] });
-      label(c, 'body weight ' + fmt(J46.bw, 0) + ' N', ax.X(0) + 8, ax.Y(J46.bw) - 12,
-            { color: K.MUT, size: 11, align: 'left', plate: true });
-      var pts = [];
-      for (i = 0; i < J46K.n; i++) pts.push([J46K.tAt(i), J46.FZ[i]]);
-      ax.poly(pts, { color: K.BLUE, width: 2.2 });
-      /* name both peaks — the comparison is the point of the panel */
-      var iP = 0, iL = 0, k2;
-      for (k2 = 0; k2 < nTo; k2++) if (J46.FZ[k2] > J46.FZ[iP]) iP = k2;
-      for (k2 = Math.round(J46.tLand * J46.rate); k2 < J46K.n; k2++) if (J46.FZ[k2] > J46.FZ[iL]) iL = k2;
-      label(c, 'push-off ' + fmt(J46.FZ[iP] / J46.bw, 2) + ' BW',
-            ax.X(J46K.tAt(iP)), ax.Y(J46.FZ[iP]) - 13,
-            { color: K.GRN, size: 11.5, align: 'center', plate: true });
-      label(c, 'landing ' + fmt(J46.FZ[iL] / J46.bw, 2) + ' BW',
-            ax.X(J46K.tAt(iL)), ax.Y(J46.FZ[iL]) - 13,
-            { color: K.ACC, size: 11.5, align: 'center', plate: true });
-      ax.dots([[cur, now.f]], { color: K.ACC, r: 5 });
-      cursor();
-      label(c, 'measured', ax.X(0) + 8, ax.pt + 12,
-            { color: K.BLUE, size: 11.5, align: 'left' });
-    });
-
-    /* ---------------- 2. integrate once: velocity ---------------- */
-    band(1, function () {
-      var LO = -1.6, HI = 2.6;
-      ax.setRange(0, DUR, LO, HI);
-      shade();
-      ax.frame({ grid: true, xticks: [0, 0.4, 0.8, 1.2, 1.6],
-                 yticks: [-1, 0, 1, 2], zero: true,
-                 ylabel: 'Velocity (m/s)', ysize: 12, ylabelx: 13,
-                 xfmt: function (q) { return q.toFixed(1); },
-                 yfmt: function (q) { return num(q, 0); } });
-      var pts = [];
-      for (i = 0; i < J46K.n; i++) pts.push([J46K.tAt(i), J46K.v[i]]);
-      ax.poly(pts, { color: K.GRN, width: 2.2 });
-      ax.dots([[J46.tTo, J46K.v[nTo]]], { color: K.ORG, r: 5 });
-      label(c, 'take-off ' + fmt(J46K.v[nTo], 2) + ' m/s', ax.X(J46.tTo) - 8, ax.Y(J46K.v[nTo]) - 13,
-            { color: K.ORG, size: 12, align: 'right', plate: true });
-      ax.dots([[cur, now.v]], { color: K.ACC, r: 5 });
-      cursor();
-      label(c, '∫ (F − mg)/m dt', ax.X(DUR) - 6, ax.pt + 12,
-            { color: K.GRN, size: 11.5, align: 'right' });
-    });
-
-    /* ---------------- 3. and again: displacement ---------------- */
-    band(2, function () {
-      var LO = -0.45, HI = 0.32;
-      ax.setRange(0, DUR, LO, HI);
-      shade();
-      ax.frame({ grid: true, xticks: [0, 0.4, 0.8, 1.2, 1.6],
-                 yticks: [-0.4, -0.2, 0, 0.2], zero: true,
-                 xlabel: 'Time (s)',
-                 ylabel: 'CoM (m)', ysize: 12, ylabelx: 13,
-                 xfmt: function (q) { return q.toFixed(1); },
-                 yfmt: function (q) { return num(q, 1); } });
-      var pts = [], mk = [];
-      for (i = 0; i < J46K.n; i++) {
-        pts.push([J46K.tAt(i), J46K.s[i]]);
-        mk.push([J46K.tAt(i), J46.COM[i] / 1000]);
-      }
-      if (overlay) ax.poly(mk, { color: K.ORG, width: 3.2, dash: [6, 5] });
-      ax.poly(pts, { color: K.VIO, width: 2.2 });
-      var iBot = Math.round(J46.tBottom * J46.rate);
-      ax.dots([[J46.tBottom, J46K.s[iBot]]], { color: K.VIO, r: 5 });
-      label(c, 'lowest ' + num(J46K.s[iBot], 2) + ' m', ax.X(J46.tBottom), ax.Y(J46K.s[iBot]) + 16,
-            { color: K.VIO, size: 12, align: 'center', plate: true });
-      ax.dots([[cur, now.s]], { color: K.ACC, r: 5 });
-      cursor();
-      if (overlay) {
-        key(c, ax.X(DUR) - 232, ax.pt + 6,
-            [[K.VIO, 'from the force plate, integrated twice'],
-             [K.ORG, 'from 83 markers, measured directly']], { size: 11 });
-      }
-    });
-
-    var ph = phaseAt(cur);
-    out.innerHTML = '<b>' + ph.n + '</b>  ·  F ' + fmt(now.f, 0) + ' N  ·  v ' +
-      num(now.v, 2) + ' m/s  ·  CoM ' + num(now.s, 2) + ' m' +
-      '<span style="opacity:.72">  ·  ' + J46.subject + ', ' + fmt(J46.mass, 1) +
-      ' kg, measured on two force plates</span>';
-  }
-
-  function stop() { playing = false; if (raf) cancelAnimationFrame(raf); raf = null; btn.innerHTML = '▶ Play'; }
-  function frame(now) {
-    if (!playing) return;
-    var dt = Math.min(0.05, (now - last) / 1000); last = now;
-    cur += dt * 0.45;
-    if (cur >= DUR) { cur = DUR; sT.quiet(cur); draw(); stop(); return; }
-    sT.quiet(cur); draw();
-    raf = requestAnimationFrame(frame);
-  }
-  function start() {
-    if (playing) return;
-    if (cur >= DUR - 1e-6) cur = 0;
-    playing = true; btn.innerHTML = '❚❚ Pause';
-    last = performance.now(); raf = requestAnimationFrame(frame);
-  }
-
-  var row = ctlRow(u.ctl);
-  var btn = playBtn(row, '▶ Play');
-  btn.addEventListener('click', function () { playing ? stop() : start(); });
-  var sT = slider(row, 'Through the jump', 0, DUR, 0.005, cur,
-    function (q) { return fmt(q, 2) + ' s'; },
-    function (q) { stop(); cur = q; draw(); });
-
-  node._draw = draw; node._stop = stop;
-  draw();
+D.register('area', function (node, d) {
+  var b = fig(node, 660, 560, 430, 520, false), ax = b.ax, F = d.q === 'F', a = 2, m = 70, T = 3, top = F ? 140 : 2, end = F ? 420 : 6;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, t = Math.min(4, (s % 6.4) * .8), tt = Math.min(t, T), h = H / 2, L = 64, R = W - 14, sz = p ? 16 : 19; ax.clear();
+    part(ax, L, 40, R, h - 26, 0, 4, 0, top * 1.25); ax.frame({ grid: true, xticks: [0, 1, 2, 3, 4], yticks: F ? [0, 70, 140] : [0, 1, 2] });
+    ax.rect(0, 0, tt, top, { fill: tint(K.ORG, .24) }); ax.poly([[0, top], [Math.min(t, T), top]].concat(t > T ? [[T, 0], [t, 0]] : []), { color: K.ORG, width: 4 });
+    label(c, F ? 'force (N)' : 'acceleration (m/s²)', L + 2, 20, { color: K.ORG, size: sz }); if (tt > .9) label(c, F ? 'area = 140 N × ' + fmt(tt, 1) + ' s' : 'area = 2 m/s² × ' + fmt(tt, 1) + ' s', ax.X(tt / 2), ax.Y(top * .5), { size: sz, align: 'center' });
+    part(ax, L, h + 40, R, H - 48, 0, 4, 0, end * 1.2); ax.frame({ grid: true, xticks: [0, 1, 2, 3, 4], yticks: F ? [0, 140, 280, 420] : [0, 2, 4, 6], xlabel: 'Time (s)' });
+    ax.poly([[0, 0], [tt, end * tt / T]].concat(t > T ? [[t, end]] : []), { color: K.BLUE, width: 4 }); ax.dots([[t, end * tt / T]], { color: K.BLUE, r: 7 });
+    label(c, F ? 'momentum (kg·m/s)' : 'velocity (m/s)', L + 2, h + 20, { color: K.BLUE, size: sz }); label(c, F ? 'ΔP = ' + fmt(end * tt / T, 0) + ' kg·m/s' : 'Δv = ' + fmt(end * tt / T, 1) + ' m/s', R, h + 20, { color: K.BLUE, size: sz, align: 'right' });
+  }, 3.1);
 });
 
 
 /* ============================================================
-   HOW HIGH DID HE JUMP — TWICE, FROM DIFFERENT PARTS OF THE RECORD
-
-   Impulse–momentum gives the take-off velocity and therefore the height.
-   Flight time gives the height without ever mentioning force. They are
-   independent, and on this trial they agree to seven millimetres, which is
-   the best argument in the lecture that any of this is true.
+   IMPULSE AS AN AREA YOU CAN RESHAPE
    ============================================================ */
-D.register('jumpcheck', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 460 : 880, h: port ? 470 : 420,
-                            padl: 40, padr: 40, padt: 26, padb: 40, fluid: false });
-  var out = readout(u.ctl);
-  var G2 = 9.81;
-  var nTo = Math.round(J46.tTo * J46.rate);
-  var vto = J46K.v[nTo];
-  var hV = vto * vto / (2 * G2);
-  var hT = G2 * J46.flight * J46.flight / 8;
-  var route = 'both';
-
+D.register('impulse', function (node) {
+  var b = fig(node, 1180, 440, 430, 640), ax = b.ax, F = 200, t = 3, m = 80, auto = true, raf, t0 = 0, x = 0, last = 0;
   function draw() {
-    var c = ax.c, K = C(), W = ax.W, H = ax.H;
-    ax.clear();
-    var colL = K.GRN, colR = K.BLUE;
-
-    /* two columns of working, side by side */
-    var xl = W * 0.26, xr = W * 0.74, y = 46;
-    label(c, 'FROM THE FORCE PLATE', xl, y, { color: colL, size: 13, align: 'center' });
-    label(c, 'FROM THE FLIGHT TIME', xr, y, { color: colR, size: 13, align: 'center' });
-    label(c, 'impulse → velocity → height', xl, y + 22,
-          { color: K.MUT, size: 11.5, align: 'center' });
-    label(c, 'the plate reads zero for ' + fmt(J46.flight, 3) + ' s', xr, y + 22,
-          { color: K.MUT, size: 11.5, align: 'center' });
-
-    var L = [
-      '∫(F − mg) dt = m·v',
-      'v = ' + fmt(vto, 3) + ' m/s',
-      'h = v² / 2g',
-      'h = ' + fmt(vto, 3) + '² / (2 × 9.81)'
-    ];
-    var R = [
-      'tₑᵢᵣ = ' + fmt(J46.flight, 3) + ' s',
-      'up and down are equal,',
-      'h = g·tₑᵢᵣ² / 8',
-      'h = 9.81 × ' + fmt(J46.flight, 3) + '² / 8'
-    ];
-    L.forEach(function (s, i) {
-      label(c, s, xl, y + 58 + i * 30, { color: K.INK, size: 15, align: 'center',
-        weight: i % 2 ? '700' : '600' });
-    });
-    R.forEach(function (s, i) {
-      label(c, s, xr, y + 58 + i * 30, { color: K.INK, size: 15, align: 'center',
-        weight: i % 2 ? '700' : '600' });
-    });
-
-    label(c, fmt(100 * hV, 1) + ' cm', xl, y + 206, { color: colL, size: 34, align: 'center' });
-    label(c, fmt(100 * hT, 1) + ' cm', xr, y + 206, { color: colR, size: 34, align: 'center' });
-
-    /* the two heights drawn as columns, so the gap is a picture not a number */
-    /* the two heights as columns, close together and centred, so the gap
-       between them is something you look at rather than read */
-    var gy = H - 34, top = y + 250, PPM = (gy - top) / 0.30;
-    var cxL = W / 2 - 62, cxR = W / 2 + 62;
-    c.save(); c.strokeStyle = K.MUT; c.lineWidth = 1.2; c.globalAlpha = .6;
-    c.beginPath(); c.moveTo(cxL - 78, gy); c.lineTo(cxR + 78, gy); c.stroke(); c.restore();
-    [[cxL, hV, colL], [cxR, hT, colR]].forEach(function (b) {
-      c.save(); c.strokeStyle = b[2]; c.globalAlpha = .24; c.lineWidth = 44;
-      c.beginPath(); c.moveTo(b[0], gy); c.lineTo(b[0], gy - b[1] * PPM); c.stroke();
-      c.globalAlpha = 1; c.lineWidth = 2.6;
-      c.beginPath(); c.moveTo(b[0] - 30, gy - b[1] * PPM); c.lineTo(b[0] + 30, gy - b[1] * PPM);
-      c.stroke(); c.restore();
-    });
-    var gap = Math.abs(hV - hT);
-    label(c, 'they differ by ' + fmt(1000 * gap, 0) + ' mm  (' +
-             fmt(100 * gap / hT, 1) + '%)', W / 2, gy - hV * PPM - 34,
-          { color: K.ORG, size: 15, align: 'center', plate: true });
-
-    out.innerHTML = 'Two measurements, sharing nothing but the same jump: <b>' +
-      fmt(100 * hV, 1) + ' cm</b> and <b>' + fmt(100 * hT, 1) + ' cm</b>' +
-      '<span style="opacity:.72">  ·  the force route never uses the flight time, and the ' +
-      'flight-time route never uses the force</span>';
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, J = F * t, v = J / m, gx = p ? W - 12 : 640, gy = p ? 370 : H - 50, pts = [], i; ax.clear();
+    part(ax, 62, 38, gx, gy, 0, 6.4, 0, 640); ax.frame({ grid: true, xticks: [0, 1, 2, 3, 4, 5, 6], yticks: [0, 200, 400, 600] }); label(c, 'Force (N)', 62, 16, { size: 17 }); label(c, 'Time (s)', (62 + gx) / 2, gy + 38, { size: 17, align: 'center' });
+    for (i = .2; i <= 6.4; i += .05) if (J / i <= 640) pts.push([i, J / i]); if (J > 20) { ax.poly(pts, { color: K.MUT, width: 2, dash: [5, 6] }); }
+    ax.rect(0, 0, t, F, { fill: tint(K.ORG, .26), stroke: K.ORG, width: 3 }); ax.dots([[t, F]], { color: K.ORG, r: 7 });
+    var wide = ax.X(t) - ax.X(0), tall = ax.Y(0) - ax.Y(F); if (wide > 150 && tall > 34) { label(c, d0(F) + ' N × ' + fmt(t, 1) + ' s', (ax.X(0) + ax.X(t)) / 2, (ax.Y(0) + ax.Y(F)) / 2, { size: p ? 17 : 21, align: 'center' }); }
+    label(c, 'the same impulse', ax.X(6.35), ax.Y(Math.min(560, J / 5) + 44), { color: K.MUT, size: 16, align: 'right', plate: true });
+    var rx = p ? 6 : 700, ry = p ? 440 : 30, rw = W - rx - 8; label(c, 'impulse = ' + d0(J) + ' N·s', rx, ry, { color: K.ORG, size: p ? 21 : 27 });
+    label(c, 'change in momentum = ' + d0(J) + ' kg·m/s', rx, ry + (p ? 32 : 44), { color: K.BLUE, size: p ? 17 : 21 }); label(c, 'Δv = ' + d0(J) + ' / ' + m + ' = ' + fmt(v, 1) + ' m/s', rx, ry + (p ? 60 : 80), { color: K.BLUE, size: p ? 17 : 21 });
+    var fy = p ? H - 34 : H - 62, bx = rx + (p ? 90 : 130), bw = p ? 74 : 104; floorline(c, rx, rx + rw, fy, K); c.save(); c.beginPath(); c.rect(rx, fy, rw, 40); c.clip(); for (i = -1; i < 12; i++) { c.fillStyle = K.MUT; c.fillRect(rx + i * 70 + (((-x * 26) % 70) + 70) % 70, fy + 14, 6, 9); } c.restore();
+    c.save(); c.fillStyle = BA; c.strokeStyle = shade(BA, -.4); c.lineWidth = 2; c.beginPath(); c.rect(bx - bw / 2, fy - bw * .62, bw, bw * .62 - 1); c.fill(); c.stroke(); c.restore(); label(c, m + ' kg', bx, fy - bw * .31, { color: '#fff', size: p ? 17 : 21, align: 'center' });
+    var L = Math.min(rw - (bx - rx) - bw / 2 - 12, 26 + v * (p ? 9 : 12)); if (v > .05) arrow(c, bx + bw / 2 + 5, fy - bw * .31, bx + bw / 2 + 5 + L, fy - bw * .31, { color: K.BLUE, width: 7 }); label(c, 'after the push', bx - bw / 2, fy - bw * .62 - 18, { color: K.MUT, size: 16 });
   }
-  node._draw = draw;
-  draw();
+  function off() { auto = false; }
+  var sF = slider(b.ctl, 'Force', 0, 600, 10, F, function (q) { return d0(q) + ' N'; }, function (q) { if (!auto) { F = q; draw(); } }), sT = slider(b.ctl, 'Time', 0, 6, .1, t, function (q) { return fmt(q, 1) + ' s'; }, function (q) { if (!auto) { t = q; draw(); } });
+  [sF, sT].forEach(function (s) { ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { s.input.addEventListener(e, off, { passive: true }); }); });
+  function loop(ts) { if (!t0) { t0 = ts; last = ts; } var q = (ts - t0) / 1000, dt = Math.min(.05, (ts - last) / 1000); last = ts; x += F * t / m * dt; if (auto) { var u = .5 - .5 * Math.cos(q * Math.PI / 5 + 1.6); t = Math.exp(Math.log(1) + u * Math.log(6)); F = 600 / t; sF.quiet(Math.round(F / 10) * 10); sT.quiet(Math.round(t * 10) / 10); } draw(); raf = requestAnimationFrame(loop); }
+  node._start = function () { cancelAnimationFrame(raf); if (still()) return; auto = true; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { cancelAnimationFrame(raf); F = 200; t = 3; sF.quiet(F); sT.quiet(t); draw(); };
+  node._draw = draw; draw();
 });
+
 
 /* ============================================================
-   THE MEASURED JUMP IN THREE DIMENSIONS
-
-   The same trial again, this time as the skeleton the markers actually
-   describe. Drag it to turn it. Nothing here is drawn by hand: every
-   joint is a measured position, the floor is where the floor was, and the
-   force trace beside it is the plate the feet are standing on.
+   THE BOBSLED: 100 N for 7 s on 90 kg
    ============================================================ */
-D.register('jump3d', function (node, d) {
-  var u = build(node);
-  var port = D.portrait();
-  var ax = new Axes(u.cv, { w: port ? 460 : 920, h: port ? 620 : 480,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: false });
-  var out = readout(u.ctl);
-  var DUR = (S46_N - 1) / S46_RATE;
-  var tt = J46.tBottom, playing = false, raf = null, last = 0;
-  var st = { az: d.az ? parseFloat(d.az) : -0.62, tilt: d.tilt ? parseFloat(d.tilt) : 0.26 };
-  var trail = d.trail !== '0';
-
-  function phaseAt(t) {
-    if (t < J46.tOnset) return ['standing', C().MUT];
-    if (t < J46.tBottom) return ['countermovement — eccentric', C().ACC];
-    if (t < J46.tTo) return ['propulsion — concentric', C().GRN];
-    if (t < J46.tLand) return ['flight — only gravity', C().BLUE];
-    return ['landing — eccentric', C().ACC];
-  }
-
-  function draw() {
-    var c = ax.c, K = C(), W = ax.W, H = ax.H, i;
-    ax.clear();
-    var now = J46K.at(tt), ph = phaseAt(tt);
-
-    /* ---------------- the figure ---------------- */
-    var LW = port ? W : W * 0.60;
-    var S = (port ? H * 0.42 : H - 96) / 2.35;          /* px per metre */
-    var cx = LW * 0.46, cy = H - (port ? H * 0.46 : 78);
-    var P = view3(st.az, st.tilt, S, cx, cy);
-    s46Floor(c, P, K, 0.85, 0.30);
-    s46Draw(c, P, tt, { w: 5.4, mid: K.INK, right: K.INK, left: K.SOFT });
-
-    /* the height his centre of mass has reached, as a rail beside him */
-    var railX = LW - (port ? 40 : 54);
-    var gy = cy, topY = cy - 0.60 * S;
-    c.save(); c.strokeStyle = K.PANEL; c.lineWidth = 1.4;
-    c.beginPath(); c.moveTo(railX, gy); c.lineTo(railX, topY); c.stroke(); c.restore();
-    var hy = gy - (now.s - J46.dip) / (0.60 - J46.dip) * (gy - topY);
-    c.save(); c.fillStyle = K.VIO; c.beginPath(); c.arc(railX, hy, 6, 0, 7); c.fill(); c.restore();
-    label(c, num(now.s, 2) + ' m', railX - 10, hy,
-          { color: K.VIO, size: 12, align: 'right', plate: true });
-    label(c, 'CoM', railX, topY - 14, { color: K.MUT, size: 11, align: 'center' });
-
-    label(c, 'drag to turn', 12, H - 14, { color: K.MUT, size: 11.5, align: 'left' });
-    label(c, ph[0], LW / 2, 22, { color: ph[1], size: 15, align: 'center' });
-
-    if (port) { paintTrace(c, K, 12, H - 150, W - 24, 104, now); }
-    else { paintTrace(c, K, LW + 14, 54, W - LW - 40, H - 150, now); }
-
-    out.innerHTML = 'F <b>' + fmt(now.f, 0) + ' N</b> · v <b>' + num(now.v, 2) +
-      ' m/s</b> · CoM <b>' + num(now.s, 2) + ' m</b>' +
-      '<span style="opacity:.72">  ·  ' + J46.subject + ', 83 markers at 90 Hz and two ' +
-      'force plates at 450 Hz, on one clock</span>';
-  }
-
-  /* the force record, drawn in raw pixels beside the figure */
-  function paintTrace(c, K, x0, y0, w, h, now) {
-    var FMAX = 2450, i;
-    function TX(t) { return x0 + w * (t / DUR); }
-    function TY(f) { return y0 + h * (1 - f / FMAX); }
-    c.save();
-    c.strokeStyle = K.PANEL; c.lineWidth = 1;
-    c.strokeRect(x0 + .5, y0 + .5, w, h);
-    c.setLineDash([4, 4]); c.strokeStyle = K.MUT; c.globalAlpha = .7;
-    c.beginPath(); c.moveTo(x0, TY(J46.bw)); c.lineTo(x0 + w, TY(J46.bw)); c.stroke();
-    c.restore();
-    label(c, 'body weight', x0 + 6, TY(J46.bw) - 10, { color: K.MUT, size: 10.5, align: 'left' });
-    c.save(); c.strokeStyle = K.BLUE; c.lineWidth = 2; c.beginPath();
-    for (i = 0; i < J46K.n; i++) {
-      var t = J46K.tAt(i); if (t > DUR) break;
-      var px = TX(t), py = TY(J46.FZ[i]);
-      i ? c.lineTo(px, py) : c.moveTo(px, py);
-    }
-    c.stroke(); c.restore();
-    c.save(); c.strokeStyle = K.ACC; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(TX(tt), y0); c.lineTo(TX(tt), y0 + h); c.stroke(); c.restore();
-    c.save(); c.fillStyle = K.ACC; c.beginPath();
-    c.arc(TX(tt), TY(now.f), 4.5, 0, 7); c.fill(); c.restore();
-    label(c, 'ground reaction force', x0 + w / 2, y0 - 12,
-          { color: K.INK, size: 12, align: 'center' });
-    label(c, '0', x0 - 6, TY(0), { color: K.MUT, size: 10.5, align: 'right' });
-    label(c, '2400 N', x0 - 6, TY(2400), { color: K.MUT, size: 10.5, align: 'right' });
-  }
-
-  function stop() { playing = false; if (raf) cancelAnimationFrame(raf); raf = null; btn.innerHTML = '▶ Play'; }
-  function frame(now) {
-    if (!playing) return;
-    var dt = Math.min(0.05, (now - last) / 1000); last = now;
-    tt += dt * 0.40;
-    if (tt >= DUR) { tt = DUR; sT.quiet(tt); draw(); stop(); return; }
-    sT.quiet(tt); draw();
-    raf = requestAnimationFrame(frame);
-  }
-  function start() {
-    if (playing) return;
-    if (tt >= DUR - 1e-6) tt = 0;
-    playing = true; btn.innerHTML = '❚❚ Pause';
-    last = performance.now(); raf = requestAnimationFrame(frame);
-  }
-
-  var row = ctlRow(u.ctl);
-  var btn = playBtn(row, '▶ Play');
-  btn.addEventListener('click', function () { playing ? stop() : start(); });
-  var sT = slider(row, 'Through the jump', 0, DUR, 0.005, tt,
-    function (q) { return fmt(q, 2) + ' s'; },
-    function (q) { stop(); tt = q; draw(); });
-  /* these choose the camera, not the height of anything, so the prewarm
-     sweep must not be allowed to leave one of them pressed */
-  keepOut(seg(row, [['side', 'from the side'], ['front', 'from the front'],
-                    ['iso', 'three-quarter']], 'iso', function (w) {
-    /* view3 maps screen-x to x.cos(az) - y.sin(az), and +x is the way he
-       faces. So az = 0 looks along his left-right axis - that is the SIDE
-       view - and az = -pi/2 puts his left-right axis across the screen,
-       which is the front. Getting these the wrong way round is easy. */
-    st.az = w === 'side' ? 0 : (w === 'front' ? -1.57 : -0.62);
-    st.tilt = w === 'iso' ? 0.26 : 0.12; draw();
-  }));
-
-  dragRotate(u.cv, st, draw);
-  node._draw = draw; node._stop = stop;
-  draw();
+function sledge(c, x, y, S) {
+  c.save(); c.lineJoin = 'round'; c.strokeStyle = light() ? '#59647a' : '#aab7c8'; c.lineWidth = .045 * S; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 1.2 * S, y - .03 * S); c.lineTo(x + 1.15 * S, y - .03 * S); c.quadraticCurveTo(x + 1.32 * S, y - .04 * S, x + 1.36 * S, y - .16 * S); c.stroke();
+  [-.8, .85].forEach(function (u) { c.beginPath(); c.moveTo(x + u * S, y - .04 * S); c.lineTo(x + u * S, y - .24 * S); c.stroke(); });
+  var g = c.createLinearGradient(0, y - .95 * S, 0, y - .15 * S); g.addColorStop(0, shade(BA, .35)); g.addColorStop(1, shade(BA, -.25)); c.fillStyle = g; c.strokeStyle = shade(BA, -.45); c.lineWidth = 2;
+  c.beginPath(); c.moveTo(x - 1.3 * S, y - .22 * S); c.lineTo(x - 1.34 * S, y - .72 * S); c.lineTo(x - .35 * S, y - .78 * S); c.lineTo(x - .2 * S, y - .93 * S); c.quadraticCurveTo(x + .7 * S, y - .92 * S, x + 1.42 * S, y - .42 * S); c.quadraticCurveTo(x + 1.5 * S, y - .26 * S, x + 1.3 * S, y - .22 * S); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = '#fff'; c.globalAlpha = .85; c.lineWidth = .05 * S; c.beginPath(); c.moveTo(x - 1.3 * S, y - .45 * S); c.lineTo(x + 1.12 * S, y - .42 * S); c.stroke(); c.restore();
+}
+D.register('sled', function (node) {
+  var b = fig(node, 660, 560, 430, 560, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, q = s % 9.2, t = Math.min(7, q), v = 100 * t / 90, dist = 50 / 90 * t * t + (q > 7 ? v * (q - 7) : 0), S = p ? 62 : 84, x = p ? 236 : 372, gy = p ? 178 : 196, i, on = q < 7; ax.clear();
+    c.save(); c.fillStyle = light() ? '#dfeaf5' : '#24364f'; c.fillRect(0, gy, W, 34); c.restore(); line(c, [[0, gy], [W, gy]], K.INK, 2.4); for (i = -1; i < 14; i++) { c.fillStyle = K.MUT; c.fillRect((((i * 60 - dist * S * .5) % 780) + 780) % 780 - 60, gy + 14, 6, 9); }
+    sledge(c, x, gy, S); label(c, '90 kg', x - .5 * S, gy - .58 * S, { color: '#fff', size: p ? 16 : 18, align: 'center' }); if (on) { arrow(c, x - 1.38 * S - (p ? 104 : 130), gy - .5 * S, x - 1.38 * S, gy - .5 * S, { color: K.ORG, width: 9 }); label(c, '100 N', x - 1.38 * S - (p ? 54 : 70), gy - .5 * S - 22, { color: K.ORG, size: p ? 17 : 20, align: 'center' }); }
+    if (v > .1) arrow(c, x - .4 * S, gy - 1.18 * S, x - .4 * S + v * (p ? 15 : 20), gy - 1.18 * S, { color: K.BLUE, width: 6 }); label(c, 'v = ' + fmt(v, 2) + ' m/s', x - .4 * S, gy - 1.18 * S - 24, { color: K.BLUE, size: p ? 19 : 24 });
+    part(ax, 58, gy + 86, W - 14, H - 50, 0, 9, 0, 130); ax.frame({ grid: true, xticks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], yticks: [0, 50, 100], xlabel: 'Time (s)' }); label(c, 'Force (N)', 60, gy + 64, { color: K.ORG, size: 17 });
+    ax.rect(0, 0, t, 100, { fill: tint(K.ORG, .26) }); ax.poly([[0, 100], [t, 100]].concat(on ? [] : [[7, 0], [Math.min(9, q), 0]]), { color: K.ORG, width: 4 }); if (t > 2.6) label(c, 'Ft = ' + d0(100 * t) + ' N·s', ax.X(t / 2), ax.Y(50), { size: p ? 17 : 21, align: 'center' });
+  }, 7.0001);
 });
+
+
+/* ============================================================
+   A MEASURED JUMP, with the letters used for the positions
+   a standing still · b smallest force · c fastest downward · d lowest point
+   e fastest upward · f take-off · g highest point · h landing
+   ============================================================ */
+var CP = [['a', .10, 'standing'], ['b', 0.32, 'smallest force'], ['c', .4489, 'fastest down'], ['d', .6422, 'lowest point'], ['e', .9075, 'fastest up'], ['f', .96, 'take-off'], ['g', 1.187, 'highest point'], ['h', 1.4133, 'landing']];
+function atcp(t) { var i = 0; while (i < 7 && t >= CP[i + 1][1] - .012) i++; return i; }
+function jumper(c, x, gy, S, t, o) { o = o || {}; var P = view3(.0, .05, S, x, gy), m, G3 = jump3(c, t, P, o); if (G3 && G3.B) return { x: G3.com[0], y: G3.com[1] }; if (G3) { m = com46(t); return P(m[0], 0, m[2]); } person3(c, function (n) { var v = s46(n, t), r = P(v[0], v[1], v[2]); return [r.x, r.y, r.d]; }, S, o); m = com46(t); return P(m[0], 0, m[2]); }
+function plate(c, x, y, w, K) { c.save(); c.fillStyle = light() ? '#8a94a3' : '#aab7c8'; c.fillRect(x - w / 2, y, w, 9); c.restore(); line(c, [[x - w / 2 - 30, y + 10], [x + w / 2 + 30, y + 10]], K.INK, 2.4); }
+D.register('cmj', function (node, d) {
+  var SM = {}, q = d.q, TE = 1.70, size = { pos: [1180, 420, 430, 620], F: [1180, 520, 430, 640], vs: [1180, 540, 430, 720], body: [560, 520, 430, 440], ends: [660, 480, 430, 420] }[q], b = fig(node, size[0], size[1], size[2], size[3], false), ax = b.ax, RT = { pos: 3.7, F: .5422 / .45, vs: .96 / .45, body: 1.8, ends: 1 }[q];
+  function tm(s) { return Math.min(TE, (s % (TE / .45 + .9)) * .45); }
+  function letters(y, t, K, sz) { CP.forEach(function (p, i) { var x = p[1], v = y(x), on = atcp(t) === i, X = ax.X(x), Y = ax.Y(v), up = 'cdfh'.indexOf(p[0]) < 0; ax.dots([[x, v]], { color: on ? K.ACC : K.INK, r: on ? 7 : 4.5 }); label(ax.c, p[0], X + (p[0] === 'f' || p[0] === 'h' ? 13 : p[0] === 'e' ? -4 : 0), Y + (up ? -17 : 17) * (p[0] === 'h' ? -.2 : 1), { color: on ? K.ACC : K.INK, size: on ? sz + 4 : sz, align: 'center' }); }); }
+  plays(node, function (s) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, t = tm(s), i; ax.clear();
+    if (q === 'pos') {
+      var n = p ? 4 : 8, cw = W / n, S = p ? 84 : 130, now = Math.floor((s % 9.6) / 1.2);
+      CP.forEach(function (a, i) { var x = (i % n + .5) * cw, gy = p ? (i < 4 ? 226 : 536) : 300, on = i === now; plate(c, x, gy, cw * .5, K); keep3(c, SM, i + (p ? 'p' : 'w'), x - S * .8, gy - S * 2.2, S * 1.6, S * 2.35, on ? 1 : .42, function (k, u, v) { jumper(k, u + S * .8, v + S * 2.2, S, a[1], {}); }); label(c, a[0], x, gy + (p ? 36 : 44), { color: on ? K.ACC : K.INK, size: p ? 21 : 26, align: 'center' }); if (p) { var u = a[2].split(' '); label(c, u[0], x, gy + 58, { color: on ? K.INK : K.MUT, size: 15, align: 'center' }); if (u[1]) label(c, u[1], x, gy + 75, { color: on ? K.INK : K.MUT, size: 15, align: 'center' }); } else label(c, a[2], x, gy + 76, { color: on ? K.INK : K.MUT, size: 17, align: 'center' }); });
+      return;
+    }
+    if (q === 'ends') {
+      [[.05, W * .27, 0], [.955, W * .70, 1]].forEach(function (e) { var S = p ? 118 : 172, gy = H - (p ? 52 : 62), g; plate(c, e[1], gy, S * .8, K); g = jumper(c, e[1], gy, S, e[0], { alpha: .85 }); dot(c, g.x, g.y, 6, K.BLUE); if (e[2]) { arrow(c, g.x, g.y, g.x, g.y - S * .74, { color: K.BLUE, width: 8 }); } subt(c, e[2] ? ['v', '2'] : ['v', '1', ' = 0'], e[2] ? g.x - S * .09 : g.x, g.y - (e[2] ? S * .5 : S * .98), { color: K.BLUE, size: p ? 21 : 27, align: e[2] ? 'right' : 'center' }); label(c, e[2] ? 'take-off' : 'at rest', e[1], gy + (p ? 32 : 38), { color: K.MUT, size: p ? 17 : 20, align: 'center' }); });
+      label(c, 'Ft', W * .485, H * .52, { color: K.ORG, size: p ? 22 : 28, align: 'center' }); arrow(c, W * .43, H * .52 + 24, W * .55, H * .52 + 24, { color: K.ORG, width: 6 }); return;
+    }
+    var bx = q === 'body' ? W / 2 : p ? 108 : 150, S = q === 'body' ? (p ? 160 : 205) : p ? 98 : 176, gy = q === 'body' ? H - 40 : p ? 236 : H - 62; plate(c, bx, gy, S * .75, K); jumper(c, bx, gy, S, t); if (q === 'body') return;
+    var k = CP[atcp(t)]; if (p) { label(c, k[0], 236, 116, { color: K.ACC, size: 40 }); label(c, k[2], 236, 152, { size: 18 }); } else { label(c, k[0], bx - 104, 40, { color: K.ACC, size: 40 }); label(c, k[2], bx - 72, 42, { size: 20 }); }
+    var L = p ? 60 : 420, R = W - 12, sz = p ? 16 : 19, G1 = [], pt = function (f) { var a = []; for (i = 0; i <= t * 200; i++) a.push([i / 200, f(i / 200)]); return a; }, all = function (f) { var a = []; for (i = 0; i <= TE * 200; i++) a.push([i / 200, f(i / 200)]); return a; };
+    function graph(y0, y1, lo, hi, f, col, yt, name, yf, last) { part(ax, L, y0, R, y1, 0, TE, lo, hi); ax.frame({ grid: true, xticks: last ? [0, .4, .8, 1.2, 1.6] : [], yticks: yt, yfmt: yf, xlabel: last ? 'Time (s)' : '' }); if (lo < 0) ax.poly([[0, 0], [TE, 0]], { color: K.MUT, width: 1.6 }); label(c, name, L + 2, y0 - 18, { color: col, size: p ? 16 : 18 }); ax.poly(all(f), { color: tint(col, .28), width: 3 }); ax.poly(pt(f), { color: col, width: 4 }); line(c, [[ax.X(t), y0], [ax.X(t), y1]], K.ACC, 2, [5, 5]); letters(f, t, K, sz); }
+    if (q === 'F') { graph(p ? 300 : 40, H - 50, 0, 2400, function (x) { return J46K.at(x).f; }, K.BLUE, [0, 600, 1200, 1800, 2400], 'ground reaction force (N)', d0, true); ax.poly([[0, J46.bw], [TE, J46.bw]], { color: K.MUT, width: 2, dash: [6, 5] }); label(c, 'body weight', p ? ax.X(1.38) : ax.X(1.30), ax.Y(J46.bw) - 14, { color: K.MUT, size: 16, align: 'right' }); }
+    else { var y0 = p ? 294 : 34, h = (H - y0 - 50 - 40) / 2; graph(y0, y0 + h, -2.6, 2.8, function (x) { return J46K.at(x).v; }, K.GRN, [-2, 0, 2], 'velocity (m/s)', d0); graph(y0 + h + 40, H - 50, -.45, .36, function (x) { return J46K.at(x).s; }, K.VIO, [-.4, -.2, 0, .2], 'vertical height (m)', function (v) { return num(v, 1); }, true); }
+  }, RT);
+});
+
+
+/* ============================================================
+   THE JUMP OF THE EXAMPLE PROBLEM
+   The force trace is the one drawn on the original slides, read off point by
+   point (200 values a second, 66.6 kg). Each phase is scaled by less than
+   3 percent so that its area is the impulse in the table: -86.6, 204.1 and
+   -15.0 N s. It ends at take-off, because the landing is not part of the
+   calculation.
+   ============================================================ */
+var JP = { m: 66.6, bw: 66.6 * G, rate: 200, z: [0, 0.4311, 0.8468, 0.8862], J: [-86.6, 204.1, -15.0], net: 102.5, v: 1.54, h: 0.12,
+  F: [
+    653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,653,
+    653,653,650,645,640,634,628,623,617,612,607,600,592,583,571,558,543,525,505,485,465,442,415,385,
+    354,326,299,273,248,224,201,178,157,140,129,119,111,107,106,106,105,107,111,117,124,132,143,162,
+    188,218,245,271,302,342,376,408,438,471,504,539,574,609,645,680,711,737,763,794,827,856,882,907,
+    932,956,980,1004,1028,1050,1071,1089,1106,1123,1140,1157,1175,1193,1210,1226,1242,1257,1271,1285,1299,1313,1327,1340,
+    1352,1360,1367,1370,1369,1365,1360,1355,1347,1337,1325,1312,1299,1285,1273,1261,1251,1242,1233,1227,1221,1218,1216,1215,
+    1218,1222,1225,1224,1224,1224,1223,1219,1215,1209,1204,1197,1189,1181,1174,1163,1148,1129,1104,1072,1023,983,909,834,
+    763,684,599,502,382,290,179,79,27,1,0
+  ] };
+function jpF(t) { var f = Math.max(0, Math.min(JP.F.length - 1.001, t * JP.rate)), a = Math.floor(f); if (t > JP.z[3] - .003) return 0; return JP.F[a] + (JP.F[a + 1] - JP.F[a]) * (f - a); }
+/* the impulse so far, with the three phases at exactly the values of the table */
+var jpI = (function () {
+  var n = 900, dt = JP.z[3] / n, raw = [0], S = [0, 0, 0], i, k, out = [0]; function ph(t) { return t < JP.z[1] ? 0 : t < JP.z[2] ? 1 : 2; }
+  for (i = 0; i < n; i++) { k = (i + .5) * dt; raw[i] = (jpF(k) - JP.bw) * dt; S[ph(k)] += raw[i]; }
+  for (i = 0; i < n; i++) { k = ph((i + .5) * dt); out[i + 1] = out[i] + raw[i] * JP.J[k] / S[k]; }
+  return function (t) { var f = Math.max(0, Math.min(n - .001, t / dt)), a = Math.floor(f); return out[a] + (out[a + 1] - out[a]) * (f - a); };
+})();
+
+/* ============================================================
+   THE EXAMPLE PROBLEM, one step for each slide (data-q)
+   ============================================================ */
+D.register('jump', function (node, d) {
+  var q = d.q, wide = node.classList.contains('wide'), two = q === 'v', b = fig(node, wide ? 1180 : 660, wide ? (q === 'three' ? 330 : q === 'strips' ? 400 : 480) : (two ? 560 : 480), 430, two ? 560 : q === 'all' ? 700 : 400, false), ax = b.ax;
+  var RT = { raw: 0, net: 6, three: 0, strips: 1, areas: 0, v: 3.55, all: 7.4 }[q], TE = b.port ? 1.16 : wide ? 1.0 : 1.08, z = JP.z;
+  function net(t) { return jpF(t) - JP.bw; }
+  function pts(a, e, off) { var o = [], i, n = Math.max(2, Math.ceil((e - a) * 300)); for (i = 0; i <= n; i++) { var t = a + (e - a) * i / n; o.push([t, jpF(t) - off]); } return o; }
+  function frame(x0, y0, x1, y1, off, K, o) { part(ax, x0, y0, x1, y1, 0, TE, o.lo, o.hi); ax.frame({ xticks: o.x ? [.2, .4, .6, .8, 1] : [], xfmt: function (v) { return v.toFixed(1); }, yticks: o.yt, yfmt: d0, grid: true, xlabel: o.x ? 'Time (s)' : '' }); line(ax.c, [[x0, ax.Y(0)], [x1, ax.Y(0)]], K.INK, 1.8); }
+  function phase(i, a, K, upto) { var e = Math.min(upto == null ? 9 : upto, z[i + 1]); if (e <= z[i]) return; ax.c.save(); fillTo(ax, pts(z[i], e, JP.bw), 0, tint(i === 1 ? K.BLUE : K.ORG, a)); ax.c.restore(); }
+  function trace(off, K, e) { var c = ax.c, p = b.port, X = ax.X(z[3]), Y = ax.Y(-off); ax.poly(pts(0, z[3], off), { color: K.INK, width: 3.4 }); ax.dots([[z[3], -off]], { color: K.INK, r: 6 }); if (e !== 0) label(c, 'take-off', X + 11, Y - (off > 1 && off < JP.bw * .98 ? 0 : 14), { color: K.INK, size: p ? 15 : 17 }); }
+  function badge(i, K, on) { var c = ax.c, P = [[.31, -270], [.63, 330], [.905, -330]][i], x = ax.X(P[0]), y = ax.Y(P[1]), col = i === 1 ? K.BLUE : K.ORG; if (i === 2) { x += 14; } c.save(); c.fillStyle = on ? col : light() ? '#fff' : '#16233a'; c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 15, 0, 7); c.fill(); c.stroke(); c.restore(); label(c, String(i + 1), x, y + 1, { color: on ? (light() ? '#fff' : '#0f1a2c') : col, size: 18, align: 'center' }); }
+  plays(node, function (s) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, L = 66, R = W - 14, sz = p ? 16 : 19, i; ax.clear();
+    if (q === 'raw') {
+      frame(L, 40, R, H - 50, 0, K, { lo: 0, hi: 1450, x: 1, yt: [0, 400, 800, 1200] }); label(c, 'Force (N)', L + 2, 18, { size: 17 }); ax.poly([[0, JP.bw], [TE, JP.bw]], { color: K.ACC, width: 2, dash: [6, 5] }); trace(0, K);
+      var X = ax.X(.075); arrow(c, X, ax.Y(330), X, ax.Y(JP.bw), { color: K.ACC, width: 4 }); arrow(c, X, ax.Y(330), X, ax.Y(0), { color: K.ACC, width: 4 }); ['this distance is', 'equal to the', 'jumper’s body', 'weight'].forEach(function (q, i) { label(c, q, ax.X(.02), ax.Y(1360) + i * (p ? 19 : 23), { color: K.ACC, size: p ? 15 : 18 }); }); line(c, [[ax.X(.075), ax.Y(1360) + (p ? 69 : 84)], [X, ax.Y(JP.bw) - 8]], K.ACC, 1.6); label(c, '653 N', R, ax.Y(JP.bw) - 16, { color: K.ACC, size: sz, align: 'right' }); return;
+    }
+    if (q === 'net') {
+      var e = ease(((s % 8) - 1.4) / 2.2), off = JP.bw * e; frame(L, 40, R, H - 50, 0, K, { lo: -750, hi: 1450, x: 1, yt: [-600, 0, 600, 1200] }); label(c, e > .98 ? 'Force − body weight (N)' : 'Force (N)', L + 2, 18, { size: 17 });
+      trace(off, K); ax.poly([[0, JP.bw - off], [TE, JP.bw - off]], { color: K.ACC, width: 2.4, dash: [6, 5] }); label(c, p ? 'BW' : 'body weight', R, ax.Y(JP.bw - off) - 15, { color: K.ACC, size: sz, align: 'right' }); if (e < .99) arrow(c, ax.X(.05), ax.Y(JP.bw - off), ax.X(.05), ax.Y(0), { color: K.ACC, width: 5 }); return;
+    }
+    if (q === 'three' || q === 'areas') {
+      var on = q === 'three' && !still() ? Math.floor((s % 7.2) / 1.8) : 9; frame(L, 34, R, H - 48, JP.bw, K, { lo: -720, hi: 860, x: 1, yt: [-600, -200, 200, 600] }); label(c, 'Force − body weight (N)', L + 2, 14, { size: 17 }); for (i = 0; i < 3; i++) phase(i, on === i ? .62 : .3, K); trace(JP.bw, K);
+      if (q === 'three') for (i = 0; i < 3; i++) badge(i, K, on === i); else { label(c, '−86.6', ax.X(.315), ax.Y(-645), { color: K.ORG, size: p ? 17 : 22, align: 'center' }); label(c, '204.1 N·s', ax.X(.64), ax.Y(290), { color: K.BLUE, size: p ? 18 : 24, align: 'center' }); label(c, '−15.0', ax.X(.915), ax.Y(-330) , { color: K.ORG, size: p ? 17 : 22, plate: true }); } return;
+    }
+    if (q === 'strips') {
+      var dt = [.05, .04, .02, .01, .005][still() ? 2 : Math.floor((s % 11) / 2.2)], S = [0, 0, 0]; frame(L, 34, R, H - 48, JP.bw, K, { lo: -720, hi: 860, x: 1, yt: [-600, -200, 200, 600] }); label(c, 'Force − body weight (N)', L + 2, 14, { size: 17 });
+      for (i = 0; i < 3; i++) { var n = Math.max(1, Math.round((z[i + 1] - z[i]) / dt)), h = (z[i + 1] - z[i]) / n, j, a0 = i ? 0 : .1; for (j = 0; j < n; j++) { var t = z[i] + (j + .5) * h, f = net(t); S[i] += f * h; if (Math.abs(f) > 2) ax.rect(t - h / 2, 0, t + h / 2, f, { fill: tint(i === 1 ? K.BLUE : K.ORG, .3), stroke: dt > .006 ? (i === 1 ? K.BLUE : K.ORG) : null, width: 1.4 }); } }
+      trace(JP.bw, K); label(c, p ? 'strips of ' + d0(dt * 1000) + ' ms' : 'force × ' + d0(dt * 1000) + ' ms, all added up', R, 14, { color: K.INK, size: p ? 15 : 20, align: 'right' }); label(c, num(S[0], 1), ax.X(.31), ax.Y(-640), { color: K.ORG, size: p ? 16 : 20, align: 'center' }); label(c, num(S[1], 1) + ' N·s', ax.X(.63), ax.Y(-90), { color: K.BLUE, size: p ? 16 : 20, align: 'center' }); label(c, num(S[2], 1), ax.X(.925), ax.Y(-330), { color: K.ORG, size: p ? 16 : 20, plate: true }); return;
+    }
+    /* the running total, and the velocity it gives */
+    var T = s % (q === 'all' ? 9 : 5.6), t = Math.min(z[3], T / 4 * 1.0), right = q === 'all' && !p ? 700 : R, h0 = q === 'all' && p ? 230 : H / 2, bot = q === 'all' && p ? 470 : H, J = t >= z[3] - 1e-6 ? JP.net : jpI(t), v; if (Math.abs(J) < .3) J = 0; v = J / JP.m;
+    frame(L, 34, right, h0 - 16, JP.bw, K, { lo: -720, hi: 860, yt: [-600, 0, 600] }); label(c, 'Force − body weight (N)', L + 2, 14, { size: 17 }); for (i = 0; i < 3; i++) phase(i, .34, K, t); trace(JP.bw, K, 0); line(c, [[ax.X(t), 34], [ax.X(t), h0 - 16]], K.ACC, 2, [5, 5]);
+    part(ax, L, h0 + 34, right, bot - 48, 0, TE, -1.6, 2.0); ax.frame({ grid: true, xticks: [.2, .4, .6, .8, 1], xfmt: function (x) { return x.toFixed(1); }, yticks: [-1, 0, 1, 2], yfmt: d0 }); label(c, 'Time (s)', (L + right) / 2, bot - 11, { size: 16.5, align: 'center' }); line(c, [[L, ax.Y(0)], [right, ax.Y(0)]], K.INK, 1.8); label(c, 'velocity (m/s)', L + 2, h0 + 14, { color: K.GRN, size: 17 });
+    var o = []; for (i = 0; i <= t; i += .004) o.push([i, jpI(i) / JP.m]); o.push([t, v]); ax.poly(o, { color: K.GRN, width: 4 }); ax.dots([[t, v]], { color: K.GRN, r: 7 });
+    if (q === 'v') { if (d.name) subt(c, t >= z[3] - 1e-6 ? ['v', '2', ' = 1.54 m/s'] : ['v = ' + num(v, 2) + ' m/s', ''], right, h0 + 14, { color: K.GRN, size: sz, align: 'right' }); else label(c, 'v = ' + num(v, 2) + ' m/s', right, h0 + 14, { color: K.GRN, size: sz, align: 'right' }); if (t > .43) label(c, p ? 'downward' : 'moving downward', ax.X(.415), ax.Y(.32), { color: K.MUT, size: 16, align: 'center' }); return; }
+    var rx = p ? 8 : 750, ry = p ? 500 : 44, st = p ? 46 : 104, big = p ? 19 : 26, sm = p ? 15 : 18, dn = t >= z[3] - 1e-6, A = [['net impulse', num(J, 1) + ' N·s', K.INK, true], ['÷ 66.6 kg = velocity at take-off', num(v, 2) + ' m/s', K.GRN, true], ['maximum height', '0.12 m', K.VIO, T > 5.4]];
+    A.forEach(function (a, i) { var y = ry + i * st * (p ? 1.35 : 1.25); c.save(); if (!a[3]) c.globalAlpha = .15; label(c, i < 2 && !dn ? ['impulse so far', '÷ 66.6 kg = velocity'][i] : a[0], rx, y, { color: K.MUT, size: sm }); label(c, a[1], rx, y + (p ? 26 : 38), { color: a[2], size: big + 6 }); c.restore(); if (i) line(c, [[rx, y - (p ? 21 : 38)], [W - 8, y - (p ? 21 : 38)]], K.GRID, 2); });
+  }, RT);
+});
+
+
+/* ============================================================
+   FROM TAKE-OFF TO THE TOP: 1.54 m/s, 0.157 s, 0.12 m
+   ============================================================ */
+D.register('flight', function (node) {
+  var b = fig(node, 560, 520, 430, 440, false), ax = b.ax, v0 = 1.54, tp = v0 / G;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), W = b.W, H = b.H, p = b.port, t = Math.min(2 * tp, (s % 5) / 3.4 * 2 * tp), f = function (x) { return v0 * x - G / 2 * x * x; }, v = v0 - G * t; ax.clear();
+    part(ax, 66, 50, W - 14, H - 50, 0, .34, 0, .15); ax.frame({ grid: true, xticks: [0, .1, .2, .3], yticks: [0, .04, .08, .12], yfmt: function (y) { return y.toFixed(2); }, xlabel: 'Time after take-off (s)' }); label(c, 'height after take-off (m)', 68, 22, { color: K.VIO, size: 17 });
+    ax.fn(f, { from: 0, to: 2 * tp, color: tint(K.VIO, .3), width: 3 }); ax.fn(f, { from: 0, to: t, color: K.VIO, width: 4.5 }); line(c, [[ax.X(tp), ax.Y(0)], [ax.X(tp), ax.Y(f(tp))], [ax.X(0), ax.Y(f(tp))]], K.MUT, 2, [5, 5]);
+    subt(c, ['v', 'f', ' = 0'], ax.X(tp), ax.Y(f(tp)) - 24, { size: p ? 17 : 20, align: 'center' }); label(c, '0.157 s', ax.X(tp) + 8, ax.Y(.008), { color: K.MUT, size: p ? 16 : 18 }); label(c, '0.12 m', ax.X(.006), ax.Y(f(tp)) - 15, { color: K.VIO, size: p ? 16 : 18 });
+    var x = ax.X(t), y = ax.Y(f(t)); if (Math.abs(v) > .1) arrow(c, x, y, x, y - v * (p ? 42 : 52), { color: K.GRN, width: 6 }); dot(c, x, y, 8, K.VIO);
+  }, tp / (2 * tp) * 3.4);
+});
+
+
+/* ============================================================
+   THE MEASURED JUMP: integrate the force twice
+   ============================================================ */
+D.register('jumpkin', function (node) {
+  var b = fig(node, 1180, 560, 430, 800), ax = b.ax, TE = 1.7, N = 170, cur = 96;
+  function draw(t) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, S = p ? 88 : 168, bx = p ? 92 : 150, gy = p ? 208 : H - 50, L = p ? 62 : 420, R = W - 12, y0 = p ? 262 : 30, gap = 38, h = (H - y0 - 50 - 2 * gap) / 3, k = J46K.at(t), i; ax.clear(); plate(c, bx, gy, S * .75, K); var g = jumper(c, bx, gy, S, t); dot(c, g.x, g.y, 5, K.VIO);
+    if (p) { label(c, t > J46.tTo && t < J46.tLand ? 'in the air' : 'on the plate', 212, 82, { size: 18 }); label(c, 'F = ' + fmt(k.f, 0) + ' N', 212, 110, { color: K.BLUE, size: 18 }); label(c, 'v = ' + num(k.v, 2) + ' m/s', 212, 136, { color: K.GRN, size: 18 }); label(c, 'height ' + num(k.s, 2) + ' m', 212, 162, { color: K.VIO, size: 18 }); }
+    function G3(n, lo, hi, f, col, yt, name, yf, last) { var a = y0 + n * (h + gap), pt = [], al = []; part(ax, L, a, R, a + h, 0, TE, lo, hi); for (i = 0; i <= TE * 200; i++) { var x = i / 200; al.push([x, f(x)]); if (x <= t) pt.push([x, f(x)]); }
+      if (n < 2) fillTo(ax, pt, n ? 0 : J46.bw, tint(col, .22)); ax.frame({ grid: true, xticks: last ? [0, .4, .8, 1.2, 1.6] : [], yticks: yt, yfmt: yf, xlabel: last ? 'Time (s)' : '' }); line(c, [[L, ax.Y(n ? 0 : J46.bw)], [R, ax.Y(n ? 0 : J46.bw)]], K.MUT, 1.8, n ? null : [6, 5]); label(c, name, L + 2, a - 16, { color: col, size: p ? 16 : 17 }); ax.poly(al, { color: tint(col, .28), width: 3 }); ax.poly(pt, { color: col, width: 4 }); line(c, [[ax.X(t), a], [ax.X(t), a + h]], K.ACC, 2, [5, 5]); }
+    G3(0, 0, 2400, function (x) { return J46K.at(x).f; }, K.BLUE, [0, 1200, 2400], 'force (N)', d0); if (!p) label(c, 'area ÷ mass = ' + num(k.v, 2) + ' m/s', R, y0 - 16, { color: K.GRN, size: 18, align: 'right' });
+    G3(1, -2.6, 2.8, function (x) { return J46K.at(x).v; }, K.GRN, [-2, 0, 2], 'velocity (m/s)', d0); if (!p) label(c, 'area = ' + num(k.s, 2) + ' m', R, y0 + h + gap - 16, { color: K.VIO, size: 18, align: 'right' });
+    G3(2, -.45, .36, function (x) { return J46K.at(x).s; }, K.VIO, [-.4, 0, .3], p ? 'centre of mass (m)' : 'height of the centre of mass (m)', function (v) { return num(v, 1); }, true); var m = []; for (i = 0; i <= t * 200; i++) m.push([i / 200, J46K.at(i / 200).c]); ax.poly(m, { color: K.ORG, width: 3, dash: [3, 7] }); label(c, 'measured with markers', R, y0 + 2 * (h + gap) - 16, { color: K.ORG, size: p ? 15 : 18, align: 'right' });
+  }
+  selfslide(node, b.ctl, 'Through the jump', N, 96, function (v) { return fmt(v / 100, 2) + ' s'; }, function (v) { cur = v; draw(v / 100); }, function (q) { return Math.min(N, (q % 5.6) / 4.6 * N); });
+  node._draw = function () { draw(cur / 100); }; draw(cur / 100);
+});
+
+
+/* ============================================================
+   HOW HIGH: from the impulse, and from the time in the air
+   ============================================================ */
+D.register('jumpcheck', function (node) {
+  var b = fig(node, 1180, 560, 430, 720, false), ax = b.ax, vt = J46K.at(J46.tTo).v, hV = vt * vt / 2 / G, T = J46.tLand - J46.tTo, hT = G * T * T / 8;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, q = s % 9, i, a = [], g1 = p ? 262 : 270, L = 62, R = W - 12, one = Math.min(1, q / 2.4), two = Math.max(0, Math.min(1, (q - 3.4) / 1.4)); ax.clear();
+    part(ax, L, 36, R, g1, 0, 1.7, 0, 2400); var e = one * J46.tTo; for (i = 0; i <= e * 200; i++) a.push([i / 200, J46K.at(i / 200).f]); fillTo(ax, a, J46.bw, tint(K.BLUE, .3)); if (two) ax.rect(J46.tTo, 0, J46.tTo + T * two, 1500, { fill: tint(K.ORG, .22) });
+    ax.frame({ grid: true, xticks: [0, .4, .8, 1.2, 1.6], yticks: [0, 600, 1200, 1800, 2400], yfmt: d0 }); label(c, 'force (N)', L + 2, 16, { size: 17 }); label(c, 'Time (s)', R, g1 + (p ? 40 : 42), { size: 16, align: 'right' }); ax.poly([[0, J46.bw], [1.7, J46.bw]], { color: K.MUT, width: 2, dash: [6, 5] }); a = []; for (i = 0; i <= 340; i++) a.push([i / 200, J46K.at(i / 200).f]); ax.poly(a, { color: K.INK, width: 3.2 });
+    if (two === 1) { var y = ax.Y(1000); arrow(c, ax.X(J46.tTo + T / 2), y, ax.X(J46.tTo), y, { color: K.ORG, width: 3 }); arrow(c, ax.X(J46.tTo + T / 2), y, ax.X(J46.tLand), y, { color: K.ORG, width: 3 }); label(c, fmt(T, 3) + ' s', ax.X(J46.tTo + T / 2), y - 20, { color: K.ORG, size: p ? 16 : 20, align: 'center' }); }
+    [[0, 'from the impulse', 'v = area ÷ mass = ' + fmt(vt, 2) + ' m/s', 'h = v² / 2g', hV, K.BLUE, one === 1], [1, 'from the flight time', 'T = ' + fmt(T, 3) + ' s', 'h = gT² / 8', hT, K.ORG, two === 1]].forEach(function (r) {
+      var x = p ? 8 : r[0] ? 640 : 62, y = p ? g1 + 76 + r[0] * 196 : g1 + 74, k = p ? 460 : 640, sz = p ? 18 : 22; c.save(); if (!r[6]) c.globalAlpha = .15; label(c, r[1], x, y, { color: r[5], size: sz + 1 }); label(c, r[2], x, y + (p ? 30 : 36), { size: sz - 1 }); label(c, r[3], x, y + (p ? 58 : 68), { size: sz - 1 }); label(c, fmt(r[4] * 100, 1) + ' cm', x, y + (p ? 98 : 122), { color: r[5], size: p ? 32 : 44 });
+      var bx = p ? 340 : x + 400, by = p ? y + 126 : H - 30; c.fillStyle = tint(r[5], .3); c.fillRect(bx - 38, by - r[4] * k, 76, r[4] * k); line(c, [[bx - 38, by - r[4] * k], [bx + 38, by - r[4] * k]], r[5], 4); line(c, [[bx - 60, by], [bx + 60, by]], K.INK, 2); c.restore();
+    });
+  }, 8);
+});
+
+
+/* ============================================================
+   THE MEASURED JUMP IN THREE DIMENSIONS, drag to turn it
+   ============================================================ */
+D.register('jump3d', function (node) {
+  var b = fig(node, 1180, 520, 430, 680), ax = b.ax, st = { az: -.75, tilt: .22 }, TE = 1.7, N = 170, cur = 60;
+  function draw(t) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, S = p ? 168 : 205, P = view3(st.az, st.tilt, S, p ? W / 2 : 300, p ? 372 : 452), i, a = [], bpt; ax.clear(); s46Floor(c, P, K, 1.2, .4);
+    var F = J46K.at(t).f, m = com46(t); bpt = P(m[0], m[1], 0); if (!jump3(c, t, P, { who: 'kenji' })) person3(c, function (n) { var v = s46(n, t), r = P(v[0], v[1], v[2]); return [r.x, r.y, r.d]; }, S, {}); if (F > 20) { c.save(); c.globalAlpha = .85; arrow(c, bpt.x, bpt.y, bpt.x, bpt.y - F / J46.bw * S * .42, { color: K.ACC, width: 8 }); c.restore(); } label(c, 'drag to turn', p ? W / 2 : 300, p ? 452 : H - 12, { color: K.MUT, size: 16, align: 'center' });
+    part(ax, p ? 62 : 640, p ? 492 : 60, W - 12, H - (p ? 46 : 56), 0, TE, 0, 2400); ax.frame({ grid: true, xticks: [0, .4, .8, 1.2, 1.6], yticks: p ? [0, 1200, 2400] : [0, 600, 1200, 1800, 2400], yfmt: d0, xlabel: 'Time (s)' }); label(c, 'ground reaction force (N)', p ? 64 : 642, p ? 474 : 38, { color: K.BLUE, size: 17 }); for (i = 0; i <= 340; i++) a.push([i / 200, J46K.at(i / 200).f]); ax.poly([[0, J46.bw], [TE, J46.bw]], { color: K.MUT, width: 2, dash: [6, 5] }); ax.poly(a, { color: tint(K.BLUE, .3), width: 3 }); ax.poly(a.slice(0, Math.floor(t * 200) + 1), { color: K.BLUE, width: 4 }); ax.dots([[t, F]], { color: K.ACC, r: 7 }); label(c, F > 5 ? fmt(F, 0) + ' N' : 'in the air', W - 14, p ? 474 : 38, { color: K.ACC, size: 18, align: 'right' });
+  }
+  function re() { draw(cur / 100); }
+  selfslide(node, b.ctl, 'Through the jump', N, 60, function (v) { return fmt(v / 100, 2) + ' s'; }, function (v) { cur = v; re(); }, function (q) { return Math.min(N, (q % 5.2) / 4.2 * N); });
+  keepOut(seg(ctlRow(b.ctl), [['s', 'from the side'], ['f', 'from the front'], ['q', 'three-quarter']], 'q', function (k) { st.az = { s: 0, f: -Math.PI / 2, q: -.75 }[k]; st.tilt = k === 'q' ? .22 : .05; re(); })); dragRotate(b.cv, st, re);
+  node._draw = re; re();
+});
+
+
+/* ============================================================
+   TEN ACTIVITIES ON ONE FORCE PLATE
+   The record of Headon & Curwen (2001), read off the figure on the original
+   slide, 50 values a second in body weights, and turned the right way up.
+   ============================================================ */
+var ACT = { rate: 50, at: [0, .78, 2.26, 4.79, 5.14, 6.23, 6.54, 7.38, 9.4, 10.66, 11.48],
+  name: ['Static (feet only)', 'Rise to stand', 'Static (stand)', 'Crouch', 'Jump', 'Static (no load)', 'Drop-landing', 'Static (stand)', 'Sit', 'Static (feet only)'],
+  F: [
+    0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.28,0.27,0.27,0.28,0.27,0.27,0.27,0.27,0.27,0.27,
+    0.27,0.27,0.27,0.27,0.27,0.28,0.28,0.28,0.28,0.28,0.27,0.27,0.26,0.26,0.25,0.24,0.24,0.23,0.21,0.2,0.19,0.18,0.16,0.15,
+    0.14,0.14,0.13,0.12,0.12,0.11,0.12,0.13,0.14,0.15,0.17,0.22,0.26,0.35,0.46,0.49,0.74,0.91,0.97,1.04,1.06,1.08,1.11,1.11,
+    1.12,1.12,1.11,1.11,1.1,1.09,1.08,1.07,1.06,1.05,1.05,1.04,1.04,1.03,1.03,1.02,1.03,1.03,1,1,0.97,0.92,0.86,0.82,
+    0.77,0.71,0.67,0.63,0.64,0.66,0.71,0.73,0.75,0.77,0.81,0.85,0.87,0.89,0.89,0.92,0.94,0.95,0.95,0.96,0.97,0.98,0.99,0.99,
+    1,1.01,1.01,1.01,1.01,1.02,1.01,1.01,1.01,1,1,1,1,1,1.01,1.01,1.02,1.02,1.02,1.02,1.02,1.02,1.02,1.01,
+    1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1,1,1,0.99,0.99,0.99,0.99,0.99,0.99,0.99,1,1,1,1.01,1.01,1.01,
+    1.01,1.01,1.01,1,1,1,1,1,1,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1,1.01,1.01,1.01,1,1,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.99,0.99,0.99,0.99,0.99,0.99,0.99,
+    0.99,0.99,1,1,1,1,1,1,1,1,1,0.99,0.99,0.99,0.99,0.99,0.99,1,1,1,1,1.02,1,1,
+    0.99,0.99,0.96,0.95,0.92,0.74,0.74,0.61,0.53,0.47,0.45,0.5,0.58,0.61,0.63,0.66,0.74,0.82,0.9,0.93,0.97,1.02,1.07,1.09,
+    1.13,1.13,1.13,1.16,1.15,1.16,1.17,1.17,1.18,1.18,1.19,1.17,1.19,1.2,1.22,1.23,1.26,1.29,1.32,1.36,1.39,1.41,1.41,1.43,
+    1.45,1.47,1.46,1.47,1.46,1.47,1.48,1.49,1.51,1.53,1.57,1.63,1.67,1.73,1.79,1.79,1.44,0.74,0.1,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.09,1.16,1.19,2.19,2.4,
+    2.46,2.3,2.05,1.92,1.89,1.85,1.59,1.39,1.33,1.25,1.06,1.02,0.93,0.91,0.93,0.92,0.91,0.9,0.9,0.89,0.88,0.88,0.87,0.85,
+    0.84,0.85,0.87,0.88,0.92,0.98,1.03,1.03,1.03,1.03,1.02,1.01,1,1,1,0.99,0.99,0.99,0.99,0.99,0.99,0.99,0.99,1,
+    1,1,1,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,
+    1.01,1.01,1.01,1.01,1.02,1.01,1.01,1.02,1.01,1.01,1.01,1.01,1.01,1,1,1,1,1,1.01,1.01,1.01,1.01,1.01,1.01,
+    1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.02,1.02,1.02,1.02,1.01,1.02,1.02,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,
+    1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1.01,1,1,0.99,0.98,0.97,0.96,0.94,0.94,0.93,0.91,0.88,0.85,
+    0.82,0.78,0.75,0.74,0.74,0.74,0.78,0.79,0.81,0.83,0.85,0.86,0.88,0.89,0.91,0.92,0.93,0.94,0.94,0.96,0.96,0.99,1.01,1.02,
+    1.06,1.11,1.15,1.16,1.17,1.21,1.22,1.16,1.08,0.96,0.88,0.82,0.78,0.76,0.71,0.59,0.32,0.25,0.25,0.23,0.22,0.21,0.19,0.17,
+    0.16,0.15,0.14,0.13,0.12,0.11,0.11,0.11,0.1,0.1,0.1,0.09,0.09,0.09,0.08,0.08,0.08,0.08,0.09,0.09,0.09,0.09,0.1,0.1,
+    0.1,0.11,0.11,0.11,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.13,0.13,0.13,0.13,0.14,0.14,0.15,0.15
+  ] };
+
+function actF(t) { var f = Math.max(0, Math.min(ACT.F.length - 1.001, t * ACT.rate)), a = Math.floor(f); return ACT.F[a] + (ACT.F[a + 1] - ACT.F[a]) * (f - a); }
+/* a body that sits, stands, crouches and jumps, from the side: hip height z and
+   position x behind the ankle, trunk lean, height of the feet and arm angle */
+function actPose(t) {
+  function mix(a, b, u) { var o = {}, e = ease(u); for (var k in a) o[k] = a[k] + (b[k] - a[k]) * e; return o; }
+  var sit = { x: -.40, z: .50, l: .10, f: 0, a: .5 }, lean = { x: -.30, z: .56, l: .75, f: 0, a: .7 }, st = { x: -.01, z: .93, l: .02, f: 0, a: .06 }, cr = { x: -.22, z: .64, l: .62, f: 0, a: -.7 }, to = { x: .02, z: .945, l: .06, f: 0, a: 2.2 }, ld = { x: -.20, z: .68, l: .5, f: 0, a: .8 }, q;
+  if (t < .78) return sit; if (t < 1.25) return mix(sit, lean, (t - .78) / .47); if (t < 2.15) return mix(lean, st, (t - 1.25) / .85); if (t < 4.75) return st;
+  if (t < 5.30) return mix(st, cr, (t - 4.75) / .55); if (t < 6.10) return mix(cr, to, (t - 5.45) / .65); if (t < 6.64) { q = (t - 6.10) / .54; var o = mix(to, { x: -.02, z: .92, l: .12, f: 0, a: 1.4 }, q); o.f = 9.81 / 2 * .54 * .54 * q * (1 - q); return o; }
+  if (t < 6.88) return mix({ x: -.02, z: .92, l: .12, f: 0, a: 1.4 }, ld, (t - 6.64) / .24); if (t < 7.5) return mix(ld, st, (t - 6.88) / .6); if (t < 9.4) return st; if (t < 10.1) return mix(st, lean, (t - 9.4) / .85); if (t < 10.66) return mix(mix(st, lean, .82), sit, (t - 10.1) / .5); return sit;
+}
+function actBody(c, x, gy, S, t, o) {
+  var q = actPose(t), J = {}, L1 = .435, L2 = .435, an = [-.06, .09 + q.f], hp = [q.x, q.z + q.f], dx = hp[0] - an[0], dz = hp[1] - an[1], r = Math.min(.868, Math.hypot(dx, dz)), th = Math.atan2(dz, dx), be = Math.acos(Math.min(1, r / 2 / L1)), kn = [an[0] + L2 * Math.cos(th - be), an[1] + L2 * Math.sin(th - be)], sh = [hp[0] + .50 * Math.sin(q.l), hp[1] + .50 * Math.cos(q.l)], hd = [sh[0] + .27 * Math.sin(q.l * .6), sh[1] + .27 * Math.cos(q.l * .6)], el2 = [sh[0] + .29 * Math.sin(q.a), sh[1] - .29 * Math.cos(q.a)], wr = [el2[0] + .25 * Math.sin(q.a + .45), el2[1] - .25 * Math.cos(q.a + .45)], drop = q.f > .02 ? Math.min(.09, q.f) : 0;
+  [['L', 1, .02], ['R', -1, -.02]].forEach(function (s) { function pt(p, e) { return [x + (p[0] + (e || 0)) * S, gy - p[1] * S, s[1]]; } J['hip' + s[0]] = pt(hp, s[2]); J['knee' + s[0]] = pt(kn, s[2]); J['ank' + s[0]] = pt(an, s[2]); J['heel' + s[0]] = pt([-.12, .035 + q.f], s[2]); J['mt' + s[0]] = pt([.07, .035 + q.f - drop * .6], s[2]); J['toe' + s[0]] = pt([.13, .03 + q.f - drop], s[2]); J['sh' + s[0]] = pt(sh, s[2] * 2); J['el' + s[0]] = pt(el2, s[2] * 2); J['wr' + s[0]] = pt(wr, s[2] * 2); });
+  J.neck = [x + (sh[0] + .03 * Math.sin(q.l)) * S, gy - (sh[1] + .06) * S, 0]; J.head = [x + hd[0] * S, gy - hd[1] * S, 0]; if (!poseSag(c, function (n) { return J[n]; }, S, { who: 'joseph', k: 1.03, dir: 1 })) person3(c, function (n) { return J[n]; }, S, o);
+}
+D.register('activity', function (node, d) {
+  var quiz = d.q === 'quiz', b = quiz ? fig(node, 1180, 500, 430, 620) : fig(node, 1180, 440, 430, 380, false), ax = b.ax, TE = 11.48, show = still(), cur = 5.6;
+  function draw(s) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, g1 = quiz ? (p ? 330 : 296) : H - 50, L = p ? 48 : 62, t = still() ? 5.75 : Math.min(TE, (s % 25) / 23 * TE), i, a = [], k = 0; while (k < 9 && t >= ACT.at[k + 1]) k++; ax.clear(); part(ax, L, 58, W - 12, g1, 0, 11.6, -.1, 3);
+    ACT.at.slice(0, 10).forEach(function (x, i) { var e = ACT.at[i + 1], on = quiz && i === k; if (on) ax.rect(x, -.1, e, 3, { fill: tint(K.ACC, .13) }); if (i) line(c, [[ax.X(x), 58], [ax.X(x), g1]], K.MUT, 1.3, [3, 5]); label(c, String(i + 1), ax.X((x + e) / 2), 74, { color: on ? K.ACC : K.INK, size: p ? 15 : 19, align: 'center' }); });
+    ax.frame({ grid: false, xticks: [0, 2, 4, 6, 8, 10], yticks: [0, 1, 2], xlabel: quiz ? '' : 'Time (s)' }); label(c, 'force (body weights)', L + 2, 34, { size: 17 }); if (quiz) label(c, 'Time (s)', W - 12, 34, { color: K.MUT, size: 16, align: 'right' }); ax.poly([[0, 1], [11.6, 1]], { color: K.BLUE, width: 2, dash: [6, 5] });
+    for (i = 0; i < ACT.F.length; i++) a.push([i / ACT.rate, ACT.F[i]]); ax.poly(a, { color: K.INK, width: 3 }); if (!quiz) return;
+    line(c, [[ax.X(t), 58], [ax.X(t), g1]], K.ACC, 2.4); ax.dots([[t, actF(t)]], { color: K.ACC, r: 7 });
+    var S = p ? 108 : 74, gy = H - (p ? 14 : 14), x = p ? 130 : Math.max(170, Math.min(W - 330, ax.X(t) + 12)); line(c, [[p ? 20 : 40, gy], [p ? 240 : W - 12, gy]], K.INK, 2.4);
+    if (show) { if (t < 2.0 || t > 9.4) { c.save(); c.fillStyle = light() ? '#b9a48c' : '#7a6a55'; c.fillRect(x - .62 * S, gy - .44 * S, .42 * S, .06 * S); c.fillRect(x - .60 * S, gy - .40 * S, .05 * S, .40 * S); c.fillRect(x - .27 * S, gy - .40 * S, .05 * S, .40 * S); c.restore(); } actBody(c, x, gy, S, t, {}); }
+    else { c.save(); c.strokeStyle = K.MUT; c.lineWidth = 2.4; c.setLineDash([6, 6]); c.beginPath(); c.arc(x, gy - S * .95, S * .6, 0, 7); c.stroke(); c.restore(); label(c, '?', x, gy - S * .95, { color: K.ACC, size: S * .7, align: 'center' }); }
+    label(c, String(k + 1), p ? 250 : x + S * .95, gy - S * (p ? 1.45 : 1.18), { color: K.ACC, size: p ? 26 : 30 }); label(c, show ? ACT.name[k] : 'which activity?', p ? 250 : x + S * .95 + (k > 8 ? 46 : 28), gy - S * (p ? 1.45 : 1.18) + (p ? 28 : 0), { size: p ? 17 : 24 }); label(c, num(Math.max(0, actF(t)), 2) + ' body weights', p ? 250 : x + S * .95, gy - S * (p ? 1.45 : 1.18) + (p ? 54 : 34), { color: K.MUT, size: p ? 16 : 19 });
+  }
+  if (!quiz) { node._draw = function () { draw(0); }; draw(0); return; }
+  var btn = el('button', 'ibtn'); btn.innerHTML = show ? 'Hide the activities' : 'Show the activities'; btn.setAttribute('data-unsafe', '1'); btn.addEventListener('click', function () { show = !show; btn.innerHTML = show ? 'Hide the activities' : 'Show the activities'; node._draw(); }); ctlRow(b.ctl).appendChild(btn);
+  plays(node, draw, 11.5);
+});
+
+
+/* ============================================================
+   FRICTION: two rough surfaces, and what happens where they touch
+   ============================================================ */
+D.register('rough', function (node) {
+  var b = fig(node, 660, 520, 430, 480, false), ax = b.ax;
+  function lo(u) { return 3 * Math.sin(u * .061) + 5 * Math.sin(u * .137 + 1) + 4 * Math.sin(u * .29 + 2) + 1.6 * Math.sin(u * .61); }
+  function up(u) { return 2.6 * Math.sin(u * .053 + 2) + 5 * Math.sin(u * .121 + .4) + 3.6 * Math.sin(u * .33) + 1.6 * Math.sin(u * .57 + 1); }
+  plays(node, function (s) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, g = light() ? 1 : .82, move = 60 * (1 - Math.cos(s * .45)), bw = p ? 150 : 220, bh = p ? 84 : 118, gy = H - (p ? 74 : 86), bx = (p ? 18 : 26) + move * (p ? .5 : .8), R = p ? 128 : 162, cx = W - R - (p ? 8 : 14), cy = R + 10, i, U = [], Lw = [], lift = -99, z = p ? 1.55 : 1.9; ax.clear();
+    var A = light() ? '#6d86a6' : '#7f98b8', B = light() ? '#b9925f' : '#9a7a50'; c.fillStyle = B; c.fillRect(0, gy, W, H - gy); c.fillStyle = A; c.fillRect(bx, gy - bh, bw, bh); line(c, [[0, gy], [W, gy]], shade(B, -.35), 2.4);
+    if (Math.abs(Math.sin(s * .45)) > .15) { var dr = Math.sin(s * .45) > 0 ? 1 : -1, mx = bx + bw / 2; arrow(c, mx - dr * 34, gy - bh / 2, mx + dr * 34, gy - bh / 2, { color: '#ffffff', width: 6 }); }
+    var fx = bx + bw * .72, fr = p ? 11 : 14; c.save(); c.strokeStyle = K.ACC; c.lineWidth = 2.4; c.beginPath(); c.arc(fx, gy, fr, 0, 7); c.stroke(); var an = Math.atan2(cy - gy, cx - fx), of = Math.acos((R - fr) / Math.hypot(cx - fx, cy - gy)); [1, -1].forEach(function (g) { var q = an + g * (Math.PI - of) ; c.beginPath(); c.moveTo(fx + fr * Math.cos(q), gy + fr * Math.sin(q)); c.lineTo(cx + R * Math.cos(q), cy + R * Math.sin(q)); c.stroke(); }); c.restore();
+    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fillStyle = light() ? '#eef3f8' : '#0f1a2c'; c.fill(); c.clip(); var sh = move * 3.2; for (i = -R - 4; i <= R + 4; i += 2) { Lw.push([i, lo((i + move * 0) / z) * z]); U.push([i, up((i - sh) / z) * z]); if (Math.abs(i) < R * .84) lift = Math.max(lift, lo(i / z) * z + up((i - sh) / z) * z); }
+    /* lower surface: height lo above the middle; upper surface hangs down by up from its own middle, resting where they first touch */
+    c.fillStyle = B; c.beginPath(); c.moveTo(cx - R - 6, cy + R + 6); Lw.forEach(function (q) { c.lineTo(cx + q[0], cy + 14 - q[1]); }); c.lineTo(cx + R + 6, cy + R + 6); c.fill(); c.fillStyle = A; c.beginPath(); c.moveTo(cx - R - 6, cy - R - 6); U.forEach(function (q) { c.lineTo(cx + q[0], cy + 14 - lift + q[1]); }); c.lineTo(cx + R + 6, cy - R - 6); c.fill();
+    var last = -999; Lw.forEach(function (q, i) { if (lift - q[1] - U[i][1] < 4.5 * z / 1.9 && Math.abs(q[0]) < R * .86 && q[0] - last > 18) { last = q[0]; c.fillStyle = K.ACC; c.beginPath(); c.arc(cx + q[0], cy + 14 - q[1], p ? 6 : 7.5, 0, 7); c.fill(); } }); c.restore(); c.save(); c.strokeStyle = K.ACC; c.lineWidth = 3.4; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.restore();
+    c.fillStyle = K.ACC; c.beginPath(); c.arc(p ? 18 : 24, p ? 24 : 32, 7, 0, 7); c.fill(); label(c, 'contact', p ? 32 : 40, p ? 24 : 32, { color: K.ACC, size: p ? 16 : 19 });
+  }, 2.4);
+});
+
+
+/* ============================================================
+   STATIC AND KINETIC FRICTION: one push, one friction force
+   data-q: static, grow, max, kin (no numbers), rock (the example), free
+   ============================================================ */
+function crateBox(c, x, y, w, h) {
+  var A = light() ? '#c99a62' : '#a87f4f', Dk = shade(A, -.38); c.save(); c.fillStyle = A; c.fillRect(x, y - h, w, h); c.strokeStyle = shade(A, -.2); c.lineWidth = 1.6; for (var i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x, y - h * i / 6); c.lineTo(x + w, y - h * i / 6); c.stroke(); }
+  var t = w * .11; c.strokeStyle = shade(A, -.24); c.lineWidth = t; c.beginPath(); c.moveTo(x + t * .8, y - h + t * .8); c.lineTo(x + w - t * .8, y - t * .8); c.stroke(); c.strokeStyle = shade(A, .1); c.lineWidth = t; c.strokeRect(x + t / 2, y - h + t / 2, w - t, h - t); c.strokeStyle = Dk; c.lineWidth = 1.6; c.strokeRect(x, y - h, w, h); c.strokeRect(x + t, y - h + t, w - 2 * t, h - 2 * t); c.fillStyle = Dk; [[.055, .055], [.945, .055], [.055, .945], [.945, .945]].forEach(function (q) { c.beginPath(); c.arc(x + w * q[0], y - h * q[1], 2.4, 0, 7); c.fill(); }); c.restore();
+}
+function rock(c, x, y, S) { /* a curling stone, x in the middle, y the ice */
+  c.save(); c.lineJoin = 'round'; var g = c.createLinearGradient(0, y - .5 * S, 0, y); g.addColorStop(0, '#a9b0ba'); g.addColorStop(1, '#5a616d'); c.fillStyle = g; c.strokeStyle = '#3c424c'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(x - .42 * S, y - 1); c.bezierCurveTo(x - .78 * S, y - .02 * S, x - .78 * S, y - .46 * S, x - .42 * S, y - .48 * S); c.lineTo(x + .42 * S, y - .48 * S); c.bezierCurveTo(x + .78 * S, y - .46 * S, x + .78 * S, y - .02 * S, x + .42 * S, y - 1); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x - .67 * S, y - .28 * S, 1.34 * S, .07 * S); c.strokeStyle = c.fillStyle = '#c0392b'; c.lineWidth = .11 * S; c.lineCap = 'round'; c.beginPath(); c.ellipse(x, y - .5 * S, .36 * S, .06 * S, 0, Math.PI, 0); c.fill(); c.beginPath(); c.moveTo(x - .16 * S, y - .55 * S); c.lineTo(x - .12 * S, y - .72 * S); c.lineTo(x + .22 * S, y - .72 * S); c.stroke(); c.restore();
+}
+var FRI = { curl: [.3, .05], rub: [1, .8], ice: [.005, .003], box: [.5, .32] };
+D.register('crate', function (node, d) {
+  var q = d.q, free = q === 'free', num2 = free || q === 'rock', solo = q === 'static', b = free ? fig(node, 1180, 440, 430, 620) : fig(node, 660, solo ? 440 : 560, 430, solo ? 340 : 520, false), ax = b.ax, k = q === 'free' || q === 'rock' ? 'curl' : 'box', N = num2 ? 90 : 100, Fa = 0, sl = 0, vs = 0, last = 0, raf, auto = true, t0 = 0, X0;
+  function fr(F) { var m = FRI[k], M = m[0] * N; return F > M + 1e-9 ? m[1] * N : F; }
+  function draw() {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, m = FRI[k], M = m[0] * N, Mk = m[1] * N, f = fr(Fa), mv = Fa > M + 1e-9, sw = free && !p ? 560 : W, gy = solo ? H - (p ? 92 : 120) : free && !p ? H - 118 : p ? 158 : 196, S = p ? 92 : solo ? 205 : 126, ice = k === 'curl' || k === 'ice', x = sw * (p ? .5 : .48) - S / 2 + Math.min(sl, p ? 60 : 110), kf = (p ? 1.05 : solo ? 3 : 1.5) * (free ? (p ? .85 : 1.12) : num2 ? (p ? 2.2 : 3.2) : 1), sz = p ? 16 : 20; ax.clear();
+    c.save(); c.beginPath(); c.rect(0, 0, sw, H); c.clip(); c.fillStyle = ice ? (light() ? '#dcebf7' : '#22405f') : (light() ? '#e4e8e2' : '#24364f'); c.fillRect(0, gy, sw, 26); line(c, [[0, gy], [sw, gy]], K.INK, 2.4); for (var i = 0; i < 16; i++) { c.fillStyle = K.MUT; c.fillRect(i * 52 + 14, gy + 9, 5, 8); }
+    if (k === 'curl') rock(c, x + S / 2, gy, S * .95); else if (k === 'ice') { c.fillStyle = light() ? '#8a94a3' : '#aab7c8'; c.strokeStyle = K.INK; c.lineWidth = 1.8; c.fillRect(x, gy - S * .62, S, S * .62); c.strokeRect(x, gy - S * .62, S, S * .62); label(c, 'steel', x + S / 2, gy - S * .31, { color: light() ? '#fff' : '#0f1a2c', size: sz, align: 'center' }); } else if (k === 'rub') { c.fillStyle = '#2f3642'; c.fillRect(x, gy - S * .62, S, S * .62); label(c, 'rubber', x + S / 2, gy - S * .31, { color: '#fff', size: sz, align: 'center' }); } else crateBox(c, x, gy, S, S);
+    /* the push and the friction are drawn on one line, close to the ground */
+    var y = gy - (solo ? 26 : 17), e = k === 'curl' ? S * .16 : 0, a0 = x - e - 4, a1 = x + S + e + 4; if (Fa > .4) { arrow(c, a0 - Math.max(16, Fa * kf), y, a0, y, { color: K.BLUE, width: p ? 7 : 9 }); if (num2) label(c, d0(Fa) + ' N', a0 - Math.max(16, Fa * kf) / 2, y - 22, { color: K.BLUE, size: sz, align: 'center', plate: true }); else subt(c, ['F', 'applied'], a0 - Math.max(p ? 34 : 50, Fa * kf / 2), y - (p ? 20 : 26), { color: K.BLUE, size: sz + 1, align: 'center' }); }
+    if (f > .2 && Fa > .4) { arrow(c, a1 + Math.max(10, f * kf), y, a1, y, { color: K.ACC, width: p ? 7 : 9 }); if (num2) label(c, (f < 1 && mv ? fmt(f, 2) : mv ? d1(f) : d0(f)) + ' N', a1 + Math.max(p ? 26 : 34, f * kf / 2), y - 22, { color: K.ACC, size: sz, align: 'center', plate: true }); else subt(c, ['F', mv ? 'kfr' : q === 'max' && Fa > M - .5 ? 'msfr' : 'sfr'], a1 + Math.max(p ? 26 : 38, f * kf / 2), y - (p ? 20 : 26), { color: K.ACC, size: sz + 1, align: 'center' }); }
+    if (q === 'max' || q === 'kin') { var cx = x + S / 2; arrow(c, cx, gy, cx, gy - S - (p ? 26 : 40), { color: K.GRN, width: p ? 5 : 7 }); label(c, 'N', cx + (p ? 13 : 18), gy - S - (p ? 14 : 24), { color: K.GRN, size: sz + 2 }); }
+    c.restore(); label(c, mv ? 'sliding' : Fa > .4 ? 'not moving' : 'at rest', solo ? sw / 2 : 6, solo ? H - 34 : 20, { color: mv ? K.ACC : K.GRN, size: sz + 1, align: solo ? 'center' : 'left' }); if (solo) return;
+    /* the graph */
+    var gx0 = free && !p ? 640 : num2 ? 66 : 54, gy0 = free && !p ? 34 : gy + (p ? 66 : 66), gy1 = H - 50, top = free ? 100 : num2 ? 34 : 62, end = free ? 110 : num2 ? 46 : 90; part(ax, gx0, gy0, W - 14, gy1, 0, end, 0, top); ax.frame({ grid: num2, xticks: num2 ? (free ? [0, 20, 40, 60, 80, 100] : [0, 10, 20, 30, 40]) : [], yticks: num2 ? (free ? [0, 20, 40, 60, 80, 100] : [0, 10, 20, 30]) : [], xlabel: 'Applied external force (N)' });
+    label(c, 'Friction (N)', gx0 + 2, gy0 - 18, { size: 17 }); if (!num2) { ax.rect(0, 0, M, top, { fill: tint(K.GRN, .08) }); ax.rect(M, 0, end, top, { fill: tint(K.ACC, .08) }); label(c, 'Static', ax.X(M / 2), gy0 + 18, { color: K.GRN, size: sz, align: 'center' }); label(c, 'Kinetic', ax.X((M + end) / 2), gy0 + 18, { color: K.ACC, size: sz, align: 'center' }); }
+    var all = [[0, 0], [M, M]], al2 = [[M, Mk], [end, Mk]]; ax.poly(all, { color: tint(K.INK === '#fff' ? '#ffffff' : light() ? '#1f2937' : '#e5e7eb', .28), width: 3 }); ax.poly(al2, { color: tint(light() ? '#1f2937' : '#e5e7eb', .28), width: 3 }); line(c, [[ax.X(M), gy0], [ax.X(M), gy1]], K.MUT, 1.8, [4, 5]);
+    ax.poly([[0, 0], [Math.min(Fa, M), Math.min(Fa, M)]], { color: K.GRN, width: 5 }); if (mv) { ax.poly([[M, M], [M, Mk]], { color: K.MUT, width: 2.4, dash: [4, 4] }); ax.poly([[M, Mk], [Fa, Mk]], { color: K.ACC, width: 5 }); }
+    if (!num2) { label(c, 'Critical Point', ax.X(M), gy0 - 18, { color: K.BLUE, size: p ? 15 : 17, align: 'center' }); if (q === 'max') subt(c, ['F', 'msfr', ' = μ', 's', 'N'], ax.X(M) + 14, ax.Y(M) + 4, { color: K.INK, size: p ? 18 : 23, plate: true }); if (q === 'kin') subt(c, ['F', 'kfr', ' = μ', 'k', 'N'], ax.X((M + end) / 2) , ax.Y(Mk) + 24, { color: K.INK, size: p ? 18 : 23, align: 'center' }); }
+    else { var up = M / top > .8; if (M > 1) subt(c, ['F', 'msfr', ' = ' + d0(M) + ' N'], ax.X(M) + (up ? -14 : 10), ax.Y(M) + (up ? 0 : 0), { color: K.GRN, size: p ? 16 : 20, align: up ? 'right' : 'left', plate: true }); subt(c, ['F', 'kfr', ' = ' + (Mk < 1 ? fmt(Mk, 2) : d1(Mk)) + ' N'], W - 18, ax.Y(Mk) - 18, { color: K.ACC, size: p ? 16 : 20, align: 'right', plate: true }); if (M < 1) subt(c, ['F', 'msfr', ' = ' + fmt(M, 2) + ' N'], W - 18, ax.Y(Mk) - 48, { color: K.GRN, size: p ? 16 : 20, align: 'right', plate: true }); }
+    ax.dots([[Fa, f]], { color: mv ? K.ACC : K.GRN, r: 8 });
+  }
+  var S1; if (free) { S1 = slider(b.ctl, 'Applied force', 0, 110, 1, 12, function (v) { return d0(v) + ' N'; }, function (v) { if (!auto) { Fa = v; if (fr(Fa) === Fa) { sl = 0; vs = 0; } draw(); } }); ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { S1.input.addEventListener(e, function () { auto = false; }, { passive: true }); }); keepOut(seg(ctlRow(b.ctl), [['curl', 'curling rock on ice'], ['rub', 'rubber on concrete'], ['ice', 'steel on ice']], k, function (v) { k = v; sl = vs = 0; t0 = 0; draw(); })); }
+  function push(t) { var M = FRI[k][0] * N, end = free ? 110 : num2 ? 44 : 84; if (solo) return t < 1 ? 0 : t < 4 ? 40 * (t - 1) / 3 : 40; var u = t < .8 ? 0 : t < 3.6 ? M * (t - .8) / 2.8 : t < 5 ? M : M + (end - M) * Math.min(1, (t - 5) / 2.6); return u; }
+  var CY = solo ? 6.5 : 9, RT = { static: 3.4, grow: 7.2, max: 4.4, kin: 7.2, rock: 7.4, free: 5.42 }[q];
+  function rest() { Fa = push(RT); sl = Fa > FRI[k][0] * N + 1e-9 ? 60 : 0; if (S1) S1.quiet(Math.round(Fa)); }
+  function loop(ts) { if (!t0) { t0 = ts; last = ts; sl = vs = 0; } var t = ((ts - t0) / 1000), dt = Math.min(.05, (ts - last) / 1000); last = ts; if (auto) { if (t > CY) { t0 = ts; t = 0; sl = vs = 0; } Fa = push(t); if (S1) S1.quiet(Math.round(Fa)); } if (Fa > FRI[k][0] * N + 1e-9) { vs = Math.min(70, vs + 26 * dt); sl += vs * dt; if (!auto && sl > 118) sl = 0; } else { vs = 0; } draw(); raf = requestAnimationFrame(loop); }
+  node._start = function () { cancelAnimationFrame(raf); if (still()) return; auto = true; t0 = 0; raf = requestAnimationFrame(loop); }; node._stop = function () { cancelAnimationFrame(raf); rest(); draw(); }; node._draw = draw; rest(); draw();
+});
+function d1(v) { return minus(Math.abs(v - Math.round(v)) < .05 ? v.toFixed(0) : v.toFixed(1)); }
+
+
+/* ============================================================
+   A BLOCK ON AN INCLINE. All forces are drawn from the centre of mass.
+   data-q: tilt, split, any, setup, comp
+   ============================================================ */
+D.register('incline', function (node, d) {
+  var q = d.q, any = q === 'any', b = fig(node, 660, any ? 500 : 480, 430, any ? 440 : 400, any ? undefined : false), ax = b.ax, W4 = 39.24, cur = 30;
+  function draw(th, st) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, a = th * Math.PI / 180, L = p ? 330 : 520, bx = p ? 66 : 84, by = H - (any ? (p ? 60 : 62) : p ? 72 : 88), S = p ? 82 : 126, ux = Math.cos(a), uy = -Math.sin(a), nx = -Math.sin(a), ny = -Math.cos(a), dd = L * (any ? .56 : .58), hy = by - L * Math.sin(a), k = any ? (p ? 118 : 172) : (p ? 132 : 200), sz = p ? 16 : 20, i; ax.clear();
+    /* the slope goes down to the right, as in the drawing on the slide */
+    var X = function (s, n) { return [W - (p ? 40 : 60) - s * ux + n * Math.sin(a), by - s * Math.sin(a) - n * Math.cos(a)]; }; /* s up the slope from its foot, n away from it */
+    var foot = X(0, 0), top = X(L, 0), g = X(dd, S * .32), P = function (t, n) { return [g[0] + t * Math.cos(a) + n * Math.sin(a), g[1] + t * Math.sin(a) - n * Math.cos(a)]; }; /* t down the slope, n away from it */
+    c.fillStyle = light() ? '#e4e8e2' : '#24364f'; c.beginPath(); c.moveTo(foot[0], foot[1]); c.lineTo(top[0], top[1]); c.lineTo(top[0], by + 16); c.lineTo(foot[0], by + 16); c.closePath(); c.fill(); line(c, [foot, top], K.INK, 2.8); if (th > 2) { line(c, [[top[0], by], [foot[0], by]], K.MUT, 1.6, [5, 5]); var r = p ? 62 : 86; c.save(); c.strokeStyle = K.INK; c.lineWidth = 2; c.beginPath(); c.arc(foot[0], foot[1], r, Math.PI, Math.PI + a); c.stroke(); c.restore(); label(c, any || q === 'split' ? 'θ' : d0(th) + '°', foot[0] - r - 10, foot[1] - Math.max(13, r * Math.sin(a) * .5), { size: sz, align: 'right', plate: true }); }
+    var B = [P(-S * .62, S * .32), P(S * .62, S * .32), P(S * .62, -S * .32), P(-S * .62, -S * .32)]; c.save(); c.globalAlpha = .8; c.fillStyle = light() ? '#9db8d6' : '#3f5f86'; c.strokeStyle = shade(BA, -.2); c.lineWidth = 2; c.beginPath(); B.forEach(function (z, i) { c[i ? 'lineTo' : 'moveTo'](z[0], z[1]); }); c.closePath(); c.fill(); c.stroke(); c.restore();
+    var ax1 = q !== 'tilt'; if (ax1 && st.axes !== 0) { c.save(); c.globalAlpha = st.axes == null ? 1 : st.axes; line(c, [P(-(p ? 150 : 230), 0), P(p ? 150 : 214, 0)], K.MUT, 1.8, [4, 5]); line(c, [P(0, k * 1.16), P(0, -k * 1.12)], K.MUT, 1.8, [4, 5]); if (st.names !== 0 && !p) { var e = P(-230, 0), h = P(0, k * 1.16); label(c, 'Parallel axis', e[0] - 6, e[1] - 34, { color: K.MUT, size: 16, align: 'center', plate: true }); label(c, '(shear axis)', e[0] - 6, e[1] - 14, { color: K.MUT, size: 16, align: 'center', plate: true }); label(c, 'Perpendicular axis', h[0] + 12, h[1] + 4, { color: K.MUT, size: 16, plate: true }); label(c, '(compression axis)', h[0] + 12, h[1] + 24, { color: K.MUT, size: 16, plate: true }); } c.restore(); }
+    var pl = k * Math.sin(a), pd = k * Math.cos(a), ends = { W: [g[0], g[1] + k], pl: P(pl, 0), pd: P(0, -pd), N: P(0, pd), fr: P(-pl, 0) };
+    function V(id, col, txt, al, dx, dy, u, dash) { if (!(u > 0)) return; var z = ends[id], f = [g[0] + (z[0] - g[0]) * Math.min(1, u), g[1] + (z[1] - g[1]) * Math.min(1, u)]; arrow(c, g[0], g[1], f[0], f[1], { color: col, width: p ? 5.5 : 7 }); if (u >= 1) (typeof txt === 'string' ? [txt] : txt).forEach(function (t, i) { if (Array.isArray(t)) subt(c, t, z[0] + dx, z[1] + dy + i * (sz + 5), { color: col, size: sz, align: al, plate: true }); else label(c, t, z[0] + dx, z[1] + dy + i * (sz + 5), { color: col, size: sz, align: al, plate: true }); }); }
+    if (st.pl > 0 && th > 2) { c.save(); c.globalAlpha = .7; line(c, [ends.pd, ends.W, ends.pl], K.ACC, 1.6, [4, 4]); c.restore(); }
+    V('pd', K.ACC, st.t.pd, 'right', -10, 4, st.pd); if (th > 3) V('pl', K.ACC, st.t.pl, 'left', 10, p ? -14 : -12, st.pl); V('W', K.INK, st.t.W, 'left', 12, -6, st.W); V('N', K.BLUE, st.t.N, 'left', 12, 6, st.N); if (th > 3) V('fr', K.VIO, st.t.fr, 'right', -8, p ? -16 : -16, st.fr);
+    if (st.pd > 0 && th > 9) { c.save(); c.strokeStyle = K.ACC; c.lineWidth = 2; c.beginPath(); c.arc(g[0], g[1], k * .42, Math.PI / 2, Math.PI / 2 + a); c.stroke(); c.restore(); label(c, q === 'setup' || q === 'comp' ? '20°' : 'θ', g[0] - k * .52 * Math.sin(a / 2), g[1] + k * .54 * Math.cos(a / 2), { color: K.ACC, size: 15, align: 'center' }); }
+    dot(c, g[0], g[1], 6, K.INK);
+  }
+  function seq(s, n, d) { var o = []; for (var i = 0; i < n; i++) o.push(Math.max(0, Math.min(1, (s - .5 - i * d) / .7))); return o; }
+  if (any) { selfslide(node, b.ctl, 'Angle θ', 50, 30, function (v) { return d0(v) + '°'; }, function (v) { cur = v; go(); }, function (t) { return 28 - 22 * Math.cos(t * .55 + 1.65); }); }
+  function go() { draw(cur, { W: 1, pd: 1, pl: 1, N: 1, fr: 1, names: 0, t: { W: 'mg', pd: 'mg·cos θ', pl: 'mg·sin θ', N: '−mg·cos θ', fr: '−mg·sin θ' } }); }
+  if (any) { node._draw = go; go(); return; }
+  plays(node, function (s) {
+    var o, t = s % 12, p = b.port;
+    if (q === 'tilt') { var e = ease((t - 2) / 2.5) * (1 - ease((t - 9) / 2.5)), th = 25 * e; return draw(th, { W: 1, N: 1, pd: th > 1 ? 1 : 0, pl: th > 4 ? 1 : 0, fr: th > 4 ? 1 : 0, t: { W: 'mg', N: 'N', pd: [['F', 'pd']], pl: [['F', 'pl']], fr: [['F', 'fr']] } }); }
+    if (q === 'split') { o = seq(t, 5, 1.5); return draw(20, { W: o[0], pd: o[1], pl: o[2], N: o[3], fr: o[4], names: 0, t: { W: 'Gravity force', pd: p ? 'perpendicular' : 'Perpendicular', pl: p ? ['parallel'] : ['Parallel', 'force'], N: 'Normal force', fr: p ? ['Friction'] : ['Friction', 'force'] } }); }
+    if (q === 'setup') { o = seq(t, 3, 2.2); return draw(20, { axes: o[1], W: 1, pd: o[2], pl: o[2], N: o[2], fr: o[2], t: { W: o[1] > 0 || o[0] >= 1 ? '−39.24 N' : 'W', pd: '?', pl: '?', N: '?', fr: '?' } }); }
+    o = seq(t, 4, 1.6); draw(20, { names: 0, W: 1, pl: o[0], pd: o[1], N: o[3], fr: o[2], t: { W: '−39.24 N', pl: '13.42 N', pd: '−36.87 N', N: '36.87 N', fr: '−13.42 N' } });
+  }, q === 'tilt' ? 6 : 11);
+});
+
+
+/* ============================================================
+   THE HIKER'S BOOT ON A 35 DEGREE SLOPE, one step for each slide
+   ============================================================ */
+var BOOT = new Image();
+function bootScene(c, K, o) { /* o: W, H, x, y foot of the slope, L, S size of the boot, th, slip */
+  var a = o.th * Math.PI / 180, top = [o.x - o.L * Math.cos(a), o.y - o.L * Math.sin(a)], s = o.at - (o.slip || 0), q = [o.x - s * Math.cos(a), o.y - s * Math.sin(a)];
+  c.fillStyle = light() ? '#dcd6c8' : '#2d3b4f'; c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(top[0], top[1]); c.lineTo(top[0], o.y + 14); c.lineTo(o.x, o.y + 14); c.closePath(); c.fill(); line(c, [[o.x, o.y], top], light() ? '#6b6255' : '#93a2b5', 6);
+  if (o.th > 2) { line(c, [[top[0], o.y], [o.x, o.y]], K.MUT, 1.6, [5, 5]); c.save(); c.strokeStyle = K.INK; c.lineWidth = 2; c.beginPath(); c.arc(o.x, o.y, o.r, Math.PI, Math.PI + a); c.stroke(); c.restore(); label(c, d0(o.th) + '°', o.x - o.r - 9, o.y - Math.max(14, o.r * Math.sin(a) * .5), { size: o.sz, align: 'right', plate: true }); }
+  if (BOOT.complete && BOOT.naturalWidth) { var w = o.S, h = w * BOOT.naturalHeight / BOOT.naturalWidth; c.save(); c.translate(q[0], q[1]); c.rotate(a); c.globalAlpha = o.alpha || 1; c.imageSmoothingQuality = 'high'; c.drawImage(BOOT, -w * .5, -h + 3, w, h); c.restore(); }
+  return { q: q, P: function (t, n) { return [q[0] + t * Math.cos(a) + n * Math.sin(a), q[1] + t * Math.sin(a) - n * Math.cos(a)]; } };
+}
+D.register('boot', function (node, d) {
+  var q = +d.q, b = fig(node, 660, 580, 430, 470, false), ax = b.ax, V0 = { W: 784.8, pd: 642.9, pl: 450.1, N: 642.9, fr: 450.1, ms: 533.6 };
+  function draw(s) {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, k = (p ? .185 : .275), z = bootScene(c0(), K, { th: 35, x: W - (p ? 20 : 40), y: H - (p ? 70 : 92), L: p ? 440 : 640, at: p ? 236 : 352, S: p ? 170 : 262, r: p ? 62 : 86, sz: sz, alpha: q ? .7 : 1 }), P = z.P, g = z.q;
+    function c0() { ax.clear(); return c; }
+    if (q === 0) { label(c, '80 kg', p ? 8 : W - 20, p ? 24 : 40, { size: p ? 22 : 28, align: p ? 'left' : 'right' }); subt(c, ['μ', 's', ' = 0.83'], p ? 8 : W - 20, p ? 54 : 78, { size: p ? 22 : 28, align: p ? 'left' : 'right' }); return; }
+    var E = { W: [g[0], g[1] + V0.W * k * .62], pl: P(V0.pl * k, 0), pd: P(0, -V0.pd * k * .62), N: P(0, V0.N * k), fr: P(-V0.fr * k, 0), ms: P(-V0.ms * k, 0) };
+    /* below the slope there is less room, so the weight and its two parts share a smaller scale */
+    var u = .62; E.W = [g[0], g[1] + V0.W * k * u]; E.pd = P(0, -V0.pd * k * u); E.pl = P(V0.pl * k * u, 0); E.N = P(0, V0.N * k * u); E.fr = P(-V0.fr * k * u, 0); E.ms = P(-V0.ms * k * u, 0);
+    var list = [['W', K.INK, ['F', 'w'], '−784.8 N', 'left', 12, -8, 2], ['pd', K.ACC, ['F', 'pd'], '−642.9 N', 'right', -12, 6, 2], ['pl', K.ACC, ['F', 'pl'], '450.1 N', 'left', 12, -8, 2], ['N', K.BLUE, ['N', ''], '642.9 N', 'left', 14, 4, 3], ['fr', K.VIO, ['F', 'fr'], '−450.1 N', 'right', p ? 6 : -4, p ? 26 : 34, 3], ['ms', K.GRN, ['F', 'msfr'], '533.6 N', 'right', p ? 4 : -4, p ? -36 : -46, 4]];
+    var n = q === 1 ? Math.min(6, (still() ? 9 : (s % 9) / 1.1)) : 6; line(c, [E.pd, E.W, E.pl], K.ACC, 1.6, [4, 4]);
+    list.forEach(function (v, i) {
+      if (i >= n) return; var on = q === 1 || v[7] === q || q === 5, seen = q === 1 || v[7] <= q; if (q === 5 && (v[0] !== 'fr' && v[0] !== 'ms')) on = false; c.save(); if (!on) c.globalAlpha = .45; var e = E[v[0]], o = v[0] === 'ms' ? [13 * Math.sin(35 * Math.PI / 180), -13 * Math.cos(35 * Math.PI / 180)] : [0, 0], m = v[0] === 'fr' ? 0 : 1; if (!seen && v[0] === 'ms') { c.restore(); return; }
+      if (v[0] === 'ms') { o = [o[0] * 1.6, o[1] * 1.6]; arrow(c, g[0] + o[0], g[1] + o[1], e[0] + o[0], e[1] + o[1], { color: v[1], width: p ? 5 : 6.5 }); } else arrow(c, g[0], g[1], e[0], e[1], { color: v[1], width: p ? 5 : 6.5 });
+      var showN = q > 1 && seen, tx = e[0] + v[5], ty = e[1] + v[6]; subt(c, v[2], tx, ty, { color: v[1], size: sz + 1, align: v[4], plate: true }); if (showN && on) { var w = subw(c, v[2], sz + 1); if (v[0] === 'W' || v[0] === 'pd') label(c, v[3], tx, ty + sz + 10, { color: v[1], size: sz, align: v[4], plate: true }); else label(c, v[3], v[4] === 'right' ? tx - w - 8 : tx + w + 8, ty, { color: v[1], size: sz, align: v[4], plate: true }); } c.restore();
+    });
+    dot(c, g[0], g[1], 6, K.INK);
+  }
+  plays(node, draw, 8); BOOT.addEventListener('load', function () { node._draw(); }); if (!BOOT.src) BOOT.src = 'assets/boot-cut.png';
+});
+
+
+/* ============================================================
+   THE SAME BOOT ON ANY SLOPE: friction needed against friction available
+   ============================================================ */
+D.register('slope', function (node) {
+  var b = fig(node, 1180, 480, 430, 720), ax = b.ax, mu = .83, th = 35, W0 = 784.8, slip = 0, raf2;
+  function draw() {
+    var c = ax.c, K = C(), p = b.port, W = b.W, H = b.H, a = th * Math.PI / 180, need = W0 * Math.sin(a), can = mu * W0 * Math.cos(a), cr = Math.atan(mu) * 180 / Math.PI, bad = need > can + .01, sz = p ? 16 : 20, w = p ? W : 540, k = p ? .15 : .19; ax.clear();
+    c.save(); c.beginPath(); c.rect(0, 0, w, p ? 356 : H); c.clip(); var z = bootScene(c, K, { th: th, x: w - (p ? 20 : 30), y: p ? 318 : H - 40, L: p ? 390 : 500, at: p ? 190 : 250, S: p ? 128 : 176, r: p ? 56 : 74, sz: sz, slip: bad ? Math.min(p ? 60 : 90, (th - cr) * 7 + 12) : 0 }), P = z.P, g = z.q, e = P(-need * k, 0), m0 = P(0, p ? 16 : 20), m1 = P(-can * k, p ? 16 : 20), l = P(need * k, 0);
+    arrow(c, g[0], g[1], l[0], l[1], { color: K.ACC, width: p ? 6 : 7 }); arrow(c, m0[0], m0[1], m1[0], m1[1], { color: K.GRN, width: p ? 6 : 7 }); dot(c, g[0], g[1], 6, K.INK); c.restore(); label(c, bad ? 'the boot slips' : 'the boot does not slip', p ? 6 : 14, 24, { color: bad ? K.ACC : K.GRN, size: p ? 20 : 26 });
+    part(ax, p ? 60 : 640, p ? 424 : 78, W - 14, H - 50, 0, 60, 0, 850); ax.frame({ grid: true, xticks: [0, 10, 20, 30, 40, 50, 60], yticks: [0, 200, 400, 600, 800], xfmt: function (v) { return v + '°'; }, xlabel: 'Slope' }); var tx = p ? 60 : 640, ty = p ? 380 : 24;
+    label(c, 'friction needed: mg·sin θ = ' + fmt(need, 0) + ' N', tx, ty, { color: K.ACC, size: p ? 16 : 20 }); subt(c, ['most friction: μ', 's', 'mg·cos θ = ' + fmt(can, 0) + ' N', ''], tx, ty + (p ? 24 : 30), { color: K.GRN, size: p ? 16 : 20 });
+    ax.fn(function (x) { return W0 * Math.sin(x * Math.PI / 180); }, { color: K.ACC, width: 4 }); ax.fn(function (x) { return mu * W0 * Math.cos(x * Math.PI / 180); }, { color: K.GRN, width: 4 }); line(c, [[ax.X(cr), ax.Y(0)], [ax.X(cr), ax.Y(W0 * Math.sin(cr * Math.PI / 180))]], K.MUT, 2, [4, 5]); label(c, 'slips at ' + fmt(cr, 1) + '°', ax.X(cr) + (cr > 30 ? 8 : 10), ax.Y(60), { color: K.INK, size: p ? 16 : 19, plate: true });
+    line(c, [[ax.X(th), ax.Y(0)], [ax.X(th), ax.Y(850)]], K.INK, 2); ax.dots([[th, need]], { color: K.ACC, r: 8 }); ax.dots([[th, can]], { color: K.GRN, r: 8 });
+  }
+  selfslide(node, b.ctl, 'Slope', 60, 35, function (v) { return d0(v) + '°'; }, function (v) { th = v; draw(); }, function (t) { return 27 - 23 * Math.cos(t * .5 + .55); });
+  keepOut(seg(ctlRow(b.ctl), [[.83, 'boot on the trail, μ<sub>s</sub> 0.83'], [.35, 'boot on wet rock, μ<sub>s</sub> 0.35']], .83, function (v) { mu = v; draw(); }));
+  node._draw = draw; draw(); BOOT.addEventListener('load', draw); if (!BOOT.src) BOOT.src = 'assets/boot-cut.png';
+});
+
 
 D.boot();
 

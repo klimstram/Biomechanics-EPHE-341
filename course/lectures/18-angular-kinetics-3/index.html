@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20261008a">
+<link rel="stylesheet" href="theme.css?v=20261227c">
+<link rel="stylesheet" href="skin.css?v=20261227c">
 <script>
 /* set the theme before first paint so nothing flashes */
 (function(){
@@ -44,7 +45,7 @@
     <p class="course">Biomechanics (EPHE 341)</p>
     <h1>Angular Kinetics 3</h1>
     <div class="rule"></div>
-    <p class="sub">Newton&rsquo;s three laws, rewritten for things that turn &mdash; and the
+    <p class="sub">Newton&rsquo;s three laws, rewritten for things that turn, and the
       one quantity a person can change at will.</p>
   </div>
   <aside class="notes">Three lectures ago a force made a moment about a joint. Two lectures ago we found the point a free body turns about. This lecture asks the next question: once it is turning, how hard is it to stop, and what can the person do about it?
@@ -56,318 +57,145 @@ Readings: McGinnis Chapter 7.</aside>
 
 <!-- 2 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">The same three laws, said again for rotation</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">Every law from linear kinetics has an angular twin. The sentences are
-        the same sentences with the nouns swapped.</p>
-      <table>
-        <thead><tr><th></th><th>Linear</th><th>Angular</th></tr></thead>
-        <tbody>
-        <tr><td>what resists</td><td>mass <em>m</em></td><td>moment of inertia <em>I</em></td></tr>
-        <tr><td>what acts</td><td>force <em>F</em></td><td>torque <em>M</em></td></tr>
-        <tr><td>1st law</td><td>constant <em>v</em> unless a force acts</td>
-            <td>constant <em>&omega;</em> unless a torque acts</td></tr>
-        <tr><td>2nd law</td><td><em>F</em> = <em>ma</em></td>
-            <td><em>M</em> = <em>I&alpha;</em></td></tr>
-        <tr><td>momentum</td><td><em>p</em> = <em>mv</em></td>
-            <td><em>L</em> = <em>I&omega;</em></td></tr>
-        <tr><td>impulse</td><td><em>Ft</em> = &Delta;<em>p</em></td>
-            <td><em>Mt</em> = &Delta;<em>L</em></td></tr>
-        </tbody>
-      </table>
-      <div class="callout small">
-        <p style="margin-bottom:0">One row is not a swap. <strong>Mass is a number;
-          moment of inertia is a number <em>per axis</em></strong>, and it changes when you
-          move. That one difference is what the rest of this lecture is about.</p>
-      </div>
+  <h2>The same three laws, said again for rotation</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Understanding rotation in human movement requires an appreciation of the angular interpretation of <strong class="k1">Newton’s 3 laws</strong></p>
+      <p>Newton’s Laws from linear kinetics can be restated to describe their analogs in angular kinetics</p>
+      <table class="ktab "><tr><th></th><th>Linear</th><th>Angular</th></tr><tr><td>what resists</td><td>mass m</td><td><strong>moment of inertia I</strong></td></tr><tr><td>what acts</td><td>force F</td><td><strong>torque M</strong></td></tr><tr><td>1st law</td><td>constant v unless a force acts</td><td>constant ω unless a torque acts</td></tr><tr><td>2nd law</td><td>F = ma</td><td>M = Iα</td></tr><tr><td>momentum</td><td>p = mv</td><td>L = Iω</td></tr><tr><td>impulse</td><td>Ft = Δp</td><td>Mt = ΔL</td></tr></table>
+      <p>One row is not a swap. Mass is a number; moment of inertia is a number <strong>per axis</strong>, and it changes when you move.</p>
     </div>
-    <div>
-      <div class="imgrow">
-        <img src="assets/athlete-3.png" alt="A long jumper in flight with arms and legs extended forward">
-        <img src="assets/athlete-2.png" alt="A figure skater in a spin">
-        <img src="assets/diver-sydney.png" alt="An Olympic poster showing a diver in flight">
-      </div>
-      <div class="fig cap tight"><img src="assets/silhouettes.png" alt="Silhouettes of a gymnast and a diver in several airborne positions"></div>
-    </div>
+    <div class="iplot" data-widget="athletes" data-loop="12"></div>
   </div>
-  <aside class="notes">Put the table up and read down the first column, then the second. The point of showing them side by side is that there is nothing new to learn here conceptually — if you understood F = ma you already understand M = Iα, provided you understand I.
-
-Then stop on the callout, because it is the honest warning. Mass is a property of an object. Moment of inertia is a property of an object AND an axis AND a configuration. The same skater has five different moments of inertia depending on which way she is turning and what she is doing with her arms. That is not a complication to be tidied away; it is the mechanism by which every one of these athletes does what they do.</aside>
+  <aside class="notes">Put the table up and read down the first column, then the second. The point of showing them side by side is that there is nothing new to learn here conceptually — if you understood F = ma you already understand M = Iα, provided you understand I. Then stop on the last line, because it is the honest warning. Mass is a property of an object. Moment of inertia is a property of an object AND an axis AND a configuration. The same skater has five different moments of inertia depending on which way she is turning and what she is doing with her arms. That is not a complication to be tidied away; it is the mechanism by which every one of these athletes does what they do.</aside>
 </section>
 
 <!-- 3 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Newton&rsquo;s first law, for turning</p>
-  <div class="cols a top">
-    <div>
-      <p><strong>Linear.</strong> A body maintains a constant state of rest or constant
-        velocity unless acted upon by an external <em>force</em>.</p>
-      <p><strong>Angular.</strong> A body maintains a constant state of angular motion unless
-        acted upon by an external <em>torque</em>.</p>
-      <p class="small">Both halves matter, and the second half is the one people forget.
-        &ldquo;At rest&rdquo; is a constant state of angular motion. So is spinning at eleven
-        revolutions a second. Neither changes by itself.</p>
+  <h2>Newton’s first law, for turning</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p><strong class="k1">Linear</strong>: A body will maintain a constant state of rest or constant velocity unless acted upon by an external force.</p>
+      <p><strong class="k1">Angular</strong>: A body will maintain a constant state of angular motion unless acted on by an external torque. At rest and in motion.</p>
+      <p>To recap, in linear kinetics inertia is quantified by the <strong>mass</strong> of the object: resistance to a change in the state of motion</p>
+      <div class="li"><p>Angular inertia or rotary inertia is the property of an object to resist changes in its angular motion. Angular inertia is affected by</p><ul><li>the <strong>mass</strong> of an object</li><li>the <strong>distribution of mass</strong> of an object relative to the axis of rotation</li></ul></div>
     </div>
-    <div>
-      <p class="small">In linear kinetics, <em>inertia</em> is quantified by mass &mdash; the
-        resistance to a change in the state of motion.</p>
-      <p class="small"><strong>Angular inertia</strong> is the property of an object to resist
-        changes in its <em>angular</em> motion. It depends on two things:</p>
-      <ul class="small">
-        <li>the mass of the object</li>
-        <li><strong>the distribution of that mass relative to the axis of rotation</strong></li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">The second one is new. Nothing in linear kinetics cared
-          <em>where</em> the mass was. Everything in angular kinetics does.</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="nearfar" data-loop="5.2"></div>
   </div>
-  <aside class="notes">Spend the time on "at rest and in motion". The law is usually taught as a statement about things that are still, and then the interesting half gets lost. A diver leaving the board spinning at four radians a second will still be spinning at four radians a second a full second later unless something touches her. Nothing does. That is the first law and it is also the entire reason a dive has to be set up before the feet leave the board.
-
-The two-item list at the end is the hinge of the lecture. Write it on the board if you write nothing else.</aside>
+  <aside class="notes">Spend the time on "at rest and in motion". The law is usually taught as a statement about things that are still, and then the interesting half gets lost. A diver leaving the board spinning at four radians a second will still be spinning at four radians a second a full second later unless something touches her. Nothing does. That is the first law and it is also the entire reason a dive has to be set up before the feet leave the board. The two-item list at the end is the hinge of the lecture, and the figure shows the second item: the same mass and the same torque, but twice as far out, and it turns only a quarter as far. Write it on the board if you write nothing else.</aside>
 </section>
 
 <!-- 4 -->
 <section id="w-sumr">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Moment of inertia: <em>I</em> = &Sigma; <em>m r</em><sup>2</sup></p>
-  <div class="iplot wide" data-widget="sumr"></div>
-  <aside class="notes">Here is the definition and here is what it does.
-
-Imagine the object as a crowd of particles. Each one resists being moved, and each one is being asked to travel on a circle whose radius is its own distance from the axis. A particle twice as far out has to be moved twice as fast for the same angular speed, and the work of getting it there goes as the square. So each particle contributes m times r squared, and the object's total resistance is the sum.
-
-Drag the masses and watch the two terms. His slide 7 is the first preset: ten kilograms at a quarter metre and ten at three quarters gives six and a quarter kilogram metres squared. His slide 8 asks what happens if you move one further out, so move it: at one metre the answer is ten point six two five. The mass did not change. Nothing changed but a distance, and the resistance to turning went up by seventy per cent.
-
-Then press the third preset, which doubles a mass instead of moving it. Doubling the far mass adds five point six. Moving it from point seven five to one metre adds four point four. You can feel the squaring in that comparison.</aside>
+  <h2>Moment of inertia: I = Σ m r²</h2>
+  <div class="cds w2 hd2"><div class="box tA"><p><strong class="k1">Moment of inertia quantifies angular inertia.</strong> Suppose that an object is composed of many particles of matter with mass. Each particle resists motion. The greater the distance that particles are located away from the axis of rotation the harder it is to rotate.</p><p class="eq">I = Σ(m · r²) = m<sub>1</sub>r<sub>1</sub>² + m<sub>2</sub>r<sub>2</sub>² + m<sub>3</sub>r<sub>3</sub>² + …</p></div><div class="box tV"><p><strong>Example problem</strong>. What is the moment of inertia of an object about an axis of rotation (A) that has a 10 kg mass 0.25 m from the axis of rotation and a 10 kg mass 0.75 m from the axis of rotation?</p><p>What would happen if we moved one of the masses a greater distance away from the axis of rotation?</p></div></div>
+  <div class="iplot wide" data-widget="sumr" data-loop="9"></div>
+  <aside class="notes">Here is the definition and here is what it does. Imagine the object as a crowd of particles. Each one resists being moved, and each one has to travel on a circle whose radius is its own distance from the axis. So each particle contributes m times r squared, and the resistance of the whole object is the sum. The figure starts with the example: ten kilograms at a quarter of a metre and ten at three quarters give 0.625 plus 5.625, which is 6.25 kilogram metres squared. Then the second question. The mass moves out to one metre by itself, and the answer is 10.625. The mass did not change. Nothing changed except where it is. Look at the two bars: the two masses are equal and one of them makes nine tenths of the answer. Then take the slider.</aside>
 </section>
 
 <!-- 5 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">What the squaring means</p>
-  <div class="cols a top">
-    <div>
-      <div class="box accent">
-        <p class="eq big" style="margin:0"><em>I</em> = &Sigma; <em>m r</em><sup>2</sup></p>
-        <p class="eq" style="margin:.3em 0 0 0">= <em>m</em><sub>1</sub><em>r</em><sub>1</sub><sup>2</sup>
-           + <em>m</em><sub>2</sub><em>r</em><sub>2</sub><sup>2</sup>
-           + <em>m</em><sub>3</sub><em>r</em><sub>3</sub><sup>2</sup> + &hellip;</p>
-      </div>
-      <p class="small">Mass appears once. Distance appears twice. So:</p>
-      <ul class="small">
-        <li>double a mass and its contribution <strong>doubles</strong></li>
-        <li>double its distance and its contribution <strong>quadruples</strong></li>
-      </ul>
-      <p class="small">Which is why his slide says, in one line, that <em>the distribution of
-        mass has a greater influence on angular inertia than mass.</em></p>
+  <h2>What the squaring means</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Moment of inertia (I) is dependent on the sum of the product of distributed <strong class="qD">masses (m)</strong> of an object and the <strong class="qA">radial distances (r)</strong> the masses are away from an axis of rotation</p>
+      <p>Mass appears once. Distance appears twice. So:</p>
+      <div class="li"><ul><li>double a <strong class="qD">mass</strong> and its contribution doubles</li><li>double its <strong class="qA">distance</strong> and its contribution quadruples</li></ul></div>
+      <p><strong class="k1">The distribution of mass has a greater influence on angular inertia than mass.</strong></p>
+      <p>The units follow from the definition: kilograms times metres squared, <strong>kg·m²</strong>. A moment of inertia is not a force and not a mass.</p>
+      <p>A useful habit: check the units of a new rotational quantity against the linear one it replaces. m in kg becomes I in kg·m²; p in kg·m/s becomes L in kg·m²/s; Ft in N·s becomes Mt in N·m·s.</p>
     </div>
-    <div>
-      <p class="small">The units follow from the definition and are worth saying out loud
-        once: kilograms times metres squared, <strong>kg&middot;m<sup>2</sup></strong>. Not
-        kilograms. Not newtons. A moment of inertia is not a force and not a mass.</p>
-      <div class="callout small">
-        <p>A useful habit: whenever you meet a new rotational quantity, check its units against
-          the linear one it replaces.</p>
-        <p style="margin-bottom:0"><em>m</em> &rarr; kg becomes <em>I</em> &rarr;
-          kg&middot;m<sup>2</sup>; <em>p</em> &rarr; kg&middot;m/s becomes <em>L</em> &rarr;
-          kg&middot;m<sup>2</sup>/s; <em>Ft</em> &rarr; N&middot;s becomes <em>Mt</em> &rarr;
-          N&middot;m&middot;s. The extra metre is the moment arm, every time.</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="square" data-loop="7"></div>
   </div>
-  <aside class="notes">This slide exists so that nobody writes kilograms after a moment of inertia on the midterm.
-
-The habit in the callout is worth teaching properly. Every angular quantity is its linear twin with one extra factor of length — because every angular quantity is a linear quantity multiplied by a moment arm. If a student can reconstruct the units they can reconstruct the equation.</aside>
+  <aside class="notes">This slide exists so that nobody writes kilograms after a moment of inertia on the midterm. The habit in the last line is worth teaching properly. Every angular quantity is its linear twin with one extra factor of length — because every angular quantity is a linear quantity multiplied by a moment arm. If a student can reconstruct the units they can reconstruct the equation.</aside>
 </section>
 
 <!-- 6 -->
 <section id="w-gyration">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">The radius of gyration</p>
-  <div class="iplot wide" data-widget="gyration"></div>
-  <aside class="notes">Keeping track of every particle is not practical, so here is the shorthand.
-
-Ask a different question: if I took the whole mass of this object and squeezed it into a single lump, how far from the axis would the lump have to sit to be exactly as hard to turn? That distance is the radius of gyration, k, and by definition I equals m k squared.
-
-For his two masses about the end: six point two five divided by twenty is point three one two five, and the square root is zero point five five nine metres. That is his slide 11. Notice it is not the average of a quarter and three quarters, which would be a half. It is pulled toward the far mass, because the far mass contributes more — the squaring again.
-
-Switch the axis to the centre of gravity and the whole thing shrinks: k becomes exactly a quarter metre, and I becomes one point two five. The object did not change. We moved the axis, and the next slide is about why that always helps.</aside>
+  <h2>The radius of gyration</h2>
+  <div class="cds w2 hd2"><div class="box tA"><p>Instead of keeping track of each point of mass and its radial distance there is often a need to discuss the total mass of the system and the distance where the mass can be concentrated and still maintain the same moment of inertia. This new equation for moment of inertia (I) is <strong>I = m · k²</strong>. It states that moment of inertia (I) is dependent on the total mass of the object (m) and the <strong class="k1">radius of gyration (k)</strong>.</p></div><div class="box tV"><p>Find the radius of gyration of an object about an axis of rotation (A) that has a 10 kg mass 0.25 m from the axis of rotation and a 10 kg mass 0.75 m from the axis of rotation.</p><p>Since the radius of gyration is <strong>0.559 m</strong>, this means that the entire mass of 20 kg can be placed 0.559 m from the axis and still have the same moment of inertia.</p></div></div>
+  <div class="iplot wide" data-widget="gyration" data-loop="8.4"></div>
+  <aside class="notes">Keeping track of every particle is not practical, so here is the shorthand. Ask a different question: if I took the whole mass of this object and squeezed it into a single lump, how far from the axis would the lump have to sit to be exactly as hard to turn? That distance is the radius of gyration, k, and by definition I equals m k squared. For the two masses about the end: six point two five divided by twenty is point three one two five, and the square root is zero point five five nine metres. Notice it is not the average of a quarter and three quarters, which would be a half. It is pulled toward the far mass, because the far mass contributes more — the squaring again. Switch the axis to the centre of gravity and the whole thing shrinks: k becomes exactly a quarter metre, and I becomes one point two five. The object did not change. We moved the axis, and the next slide is about why that always helps.</aside>
 </section>
 
 <!-- 7 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Two ways to write the same number</p>
-  <div class="cols a top">
-    <div>
-      <div class="box accent">
-        <p class="eq big" style="margin:0"><em>I</em> = &Sigma; <em>m r</em><sup>2</sup></p>
-        <p class="small" style="margin:.2em 0 0 0">every particle, counted separately</p>
-      </div>
-      <div class="box accent" style="margin-top:.6em">
-        <p class="eq big" style="margin:0"><em>I</em> = <em>m k</em><sup>2</sup></p>
-        <p class="small" style="margin:.2em 0 0 0">all the mass at one distance <em>k</em></p>
-      </div>
-      <p class="small">Both give the same <em>I</em>. The second is how anthropometric tables
-        report segment data: a mass fraction and a <strong>radius of gyration expressed as a
-        fraction of segment length</strong>, so one table serves every body.</p>
+  <h2>Two ways to write the same number</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>For the object with separate masses we could determine the Moment of inertia by summing the moment of inertia of each mass about the axis of rotation. This would be equivalent to summing the masses and taking the distance that represents where the summed masses would be Located (k) and maintain the same moment of inertia.</p>
+      <p>The radius of gyration (k) is the length measurement that represents the concentrated mass of the object from the axis of rotation</p>
+      <table class="ktab "><tr><th>segment</th><th>mass</th><th>k<sub>CofG</sub></th><th>k<sub>near</sub></th><th>k<sub>far</sub></th></tr><tr><td>Thigh</td><td>0.100 M</td><td>0.323 L</td><td>0.540 L</td><td>0.653 L</td></tr><tr><td>Leg</td><td>0.0465 M</td><td>0.302 L</td><td>0.528 L</td><td>0.643 L</td></tr><tr><td>Foot</td><td>0.0145 M</td><td>0.475 L</td><td>0.690 L</td><td>0.690 L</td></tr></table>
+      <p>Winter’s table gives k as a <strong>fraction of segment length</strong>, so one table serves every body: about its own centre of gravity, about its near end and about its far end</p>
     </div>
-    <div>
-      <p class="small">Winter&rsquo;s table gives three radii of gyration for each segment &mdash;
-        about its own centre of gravity, about its proximal end, and about its distal end &mdash;
-        because which one you need depends on where the axis is.</p>
-      <table>
-        <thead><tr><th>segment</th><th>mass</th><th><em>k</em><sub>CofG</sub></th>
-                   <th><em>k</em><sub>prox</sub></th><th><em>k</em><sub>dist</sub></th></tr></thead>
-        <tbody>
-        <tr><td>Thigh</td><td>0.100 <em>M</em></td><td>0.323 <em>L</em></td>
-            <td>0.540 <em>L</em></td><td>0.653 <em>L</em></td></tr>
-        <tr><td>Leg</td><td>0.0465 <em>M</em></td><td>0.302 <em>L</em></td>
-            <td>0.528 <em>L</em></td><td>0.643 <em>L</em></td></tr>
-        <tr><td>Foot</td><td>0.0145 <em>M</em></td><td>0.475 <em>L</em></td>
-            <td>0.690 <em>L</em></td><td>0.690 <em>L</em></td></tr>
-        </tbody>
-      </table>
-      <p class="small">The three are not independent: <em>k</em><sub>prox</sub><sup>2</sup> =
-        <em>k</em><sub>CofG</sub><sup>2</sup> + <em>d</em><sup>2</sup>, which is the next slide.</p>
-    </div>
+    <div class="iplot" data-widget="kthigh" data-loop="9"></div>
   </div>
-  <aside class="notes">This is the bridge back to the last lecture. The same table that gave us centre-of-gravity fractions also gives radii of gyration, in the same form, for the same reason: expressed as fractions, one table covers everybody.
-
-Point at the three k columns and then at the identity underneath. A student who notices that the three columns are related by the parallel-axis theorem has just discovered that they only ever needed one of them. That is worth the thirty seconds.</aside>
+  <aside class="notes">This is the bridge back to the last lecture. The same table that gave us centre-of-gravity fractions also gives radii of gyration, in the same form, for the same reason: expressed as fractions, one table covers everybody. Point at the three k columns and then at the identity underneath. A student who notices that the three columns are related by the parallel-axis theorem has just discovered that they only ever needed one of them. That is worth the thirty seconds.</aside>
 </section>
 
 <!-- 8 -->
 <section>
   <div class="section-slide">
     <h2>Why the centre of gravity</h2>
-    <p class="sub">Of all the axes an object could turn about, one of them is special
-      &mdash; and it is special for a reason you can compute.</p>
+    <p class="sub">Of all the axes an object could turn about, one of them is special, and it is special for a reason you can compute.</p>
   </div>
   <aside class="notes">A one-line divider. The previous lecture established that a free body rotates about its centre of gravity. This one explains why, and the explanation is a sentence about moments of inertia rather than a rule to remember.</aside>
 </section>
 
 <!-- 9 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Anything thrown turns about its own centre of gravity</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">We established last lecture that an object in the air and free to
-        rotate turns about its centre of gravity. Now we can add the second half:</p>
-      <ul class="small">
-        <li>its resistance to turning is its <strong>moment of inertia</strong></li>
-        <li>which depends on its <strong>mass</strong> and on the
-          <strong>distribution</strong> of that mass</li>
-      </ul>
-      <p class="small">A bat and a racquet are nearly the same length and nothing like the
-        same object to swing, because one has most of its mass near the far end and the other
-        has a strung hoop and a light shaft.</p>
-      <div class="callout small">
-        <p style="margin-bottom:0">Thrown, both of them tumble about the marked point and
-          nothing else &mdash; whatever shape they are, and however you throw them.</p>
-      </div>
+  <h2>Anything thrown turns about its own centre of gravity</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>We learned in the torque lecture that if an object is <strong class="k1">in the air and free to rotate</strong> it will rotate about its centre of gravity</p>
+      <p>Now we know that its resistance to rotate will be dependent on its <strong>moment of inertia</strong></p>
+      <p>And its moment of inertia is related to the mass and <strong>distribution of mass</strong></p>
+      <p>A bat and a golf club are not the same object to swing, because the mass sits in different places. Thrown, both of them tumble about the marked point and nothing else, whatever shape they are and however you throw them.</p>
     </div>
-    <div>
-      <div class="fig big cap"><img src="assets/bat-racquet.png" alt="A baseball bat and a golf club, each with its centre of gravity marked by a red dot"></div>
-    </div>
+    <div class="iplot" data-widget="thrown" data-loop="6.8"></div>
   </div>
-  <aside class="notes">A short bridge slide. The marked dot is the centre of gravity of each implement, and it is nowhere near the middle of either.
-
-Worth asking: which is harder to swing, and about what? About the hands, the bat, comfortably — its mass is out at the end. About its own centre of gravity, much less so. Same object, two axes, two very different answers, which is the slide after next.</aside>
+  <aside class="notes">A short bridge slide. The marked dot is the centre of gravity of each implement, and it is nowhere near the middle of either. Worth asking: which is harder to swing, and about what? About the hands, the bat, comfortably — its mass is out at the end. About its own centre of gravity, much less so. Same object, two axes, two very different answers, which is the slide after next.</aside>
 </section>
 
 <!-- 10 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Example problem &mdash; about the centre of gravity</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">Same object: a 10 kg mass 0.25 m from point A, and a 10 kg mass
-        0.75 m from A. This time, find <em>I</em> about its <strong>centre of
-        gravity</strong>.</p>
-      <p class="small"><strong>First, locate the centre of gravity</strong> &mdash;
-        last lecture&rsquo;s sum:</p>
-      <div class="workblock">
-        <p class="eq">CofG = &Sigma;(<em>m</em> &middot; <em>r</em>) / &Sigma;<em>m</em></p>
-        <p class="eq">= [ (10)(0.25) + (10)(0.75) ] / (10 + 10)</p>
-        <p class="eq">= 10.0 / 20 = <strong>0.50 m</strong> from A</p>
-      </div>
-      <p class="small"><strong>Then the moment of inertia about that point</strong>, with both
-        masses now 0.25 m away:</p>
-      <div class="workblock">
-        <p class="eq"><em>I</em> = (10)(0.25)<sup>2</sup> + (10)(0.25)<sup>2</sup></p>
-        <p class="eq">= 0.625 + 0.625 = <strong>1.25 kg&middot;m<sup>2</sup></strong></p>
-      </div>
+  <h2>Example problem: about the centre of gravity</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Find the moment of inertia of an object <strong class="k1">about its centre of gravity</strong> if the object has a 10 kg mass 0.25 m from point A and a 10 kg mass 0.75 m from point A</p>
+      <p><strong>First</strong> draw a diagram and find the CofG</p>
+      <div class="wk4"><p class="eq">CG = Σ(m · r) / Σm</p><p class="eq">= [(10 kg)(0.25 m) + (10 kg)(0.75 m)] / (10 kg + 10 kg)</p><p class="eq">= <strong>0.50 m</strong></p></div>
+      <p><strong>Then</strong> find the moment of inertia about the CofG</p>
+      <div class="wk4"><p class="eq">I = Σ(m · r²) = (10 kg)(0.25 m)² + (10 kg)(0.25 m)²</p><p class="eq">I = <strong>1.25 kg·m²</strong></p></div>
+      <p><strong>What about the radius of gyration?</strong></p>
+      <div class="wk4"><p class="eq">1.25 = (20) k² &nbsp;&nbsp; k² = 1.25 / 20 &nbsp;&nbsp; k = <strong>0.25 m</strong></p></div>
     </div>
-    <div>
-      <div class="fig cap"><img src="assets/two-mass-figure.svg" alt="A bar with a 10 kg mass 0.25 m from point A and a second 10 kg mass 0.75 m from A, with the centre of gravity marked midway at 0.50 m"></div>
-      <p class="small">And the radius of gyration about the centre of gravity:</p>
-      <div class="workblock">
-        <p class="eq"><em>k</em> = &radic;(<em>I</em>/<em>m</em>)
-           = &radic;(1.25 / 20) = <strong>0.25 m</strong></p>
-      </div>
-      <div class="callout small">
-        <p style="margin-bottom:0">About A it was <strong>6.25</strong>. About the centre of
-          gravity it is <strong>1.25</strong> &mdash; a fifth of the resistance, from the same
-          object. Nothing moved but the axis.</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="twocg" data-loop="11"></div>
   </div>
-  <aside class="notes">Work it on the board at the pace of the slide. Two steps, and the first is last lecture's sum, which is the point: this lecture is built on top of that one, not beside it.
-
-The number to dwell on is the comparison in the callout. A fivefold difference, from choosing a different line to turn about. That is a large effect for something students often treat as bookkeeping, and it is the reason the next slide matters.</aside>
+  <aside class="notes">Work it on the board at the pace of the slide. Two steps, and the first is last lecture's sum, which is the point: this lecture is built on top of that one, not beside it. The number to dwell on is the comparison of the two bars. A fivefold difference, from choosing a different line to turn about. That is a large effect for something students often treat as bookkeeping, and it is the reason the next slide matters.</aside>
 </section>
 
 <!-- 11 -->
 <section id="w-minaxis">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">So why does a free object turn about its centre of gravity?</p>
-  <div class="iplot wide" data-widget="minaxis"></div>
-  <aside class="notes">His slide says: calculating the moment of inertia about different points shows us that the smallest moment of inertia occurs at the centre of gravity. So let us calculate it about every point and look.
-
-Slide the axis along the bar. The moment of inertia traces a parabola, and the bottom of the parabola is at the centre of gravity. That is not a feature of these two masses — switch to the measured body and sweep the axis from the floor to the top of the head, and the same parabola appears with its minimum at this person's centre of gravity.
-
-The dashed green line is the reason. Move the axis a distance d away from the centre of gravity and the moment of inertia becomes I at the centre of gravity, plus m d squared. That is the parallel-axis theorem, and it is exact — the two lines sit on top of each other, not near each other. Because m and d squared are both positive, you can never do better than d equals zero. The centre of gravity is the cheapest axis there is, for any object, always.
-
-Which is why, with nothing to hold it anywhere else, that is where a free body turns.</aside>
+  <h2>So why does an object rotate about its CofG?</h2>
+  <div class="box topcard"><p>Calculating the moment of inertia about different points shows us that <strong class="k1">the smallest moment of inertia occurs at the centre of gravity</strong></p></div>
+  <div class="iplot wide" data-widget="minaxis" data-loop="7.9"></div>
+  <aside class="notes">Calculating the moment of inertia about different points shows us that the smallest moment of inertia occurs at the centre of gravity. So let us calculate it about every point and look. The axis moves along the bar by itself. The moment of inertia follows a curve, a parabola, and the bottom of the parabola is at the centre of gravity. That is not a feature of these two masses. Change to the standing person and move the axis from the floor to the top of the head: the same parabola, with its minimum at the centre of gravity of this person. Move the axis a distance d away from the centre of gravity and the moment of inertia becomes I at the centre of gravity plus m d squared. That is the parallel-axis theorem and it is the next slide. A free body has no axle, so nothing holds it to an expensive axis. It turns about the one that costs least.</aside>
 </section>
 
 <!-- 12 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">The parallel-axis theorem</p>
-  <div class="cols b top">
-    <div>
-      <div class="box accent">
-        <p class="eq big" style="margin:0"><em>I</em><sub>axis</sub> =
-          <em>I</em><sub>CofG</sub> + <em>m d</em><sup>2</sup></p>
-      </div>
-      <p class="small" style="margin-top:.7em">where <em>d</em> is the perpendicular distance
-        from the centre of gravity to the axis.</p>
-      <p class="small">It does three jobs at once:</p>
-      <ul class="small">
-        <li>it explains the parabola on the last slide</li>
-        <li>it says the minimum is always at <em>d</em> = 0</li>
-        <li>it is how a table of segment data covers every axis you might need</li>
-      </ul>
-      <p class="small">Check it on the worked example: 1.25 + (20)(0.50)<sup>2</sup>
-        = 1.25 + 5.00 = <strong>6.25</strong>, which is <em>I</em> about A.</p>
+  <h2>The parallel-axis theorem</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p class="eq bigq">I<sub>axis</sub> = I<sub>CofG</sub> + m d²</p>
+      <p>where <strong class="qR">d</strong> is the perpendicular distance from the centre of gravity to the axis</p>
+      <div class="li"><p>It does three jobs at once:</p><ul><li>it explains the parabola on the last slide</li><li>it says the minimum is always at d = 0</li><li>it is how a table of segment data covers every axis you might need</li></ul></div>
+      <p>Winter’s table gives k about the segment’s own centre of gravity. Everything else, about the hip or about the whole body, is that number plus m d².</p>
     </div>
-    <div>
-      <div class="fig cap"><img src="assets/anthro-fig.png" alt="A whole-body diagram marking the centre of gravity of each segment as a percentage of segment length, after Dempster"></div>
-      <p class="small">Winter&rsquo;s table gives <em>k</em> about the segment&rsquo;s own centre
-        of gravity. Everything else &mdash; about the hip, about the whole body &mdash; is that
-        number plus <em>m d</em><sup>2</sup>.</p>
-    </div>
+    <div class="iplot" data-widget="parallel" data-loop="8"></div>
   </div>
-  <aside class="notes">This is the most useful single equation in the lecture, and students usually meet it as a formula to memorise. Give them the picture instead: moving the axis away from the centre of gravity is like adding a point mass m at the distance you moved it. The object's own internal arrangement contributes I at the centre of gravity; the offset contributes m d squared; they add.
-
-Do the check out loud. One point two five plus five is six point two five, which is exactly what we got the long way on the first example. Two routes, one answer — and the short route is the one that works when the object is a person with sixteen segments.</aside>
+  <aside class="notes">This is the most useful single equation in the lecture, and students usually meet it as a formula to memorise. Give them the picture instead: moving the axis away from the centre of gravity is like adding a point mass m at the distance you moved it. The object's own internal arrangement contributes I at the centre of gravity; the offset contributes m d squared; they add. Do the check out loud. One point two five plus five is six point two five, which is exactly what we got the long way on the first example. Two routes, one answer — and the short route is the one that works when the object is a person with sixteen segments.</aside>
 </section>
 
 <!-- 13 -->
@@ -381,124 +209,51 @@ Do the check out loud. One point two five plus five is six point two five, which
 
 <!-- 14 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Moment of inertia about different axes</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">An object can turn about many axes, so it has a moment of inertia
-        <strong>for each one</strong> &mdash; because the mass is spread out differently with
-        respect to each.</p>
-      <p class="small">For a standing person the three that matter are:</p>
-      <ul class="small">
-        <li><strong>mediolateral</strong> &mdash; through the hips, side to side.
-          A somersault turns about this one.</li>
-        <li><strong>anteroposterior</strong> &mdash; front to back. A cartwheel.</li>
-        <li><strong>longitudinal</strong> &mdash; head to toe. A twist.</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">They are not close to each other. For a standing adult the
-          twist axis is roughly <strong>ten times easier</strong> to turn about than the other
-          two &mdash; which is why a twist is the cheapest rotation in the air and a somersault
-          the most expensive.</p>
-      </div>
+  <h2>Moment of inertia about different axes</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p><strong class="k1">Moment of inertia about different axes</strong></p>
+      <p>Because an object can rotate about many axes it can have a moment of inertia for each axis</p>
+      <p>This is because the mass of an object may be distributed more in one axis and less in another</p>
+      <div class="li"><ul><li><strong class="qA">mediolateral</strong>, through the hips, side to side. A somersault turns about this one.</li><li><strong class="qD">anteroposterior</strong>, front to back. A cartwheel.</li><li><strong class="qV">longitudinal</strong>, head to toe. A twist.</li></ul></div>
+      <p>They are not close to each other. For a standing adult the twist axis is roughly <strong>ten times easier</strong> to turn about than the other two.</p>
     </div>
-    <div>
-      <div class="fig big cap"><img src="assets/axes-body.png" alt="A standing skeleton with three axes drawn through it: up and down, front and back, left and right"></div>
-    </div>
+    <div class="iplot" data-widget="axes3" data-loop="15"></div>
   </div>
-  <aside class="notes">Name the three axes with the three movements, because the names on their own do not stick and the movements do. Somersault, cartwheel, twist.
-
-The ratio in the callout is worth stating before the next slide proves it, so that they have a prediction to check. Ten to one is a big number and students will not believe it until they see the computation.</aside>
+  <aside class="notes">Name the three axes with the three movements, because the names on their own do not stick and the movements do. Somersault, cartwheel, twist. The ratio in the last line is worth stating before the next slide proves it, so that they have a prediction to check. Ten to one is a big number and students will not believe it until they see the computation. You can drag the person and look from every side.</aside>
 </section>
 
 <!-- 15 -->
 <section id="w-posable3">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">His slide 21, computed on a real body</p>
-  <div class="iplot wide" data-widget="posable3"></div>
-  <aside class="notes">This is the centre of the lecture, so take your time.
-
-The textbook figure on the next slide gives five positions and a published moment of inertia for each. Those numbers come from somewhere, but the figure does not say where, and a student has no way to check them.
-
-So: one real person. Sixty point seven kilograms, a hundred and seventy-nine centimetres, standing in a motion-capture lab. Take his measured joint positions, bend him at real joints with real rotations, put Winter's table over the result, and add up — the same sum we have been doing all lecture, done sixteen times and totalled.
-
-Press the presets in order. Standing: eleven point one about the somersault axis, and the grey band behind the bar is his published ten point five to thirteen. Arms out: the twist value goes from nought point eight nine to two point one four, which is his two point oh to two point five. Tuck: the somersault value falls from eleven to four, and his range is four to five.
-
-Four of the six comparisons land inside his published ranges. The two that fall low are low by about ten per cent, and they fall low in the direction they should: his ranges are for an adult male and this is a sixty-kilogram youth. Moment of inertia scales with mass.
-
-The violet spokes are each segment's own distance from the axis, and the dot size is its mass. Watch the tuck: the trunk dot never moves, because it is already on the axis and it is half the body. All the change comes from four limbs coming in.</aside>
+  <h2>The same body, changing its shape</h2>
+  <div class="box topcard"><p><strong class="k1">So what does moment of inertia have to do with human movement?</strong> Understanding the moment of inertia of limb segments and even the whole body can be useful when considering the resistance of a human (limb segment) or whole body to rotate.</p></div>
+  <div class="iplot wide" data-widget="posable3" data-loop="7.9"></div>
+  <aside class="notes">One person of seventy kilograms, and the same sum as before, done for all the segments with Winter’s table. Start with the arms to the side. The person turns about the long axis, and that value doubles, from about one to about two. The other two hardly change, because the arms were already far from those axes. Then the tuck. The person starts straight with the arms over the head and turns about the axis from side to side. That value falls from about seventeen to about five and a half. Ask them which quantity changed. Not the mass, and not the person: only where the parts are. Drag the person to look from another side.</aside>
 </section>
 
 <!-- 16 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">The published figure</p>
-  <div class="fig big cap"><img src="assets/positions.png" alt="Five drawn figures showing a standing person about an anteroposterior axis, a standing person about a mediolateral axis, a tucked person about a mediolateral axis, a standing person about a longitudinal axis, and a person with arms out about a longitudinal axis, each with a published range of moments of inertia"></div>
-  <p class="small">Five positions, three axes, and the point of the whole lecture in one row of
-    numbers: <strong>the same person, from 1.0 to 15.0 kg&middot;m<sup>2</sup></strong>,
-    with nothing changed but posture and the choice of axis.</p>
-  <aside class="notes">Now show them the source. Read the five captions left to right and then read the five numbers.
-
-Twelve to fifteen. Ten and a half to thirteen. Four to five. One to one point two. Two to two and a half.
-
-The spread is a factor of fifteen across one human being. Not fifteen people, not fifteen different objects — one person, who can move between these configurations in under a second.
-
-Then link back: the previous slide reproduced four of these five from first principles on a measured body, which means these numbers are not a table to be trusted, they are a calculation anyone can redo. That is worth saying explicitly, because most of what students meet in this course is presented as something to look up.</aside>
+  <h2>Five positions, three axes</h2>
+  <div class="box topcard"><p>We can change the radius of gyration about different axes depending on the position of the body segments. Therefore <strong class="k1">we can change our resistance to rotate</strong>.</p></div>
+  <div class="iplot wide" data-widget="five" data-loop="12"></div>
+  <div class="box topcard concl2"><p>The numbers are the published ranges for an adult, in kg·m². The black mark is one measured person of 61 kg.</p></div>
+  <aside class="notes">These are the published values for five positions. Read the five captions left to right and then read the five numbers. Twelve to fifteen. Ten and a half to thirteen. Four to five. One to one point two. Two to two and a half. The spread is a factor of fifteen across one human being. Not fifteen people, not fifteen different objects — one person, who can move between these configurations in under a second. Then link back: the black marks are worked out from first principles on a measured body, and they fall on or next to the published ranges. He is lighter than the average adult, so some of them are a little lower. It means these numbers are not a table to be trusted, they are a calculation anyone can redo. That is worth saying explicitly, because most of what students meet in this course is presented as something to look up.</aside>
 </section>
 
 <!-- 17 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Manipulating the moment of inertia of the human body</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">Humans and animals change the orientation of their limbs constantly, and
-        every change redistributes mass about every axis. The moment of inertia changes with
-        it &mdash; not as a side effect, but as the thing being controlled.</p>
-      <p class="small">Three examples, all on the next few slides:</p>
-      <ul class="small">
-        <li>a sprinter folds the knee so the leg is cheaper to swing forward</li>
-        <li>a diver tucks so the same angular momentum buys three somersaults
-          instead of one</li>
-        <li>a cat, with no angular momentum at all, still turns itself over</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Only one quantity in <em>M</em> = <em>I&alpha;</em> is under
-          voluntary control, and it is <em>I</em>. That is why so much technique is really
-          about limb position.</p>
-      </div>
-    </div>
-    <div>
-      <div class="imgrow">
-        <img src="assets/sprinter-photo.png" alt="A sprinter in mid-stride with the swing leg folded tightly at the knee">
-        <img src="assets/cat-righting.png" alt="A sequence of four photographs of a falling cat turning itself the right way up">
-      </div>
-      <p class="small">The cat starts with zero angular momentum and lands feet-down with zero
-        angular momentum. It never breaks the first law &mdash; it changes its moment of
-        inertia about one axis while turning about another, twice, in opposite senses.</p>
-    </div>
-  </div>
-  <aside class="notes">The cat is worth ninety seconds because it is the case students think must break the rule.
-
-It does not. Angular momentum is zero before the drop and zero at landing. What the cat does is bend in the middle, tuck the front legs in and extend the back ones, rotate the front half one way through a large angle while the back half rotates the other way through a small one — because the back half, with its legs out, has the larger moment of inertia. Then it swaps: front legs out, back legs in, and rotates the back half round. Net rotation of the whole animal, net angular momentum still zero.
-
-Divers do the same thing to add a twist to a somersault without having twisted on the board.</aside>
+  <h2>Manipulating the moments of inertia of the human body</h2>
+  <div class="cds w2 hd2"><div class="box tA"><p><strong class="k1">Humans and animals</strong> can alter the position of their centre of gravity and have variable moments of inertia. So what can we do to alter our resistance to rotate?</p><p>Humans and animals can change the orientation of their limbs and thus their distribution of mass. The moment of inertia will also change.</p></div><div class="box tV"><p>The <strong>cat</strong> starts with zero angular momentum and lands feet-down with zero angular momentum. It never breaks the first law: it changes its moment of inertia about one axis while turning about another, twice, in opposite senses.</p></div></div>
+  <div class="duo"><div class="iplot" data-widget="reach" data-loop="7"></div><div class="box pcd catp"><img src="assets/cat-righting.png" alt="Four pictures of a cat that falls with its back down and turns over on the way"></div></div>
+  <aside class="notes">The cat is worth ninety seconds because it is the case students think must break the rule. It does not. Angular momentum is zero before the drop and zero at landing. What the cat does is bend in the middle, tuck the front legs in and extend the back ones, rotate the front half one way through a large angle while the back half rotates the other way through a small one — because the back half, with its legs out, has the larger moment of inertia. Then it swaps: front legs out, back legs in, and rotates the back half round. Net rotation of the whole animal, net angular momentum still zero. Divers do the same thing to add a twist to a somersault without having twisted on the board.</aside>
 </section>
 
 <!-- 18 -->
 <section id="w-swingleg">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">A sprinter reduces the moment of inertia about the hip by flexing the knee</p>
-  <div class="iplot wide" data-widget="swingleg"></div>
-  <aside class="notes">His slide makes this claim and gives no number, so here is the number.
-
-A real running trial. At every frame the figure computes the moment of inertia of the whole swinging leg about that leg's own hip, two ways: as he actually ran, and with the knee straightened — the shank and foot swung out to lie along the thigh, with the hip and thigh left exactly where they are. That second one is the comparison the slide is really making, and it is drawn as the dashed ghost.
-
-Press run. The knee works between a hundred and one and a hundred and fifty-nine degrees across the stride, and at the tightest point of swing the real leg is twenty-six per cent easier to swing than the straight-leg version of itself. The thigh has not moved. The mass has not changed. The foot is simply closer to the hip, and r is squared.
-
-The second half of the point: this costs nothing. During swing the foot has nowhere to be. The leg only has to be long again at the instant it lands, and it is.
-
-Ask them where else this shows up. Answer: everywhere. A sprinter's heel comes almost to the buttock; a distance runner's barely leaves the ground, because they are not trying to turn the leg over nearly as fast and the extra knee flexion costs muscle work.</aside>
+  <h2>A sprinter reduces the moment of inertia about the hip by flexing the knee</h2>
+  <div class="box topcard"><p>A sprinter flexes her leg at the knee when she accelerates her leg during the swing through. This reduces the moment of inertia about the hip joint (axis of rotation). <strong>This improves performance by moving body segments closer to the axis of rotation</strong>.</p></div>
+  <div class="iplot wide" data-widget="swingleg" data-loop="6"></div>
+  <aside class="notes">Here is the number behind this claim. The run is measured. At every moment the figure works out the moment of inertia of the whole swinging leg about its own hip, two ways: as she really runs, in red, and with the knee straightened, the dashed line, with the thigh left exactly where it is. While the foot is on the ground the two are nearly the same. In the middle of the swing the knee is folded, and the leg has less than half of the moment of inertia of the straight one. The thigh has not moved. The mass has not changed. The foot is simply closer to the hip, and r is squared. So the same hip muscles bring the leg through more than twice as fast, or do it with half of the torque.</aside>
 </section>
 
 <!-- 19 -->
@@ -512,227 +267,93 @@ Ask them where else this shows up. Answer: everywhere. A sprinter's heel comes a
 
 <!-- 20 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Angular momentum</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">In linear kinetics, an object in motion has <strong>momentum</strong>
-        &mdash; inertia in motion:</p>
-      <div class="workblock">
-        <p class="eq"><em>p</em> = <em>m v</em></p>
-        <p class="eq"><em>p</em> = <em>m</em>&thinsp;(inertia) &middot;
-          <em>v</em>&thinsp;(in motion)</p>
-      </div>
-      <p class="small"><strong>Angular momentum</strong> is the tendency of an object to remain
-        in angular motion. It is determined by the moment of inertia and the angular
-        velocity:</p>
-      <div class="workblock">
-        <p class="eq"><em>L</em> = <em>I &omega;</em></p>
-        <p class="eq"><em>L</em> = <em>I</em>&thinsp;(angular inertia) &middot;
-          <em>&omega;</em>&thinsp;(in angular motion)</p>
-      </div>
-      <p class="small">Units: kg&middot;m<sup>2</sup>/s.</p>
+  <h2>Newton’s first law cont’d: angular momentum</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>in Linear Kinetics an object in motion has momentum and momentum is inertia in motion</p>
+      <p class="eq bigq">P = m (inertia) · v (in motion)</p>
+      <p><strong class="k1">Angular momentum</strong> is defined as the tendency for an object to remain in angular motion. Angular momentum (L) is determined by the moment of inertia of an object and its angular velocity.</p>
+      <p class="eq bigq">L = I (angular inertia) · ω (in angular motion)</p>
+      <p>A body will maintain a constant state of angular motion unless acted on by an external torque. In the air gravity is the only force, and it acts at the centre of gravity, so there is no torque about it: <strong class="k1">Conservation of Angular Momentum</strong></p>
+      <div class="wk4"><p class="eq">angular momentum<sub>initial</sub> = angular momentum<sub>final</sub></p><p class="eq">L<sub>initial</sub> = L<sub>final</sub></p><p class="eq">I<sub>initial</sub> ω<sub>initial</sub> = I<sub>final</sub> ω<sub>final</sub></p></div>
     </div>
-    <div>
-      <div class="box accent">
-        <p class="small" style="margin:0"><strong>The first law, angular.</strong> A body
-          maintains a constant state of angular motion unless acted on by an external torque.</p>
-      </div>
-      <p class="small" style="margin-top:.7em">So in the air, with gravity the only force
-        acting, and gravity acting <em>at</em> the centre of gravity:</p>
-      <div class="box">
-        <p class="eq big" style="margin:0"><em>L</em><sub>initial</sub> =
-          <em>L</em><sub>final</sub></p>
-        <p class="eq" style="margin:.35em 0 0 0"><em>I</em><sub>i</sub><em>&omega;</em><sub>i</sub>
-          = <em>I</em><sub>f</sub><em>&omega;</em><sub>f</sub></p>
-      </div>
-      <p class="small">&mdash; the <strong>conservation of angular momentum</strong>, and the
-        reason a diver can decide in the air how many somersaults to do, but not whether to
-        do any.</p>
-      <div class="fig cap tight"><img src="assets/gym-sequence.png" alt="A sequence of photographs of a skier completing a backflip off a jump"></div>
-    </div>
+    <div class="iplot" data-widget="lbars" data-loop="6"></div>
   </div>
-  <aside class="notes">The step that matters is the one in the middle of the right column, and it is usually skipped: WHY is there no torque in the air?
-
-Because the only force is gravity, and gravity acts at the centre of gravity. A force through the axis has no moment arm about that axis. d perpendicular is zero, so M is zero, so L cannot change. That is the whole argument, it is two lines, and students who have it can derive the conservation law instead of memorising it.
-
-The last sentence of the right column is the one to leave them with. In the air you control I. You do not control L. Everything a diver does between the board and the water is spending a budget that was fixed before her feet left.</aside>
+  <aside class="notes">The step that matters is the one in the middle of the slide, and it is usually skipped: WHY is there no torque in the air? Because the only force is gravity, and gravity acts at the centre of gravity. A force through the axis has no moment arm about that axis. d perpendicular is zero, so M is zero, so L cannot change. That is the whole argument, it is two lines, and students who have it can derive the conservation law instead of memorising it. Leave them with this. In the air you control I. You do not control L. Everything a diver does between the board and the water is spending a budget that was fixed before her feet left.</aside>
 </section>
 
 <!-- 21 -->
 <section id="w-airborne">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Is that actually true? A measured flight phase</p>
-  <div class="iplot wide" data-widget="airborne"></div>
-  <aside class="notes">The claim on the last slide rests on a premise — in the air, nothing but gravity — and that premise is measurable, so let us measure it rather than assert it again.
-
-This is the same vertical jump we used in Linear Kinetics II and in Work, Energy and Power. The body is built from markers alone: fourteen segments, Winter's table, no force plate. Differentiate the centre of mass twice and look at the shaded band, which is where the plate reads zero.
-
-Minus nine point seven one, plus or minus nought point four three metres per second squared, against gravity's minus nine point eight one. One per cent. The plate was not used to compute that curve — this is the markers independently confirming that for four hundred and fifty-one milliseconds nothing is touching him but the earth.
-
-So there is no torque about his centre of mass, so his angular momentum is frozen.
-
-Now press the second tab, and here is the part the textbook diagrams never show. His angular momentum in flight is nought point six kilogram metres squared per second, against four point four during the push. He jumped straight up. He bought almost no angular momentum, and conservation is a two-edged rule: it means he cannot lose it, and it also means he cannot get any. However hard he tucks, nought point six will not make a somersault. At the moment of inertia of a tight tuck, nought point six kilogram metres squared per second is two hundredths of a revolution a second — over the four hundred and fifty milliseconds he is in the air, that is about four degrees. Not a somersault. Four degrees.
-
-That is the honest version of conservation, and it is a better answer to "why can't I do a flip" than any amount of talk about core strength.</aside>
+  <h2>Is that actually true? A measured flight phase</h2>
+  <div class="iplot wide" data-widget="airborne" data-loop="5.4"></div>
+  <aside class="notes">The claim on the last slide rests on a premise — in the air, nothing but gravity — and that premise is measurable, so let us measure it rather than assert it again. This is the same vertical jump we used in Linear Kinetics II and in Work, Energy and Power. The body is built from markers alone: fourteen segments, Winter's table, no force plate. Differentiate the centre of mass twice and look at the shaded band, which is where the plate reads zero. Minus nine point seven one, plus or minus nought point four three metres per second squared, against gravity's minus nine point eight one. One per cent. The plate was not used to compute that curve — this is the markers independently confirming that for four hundred and fifty-one milliseconds nothing is touching him but the earth. So there is no torque about his centre of mass, so his angular momentum is frozen. Now press the second tab, and here is the part the textbook diagrams never show. His angular momentum in flight is nought point six kilogram metres squared per second, against four point four during the push. He jumped straight up. He bought almost no angular momentum, and conservation is a two-edged rule: it means he cannot lose it, and it also means he cannot get any. However hard he tucks, nought point six will not make a somersault. At the moment of inertia of a tight tuck, nought point six kilogram metres squared per second is two hundredths of a revolution a second — over the four hundred and fifty milliseconds he is in the air, that is about four degrees. Not a somersault. Four degrees. That is the honest version of conservation, and it is a better answer to "why can't I do a flip" than any amount of talk about core strength.</aside>
 </section>
 
 <!-- 22 -->
 <section id="w-skater">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Conservation of angular momentum</p>
-  <div class="iplot wide" data-widget="skater"></div>
-  <aside class="notes">His example, and I have kept his numbers.
-
-A skater with her arms out has I of nought point three six and spins at twelve radians per second. She brings her arms in to nought point oh four. Angular momentum cannot change, so nought point three six times twelve equals nought point oh four times omega, and omega is a hundred and eight radians per second. That arithmetic is correct and it is on his slide.
-
-Now look at the figure, which converts it: a hundred and eight radians per second is seventeen revolutions a second. The fastest scratch spins ever filmed are around five. So something in the question is wrong, and it is not the algebra — it is the inputs. A nine-to-one change in moment of inertia is more than a human can produce. Real skaters manage about three and a half to one, which is the second preset, and that gives you the five revolutions a second a camera actually sees.
-
-I have left this in rather than quietly fixing it because noticing it is the skill. A student who converts the answer to revolutions per second and says "that cannot be right" has learned more than one who writes 108 and circles it.
-
-The third preset runs the same sum on this lecture's measured body, using the arms-out and arms-in twist values from the figure three slides back — which is the ratio a real person actually has.</aside>
+  <h2>Conservation of angular momentum</h2>
+  <div class="cds x3 hd2"><div class="box tA"><p>Because the human body is a <strong>non-rigid object</strong> a person can alter their moment of inertia and thus change their angular velocity while maintaining the <strong class="k1">same angular momentum</strong>.</p></div><div class="box tD"><p>Extending arms means a <strong>larger</strong> moment of inertia and a <strong>smaller</strong> angular velocity</p></div><div class="box tR"><p>Bringing arms in means a <strong>smaller</strong> moment of inertia and a <strong>greater</strong> angular velocity</p></div></div>
+  <div class="iplot wide" data-widget="skater" data-loop="8"></div>
+  <aside class="notes">Start with the example's numbers. A skater with her arms out has I of nought point three six and spins at twelve radians per second. She brings her arms in to nought point oh four. Angular momentum cannot change, so nought point three six times twelve equals nought point oh four times omega, and omega is a hundred and eight radians per second. That arithmetic is correct. Now look at the figure, which converts it: a hundred and eight radians per second is seventeen revolutions a second. The fastest scratch spins ever filmed are around five. So something in the question is wrong, and it is not the algebra — it is the inputs. A nine-to-one change in moment of inertia is more than a human can produce. Real skaters manage about three and a half to one, which is the second preset, and that gives you the five revolutions a second a camera actually sees. I have left this in rather than quietly fixing it because noticing it is the skill. A student who converts the answer to revolutions per second and says "that cannot be right" has learned more than one who writes 108 and circles it. The third preset runs the same sum on this lecture's measured body, using the arms-out and arms-in twist values from the figure three slides back — which is the ratio a real person actually has.</aside>
 </section>
 
 <!-- 23 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Example problem &mdash; the figure skater</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">If a figure skater has an angular velocity of <strong>12 rad/s</strong>
-        with her arms extended (<em>I</em> = 0.36 kg&middot;m<sup>2</sup>), what does her angular
-        velocity change to when she brings her arms in
-        (<em>I</em> = 0.04 kg&middot;m<sup>2</sup>)?</p>
-      <p class="small"><strong>Write down the proper equation</strong></p>
-      <div class="workblock">
-        <p class="eq"><em>L</em><sub>initial</sub> = <em>L</em><sub>final</sub></p>
-        <p class="eq"><em>I</em><sub>i</sub><em>&omega;</em><sub>i</sub> =
-          <em>I</em><sub>f</sub><em>&omega;</em><sub>f</sub></p>
-      </div>
-      <p class="small"><strong>Write down given and unknown values</strong></p>
-      <div class="workblock">
-        <p class="eq"><em>I</em><sub>i</sub> = 0.36 kg&middot;m<sup>2</sup>&emsp;
-           <em>&omega;</em><sub>i</sub> = 12 rad/s</p>
-        <p class="eq"><em>I</em><sub>f</sub> = 0.04 kg&middot;m<sup>2</sup>&emsp;
-           <em>&omega;</em><sub>f</sub> = ?</p>
-      </div>
-      <p class="small"><strong>Substitute and solve</strong></p>
-      <div class="workblock">
-        <p class="eq">(0.36)(12) = (0.04)<em>&omega;</em><sub>f</sub></p>
-        <p class="eq"><em>&omega;</em><sub>f</sub> = <strong>108 rad/s</strong></p>
-      </div>
+  <h2>Example problem: the figure skater</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>If a figure skater has an angular velocity of 12 rad/s when her arms are extended (I = 0.36 kg·m²) what does her angular velocity change to when she brings her arms in (I = 0.04 kg·m²)?</p>
+      <p><strong>Write down proper equation</strong></p>
+      <div class="wk4"><p class="eq">L<sub>initial</sub> = L<sub>final</sub> &nbsp;&nbsp;&nbsp; I<sub>initial</sub> ω<sub>initial</sub> = I<sub>final</sub> ω<sub>final</sub></p></div>
+      <p><strong>Write down given and unknown values</strong></p>
+      <p class="giv"><span>I<sub>initial</sub> = 0.36 kg·m²</span> <span>ω<sub>initial</sub> = 12 rad/s</span> <span>I<sub>final</sub> = 0.04 kg·m²</span> <span>ω<sub>final</sub> = ?</span></p>
+      <p><strong>Sub known values into equation and solve for unknown</strong></p>
+      <div class="wk4"><p class="eq">(0.36)(12) = (0.04) ω<sub>final</sub></p><p class="eq">ω<sub>final</sub> = <strong>108 rad/s</strong></p></div>
+      <p><strong class="k1">Check the answer against the world.</strong> 108 rad/s is 17.2 revolutions a second, and the fastest spins on film are about 5. The algebra is right, the inputs are not: a skater can change I roughly 3.5 : 1, not 9 : 1.</p>
     </div>
-    <div>
-      <div class="callout small">
-        <p><strong>Check the answer against the world.</strong> 108 rad/s is
-          <strong>17.2 revolutions a second</strong>. The fastest scratch spins on film are
-          about <strong>5</strong>.</p>
-        <p style="margin-bottom:0">The algebra is right. The inputs are not: 0.36 &rarr; 0.04
-          is a <strong>9&thinsp;:&thinsp;1</strong> change in moment of inertia, and a person
-          cannot do that. Measured skaters manage roughly 3.5&thinsp;:&thinsp;1 &mdash; which,
-          from a realistic 9 rad/s start, lands near the 5 rev/s you can see.</p>
-      </div>
-      <p class="small">Converting an answer into something you can picture is not an optional
-        last step. It is how you find out whether you believe it.</p>
-      <div class="box">
-        <p class="small" style="margin:0"><strong>rad/s &rarr; rev/s</strong>: divide by
-          2&pi; &asymp; 6.28. Worth doing every single time an angular velocity comes out of
-          a problem.</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="spin2" data-loop="6"></div>
   </div>
-  <aside class="notes">Work the example straight, then stop at the callout and do the conversion on the board. Divide by two pi. Seventeen revolutions a second.
-
-Ask them whether they have ever seen that. Nobody has. Then ask where the error is, and let them find that it is not in any line of the algebra — every line is correct — it is in the two numbers the question starts with.
-
-This is the most transferable thing in the lecture. Dimensional sanity is cheap and it catches a large fraction of real mistakes. Tell them it is worth marks on the exam to write "which is 17 rev/s, so one of the given values must be unrealistic" under a correct calculation.</aside>
+  <aside class="notes">Work the example straight, then stop at the last line and do the conversion on the board. Divide by two pi. Seventeen revolutions a second. Ask them whether they have ever seen that. Nobody has. Then ask where the error is, and let them find that it is not in any line of the algebra — every line is correct — it is in the two numbers the question starts with. This is the most transferable thing in the lecture. Dimensional sanity is cheap and it catches a large fraction of real mistakes. Tell them it is worth marks on the exam to write "which is 17 rev/s, so one of the given values must be unrealistic" under a correct calculation.</aside>
 </section>
 
 <!-- 24 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Example problem &mdash; the diver, with the radius of gyration</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">A <strong>60 kg</strong> diver leaves the board with a radius of gyration
-        of <strong>0.5 m</strong> and an angular velocity of <strong>4 rad/s</strong>. What is
-        his angular velocity in a tuck, with a radius of gyration of
-        <strong>0.25 m</strong>?</p>
-      <p class="small"><strong>Equations</strong></p>
-      <div class="workblock">
-        <p class="eq"><em>I</em><sub>i</sub><em>&omega;</em><sub>i</sub> =
-          <em>I</em><sub>f</sub><em>&omega;</em><sub>f</sub>
-          &emsp;&emsp; <em>I</em> = <em>m k</em><sup>2</sup></p>
-      </div>
-      <p class="small"><strong>Moments of inertia in the two positions</strong></p>
-      <div class="workblock">
-        <p class="eq"><em>I</em><sub>1</sub> = <em>m k</em><sub>1</sub><sup>2</sup>
-          = (60)(0.5)<sup>2</sup> = <strong>15 kg&middot;m<sup>2</sup></strong></p>
-        <p class="eq"><em>I</em><sub>2</sub> = <em>m k</em><sub>2</sub><sup>2</sup>
-          = (60)(0.25)<sup>2</sup> = <strong>3.75 kg&middot;m<sup>2</sup></strong></p>
-      </div>
-      <p class="small"><strong>Then conservation</strong></p>
-      <div class="workblock">
-        <p class="eq">(15)(4) = (3.75)<em>&omega;</em><sub>f</sub></p>
-        <p class="eq"><em>&omega;</em><sub>f</sub> = <strong>16 rad/s</strong></p>
-      </div>
+  <h2>Example problem: the diver, with the radius of gyration</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>A 60 kg diver is positioned so that his radius of gyration is 0.5 m as he leaves the board with an angular velocity of 4 rad/s. What is the diver’s angular velocity when he assumes a tuck position, changing his radius of gyration to 0.25 m?</p>
+      <p><strong>Write down proper equations and given values</strong></p>
+      <div class="wk4"><p class="eq">L<sub>initial</sub> = L<sub>final</sub> &nbsp;&nbsp; I<sub>initial</sub> ω<sub>initial</sub> = I<sub>final</sub> ω<sub>final</sub> &nbsp;&nbsp; I = mk²</p></div>
+      <p class="giv"><span>m = 60 kg</span> <span>k<sub>1</sub> = 0.5 m</span> <span>k<sub>2</sub> = 0.25 m</span> <span>ω<sub>initial</sub> = 4 rad/s</span></p>
+      <p><strong>Solve for moment of inertia in different positions</strong></p>
+      <div class="wk4"><p class="eq">I<sub>pos1</sub> = mk<sub>1</sub>² = (60)(0.5)² = <strong>15 kg·m²</strong></p><p class="eq">I<sub>pos2</sub> = mk<sub>2</sub>² = (60)(0.25)² = <strong>3.75 kg·m²</strong></p></div>
+      <p><strong>Sub known values into equations and solve for unknown</strong></p>
+      <div class="wk4"><p class="eq">(15)(4) = (3.75) ω<sub>final</sub></p><p class="eq">ω<sub>final</sub> = <strong>16 rad/s</strong></p></div>
     </div>
-    <div>
-      <div class="fig cap"><img src="assets/diver-positions.png" alt="Two drawings of a diver, extended in position one and tucked in position two"></div>
-      <div class="callout small">
-        <p><strong>Halve <em>k</em> and you quarter <em>I</em></strong>, because <em>k</em> is
-          squared &mdash; so the angular velocity goes up by four, not two.</p>
-        <p style="margin-bottom:0">16 rad/s is 2.5 rev/s, which is what a tucked diver
-          actually does. This one survives the sanity check.</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="dive2" data-loop="7"></div>
   </div>
-  <aside class="notes">Note how this problem is built: it does not hand you the moments of inertia, it hands you radii of gyration and makes you build them. That is the realistic version, because a radius of gyration is what a table gives you and a moment of inertia is not.
-
-The callout is the arithmetic point: halving k quarters I, so omega quadruples. Students very often expect doubling.
-
-And do the sanity conversion again, because the answer passes this time. Sixteen radians a second is two and a half revolutions a second, which over a one-and-a-half-second dive is nearly four somersaults — about right for a tucked three-and-a-half. Two problems, same check, one passes and one fails. That contrast is the lesson.</aside>
+  <aside class="notes">Note how this problem is built: it does not hand you the moments of inertia, it hands you radii of gyration and makes you build them. That is the realistic version, because a radius of gyration is what a table gives you and a moment of inertia is not. The last line is the arithmetic point: halving k quarters I, so omega quadruples. Students very often expect doubling. And do the sanity conversion again, because the answer passes this time. Sixteen radians a second is two and a half revolutions a second, which over a one-and-a-half-second dive is nearly four somersaults — about right for a tucked three-and-a-half. Two problems, same check, one passes and one fails. That contrast is the lesson. 16 rad/s is 2.5 revolutions a second.</aside>
 </section>
 
 <!-- 25 -->
 <section id="w-divespin">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">How many somersaults fit in the time you have</p>
-  <div class="iplot wide" data-widget="divespin"></div>
-  <aside class="notes">This figure puts the two fixed quantities and the one free quantity side by side, which is what the exam questions are really testing.
-
-Fixed at take-off: how much angular momentum she has, and how long she will be in the air. Both decided on the board, neither changeable afterwards.
-
-Free in the air: how tightly she holds.
-
-The Tutor's numbers are the two chips. Thirty-nine kilogram metres squared per second, one point two seconds of flight. In the layout, moment of inertia seven point four five, and she turns through exactly one revolution. In a tuck, two point four seven five, and she turns through three point oh one. Same push, same hang time, three times the rotation.
-
-Slide between them and watch the ladder underneath fill up — a half, a single, a one and a half, a double. That ladder is the actual dive list, and the slider is the actual decision. A diver who misjudges her tuck by a little lands short of the entry, which is the thing judges score.
-
-Then move the time slider and notice how weak a lever it is compared with the tuck. Getting ten per cent more height is extremely hard; tightening a tuck by ten per cent is a matter of attention.</aside>
+  <h2>How many somersaults fit in the time you have</h2>
+  <div class="iplot wide" data-widget="divespin" data-loop="4.4"></div>
+  <aside class="notes">This figure puts the two fixed quantities and the one free quantity side by side, which is what the exam questions are really testing. Fixed at take-off: how much angular momentum the diver has, and how long the flight is. Both are decided on the board, and neither can be changed afterwards. Free in the air: how tightly the diver holds. The numbers are those of the Tutor: 39 kilogram metres squared per second and 1.2 seconds. With a full tuck the moment of inertia is 2.475 and it makes three somersaults. Take the slider down to zero: the moment of inertia is 7.45 and it is one. The same push, the same time in the air, three times the rotation. Stop somewhere in between, and the diver comes into the water flat. That is why the opening has to come at the right moment.</aside>
 </section>
 
 <!-- 26 -->
 <section id="w-gymtable">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">The whole-body sum, segment by segment</p>
-  <div class="iplot wide" data-widget="gymtable"></div>
-  <aside class="notes">This is the Tutor's Moment of Inertia question eleven and twelve, which several of you will meet as homework, done in front of you.
-
-A fifty-kilogram gymnast as eight segments. Each row is the parallel-axis theorem: the segment's own moment of inertia about its own centre of gravity, plus its mass times its distance from the body's centre of gravity, squared. Blue is the first part, orange is the second.
-
-Look at how little blue there is. The segments' own moments of inertia total one point two of the eight point seven. Eighty-six per cent of a whole body's resistance to somersaulting is the transfer term — it is not about how the segments are shaped, it is about how far out they are.
-
-Switch to the tuck and watch which rows change: head, hands, thighs, legs, feet. The trunk row does not move at all, because the trunk is already at the centre of gravity, and the trunk is half the body's mass. That is why a tuck can only ever take you so far — half of you cannot be tucked.
-
-Eight point six eight to three point seven, a factor of two point three five. Compare with the measured body from earlier: eleven point one to four point two, a factor of two point six. Two different people, two different methods, the same mechanism and nearly the same answer.</aside>
+  <h2>The whole-body sum, segment by segment</h2>
+  <div class="iplot wide" data-widget="gymtable" data-loop="8"></div>
+  <aside class="notes">This is question eleven and twelve of the Moment of Inertia set in the Tutor, done in front of you. A gymnast of fifty kilograms as eight segments. Each row is the parallel-axis theorem: the segment’s own moment of inertia about its own centre of gravity in blue, plus its mass times its distance squared in orange. Look at how little blue there is, and most of it is the trunk. A body’s resistance to a somersault is not about how the segments are shaped, it is about how far out they are. Then she goes into the tuck, and watch which rows change: head, hands, thighs, legs, feet. The trunk does not change at all. The legs do most of it. Layout 8.68 and tuck 3.70: less than half, from the same person.</aside>
 </section>
 
 <!-- 27 -->
 <section>
   <div class="section-slide">
     <h2>Newton&rsquo;s second law, angular</h2>
-    <p class="sub">What it takes to change any of this &mdash; and where in a movement
+    <p class="sub">What it takes to change any of this, and where in a movement
       you have to spend it.</p>
   </div>
   <aside class="notes">Last section. Conservation told us what cannot change; this tells us how to change it, and when.</aside>
@@ -740,176 +361,69 @@ Eight point six eight to three point seven, a factor of two point three five. Co
 
 <!-- 28 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Newton&rsquo;s second law: the law of acceleration</p>
-  <div class="cols a top">
-    <div>
-      <p class="small"><strong>Linear.</strong> A force applied to a body causes an acceleration
-        of that body, of a magnitude proportional to the force, in the direction of the force,
-        and inversely proportional to the body&rsquo;s mass.</p>
-      <div class="box accent">
-        <p class="eq big" style="margin:0"><em>F</em> = <em>m a</em></p>
-      </div>
-      <p class="small" style="margin-top:.8em"><strong>Angular.</strong> A torque applied to a
-        body causes an angular acceleration of that body, of a magnitude proportional to the
-        torque, in the direction of the torque, and inversely proportional to the body&rsquo;s
-        <em>moment of inertia</em>.</p>
-      <div class="box accent">
-        <p class="eq big" style="margin:0"><em>&tau;</em> = <em>F d</em><sub>&perp;</sub>
-          &emsp;&emsp; <em>M</em> = <em>I &alpha;</em></p>
-      </div>
-      <p class="small" style="margin-top:.7em">The greater the inertia of an object, the more
-        force &mdash; or torque &mdash; is needed to make it accelerate.</p>
+  <h2>Newton’s 2nd law: the law of acceleration</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p><strong class="k1">Linear</strong>: A force applied to a body causes an acceleration of that body of a magnitude proportional to the force, in the direction of the force, and inversely proportional to the body’s mass. <strong>F = ma</strong>: F is force, m is mass, a is acceleration.</p>
+      <p><strong class="k1">Angular</strong>: A torque (moment) applied to a body causes an angular acceleration of that body of a magnitude proportional to the torque, in the direction of the torque (moment), and inversely proportional to the moment of inertia</p>
+      <p class="eq bigq">τ = Fd<sub>⊥</sub> &nbsp;&nbsp;&nbsp; M = Iα</p>
+      <p>T or M is torque, I is moment of inertia, α is angular acceleration</p>
+      <p>If a net external torque is exerted on an object at a distance from the axis of rotation, the object will accelerate angularly in the direction of the net external torque, and its angular acceleration will be proportional to the net external torque and inversely proportional to its moment of inertia</p>
+      <p>The greater the inertia of an object, the more force (torque) is required to make it accelerate</p>
     </div>
-    <div>
-      <div class="fig cap"><img src="assets/torque-plate.png" alt="A rectangular plate with a force applied at a perpendicular distance from its centre, producing an angular acceleration"></div>
-      <p class="small">If a net external torque acts at a distance from the axis of rotation,
-        the object accelerates angularly <strong>in the direction of that torque</strong>, in
-        proportion to it, and in inverse proportion to its moment of inertia.</p>
-      <div class="callout small">
-        <p style="margin-bottom:0">Two ways to get more angular acceleration out of the same
-          muscle: push <strong>harder</strong>, or push <strong>further from the axis</strong>.
-          The second is usually cheaper, and it is most of what equipment design is for.</p>
-      </div>
-    </div>
+    <div class="iplot" data-widget="law2" data-loop="5"></div>
   </div>
-  <aside class="notes">Read the two sentences in parallel. They are the same sentence. If a student can state the linear one they can produce the angular one by substituting three nouns, and that is worth demonstrating out loud rather than asserting.
-
-The callout is the practical consequence and it links back to the torque lecture. A longer wrench, a longer oar, a longer club: all of them are buying d perpendicular rather than F.</aside>
+  <aside class="notes">Read the two sentences in parallel. They are the same sentence. If a student can state the linear one they can produce the angular one by substituting three nouns, and that is worth demonstrating out loud rather than asserting. The figure is the practical consequence: the same force at half the distance makes half of the torque and half of the angular acceleration. It links back to the torque lecture. A longer wrench, a longer oar, a longer club: all of them are buying d perpendicular rather than F.</aside>
 </section>
 
 <!-- 29 -->
 <section id="w-angimp">
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Angular impulse: a torque applied for a certain amount of time</p>
-  <div class="iplot wide" data-widget="angimp"></div>
-  <aside class="notes">Multiply both sides of M equals I alpha by time, and alpha times t is the change in omega, so M t is the change in I omega — the change in angular momentum. That is the angular impulse–momentum relationship, and it is the same sentence as force, time and momentum from two lectures ago.
-
-His example is loaded on the chip: a diver exerting twenty newton metres for one point four seconds with a moment of inertia of nine. Twenty times one point four is twenty-eight newton metre seconds of angular impulse, divided by nine is three point one one radians per second, which is his slide 35.
-
-Move the sliders and watch the rectangle. Its area is the angular impulse, and you can buy the same area with a big torque briefly or a small one for a long time — which is exactly the trade-off a diver makes on a springboard, or a gymnast makes on a vault.
-
-Then say the quiet part. Three point one one radians per second is half a revolution a second. Twenty newton metres is not a small torque and one point four seconds is a long time on a board, and that is all it buys. Everything she does in the air is spending that, and the tuck is how she spends it well.</aside>
+  <h2>Angular impulse: a torque applied for a certain amount of time</h2>
+  <div class="cds w2 hd2"><div class="box tA"><p><strong class="k1">Angular Impulse</strong> is a measure of a torque applied for a certain amount of time</p><p class="eq">Angular Impulse = Torque × time &nbsp;&nbsp;&nbsp; J = Mt</p></div><div class="box tV"><p>The net torque acting over some interval of time will cause a <strong>change in angular momentum</strong> of an object.</p></div></div>
+  <div class="iplot wide" data-widget="angimp" data-loop="4.6"></div>
+  <aside class="notes">Multiply both sides of M equals I alpha by time, and alpha times t is the change in omega, so M t is the change in I omega — the change in angular momentum. That is the angular impulse–momentum relationship, and it is the same sentence as force, time and momentum from two lectures ago. The figure starts with the worked example that comes after the next slide: a diver exerting twenty newton metres for one point four seconds with a moment of inertia of nine. Twenty times one point four is twenty-eight newton metre seconds of angular impulse, divided by nine is three point one one radians per second. Move the sliders and watch the rectangle. Its area is the angular impulse, and you can buy the same area with a big torque briefly or a small one for a long time — which is exactly the trade-off a diver makes on a springboard, or a gymnast makes on a vault. Then say the quiet part. Three point one one radians per second is half a revolution a second. Twenty newton metres is not a small torque and one point four seconds is a long time on a board, and that is all it buys. Everything she does in the air is spending that, and the tuck is how she spends it well.</aside>
 </section>
 
 <!-- 30 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">The angular impulse&ndash;momentum relationship</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">A change in the angular momentum of a system depends on:</p>
-      <ol class="small">
-        <li>the <strong>magnitude</strong> of the external torques, and</li>
-        <li>the <strong>time</strong> over which those torques act.</li>
-      </ol>
-      <p class="small">Therefore an angular impulse causes a change in angular momentum:</p>
-      <div class="box accent">
-        <p class="eq big" style="margin:0"><em>M t</em> = (<em>I&omega;</em>)<sub>f</sub>
-          &minus; (<em>I&omega;</em>)<sub>i</sub></p>
-        <p class="eq" style="margin:.3em 0 0 0"><em>M t</em> = &Delta;<em>L</em></p>
-      </div>
-      <p class="small" style="margin-top:.7em">SI units: <strong>N&middot;m&middot;s</strong>.
-        Angular impulse is a vector &mdash; it has a sense, and torques in opposite senses
-        subtract.</p>
+  <h2>Angular impulse-momentum relationship</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <div class="li"><p>changes in the momentum of a system depend on:</p><ul><li>the <strong>magnitude</strong> of external torques, and</li><li>the <strong>time</strong> over which the torques act</li></ul></div>
+      <p>Therefore an impulse can cause a change in momentum</p>
+      <div class="wk4"><p class="eq">M t = (Iω)<sub>f</sub> − (Iω)<sub>i</sub></p><p class="eq">M t = ΔL</p></div>
+      <p><strong>Read it downward: each line is one substitution</strong></p>
+      <div class="wk4"><p class="eq">J = M t</p><p class="eq">J = (Iα) t &nbsp;&nbsp;&nbsp; because M = Iα</p><p class="eq">J = I (αt)</p><p class="eq">J = Iω &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; because ω = αt</p><p class="eq">J = L</p></div>
+      <p>SI Units: <strong>N·m·s</strong>. Impulse is a vector.</p>
     </div>
-    <div>
-      <div class="fig cap"><img src="assets/impulse-boxes.png" alt="A chain of equations showing angular impulse equals M times t, equals I alpha times t, equals I omega, equals the change in angular momentum"></div>
-      <div class="imgrow"><img src="assets/gym-silhouettes.png" alt="Silhouettes of a gymnast in a handstand, a handspring and a balance">
-        <img src="assets/diver-pool.png" alt="A diver standing with arms out at the end of a springboard"></div>
-      <p class="small">Each line is one substitution. Read it downward and it is a derivation,
-        not a list to memorise.</p>
-    </div>
+    <div class="iplot" data-widget="accu" data-loop="4.6"></div>
   </div>
-  <aside class="notes">Walk the chain on the right line by line, because it is genuinely a derivation and students usually treat it as four unrelated formulas.
-
-J equals M t, by definition. M is I alpha, so J is I alpha t. Alpha t is the change in omega, so J is I omega. And I omega is L. Four lines, one idea.
-
-The vector note matters for the next slide and for the final: in a real movement several torques act at once and they can cancel. A gymnast on a beam is applying torques constantly and her angular momentum is roughly zero, because they cancel.</aside>
+  <aside class="notes">Walk the chain on the right line by line, because it is a derivation and students usually treat it as four unrelated formulas. J equals M t, by definition. M is I alpha, so J is I alpha t. Alpha t is the change in omega, so J is I omega. And I omega is L. Four lines, one idea. The vector note matters for the next slide and for the final: in a real movement several torques act at once and they can cancel. A gymnast on a beam is applying torques constantly and her angular momentum is roughly zero, because they cancel.</aside>
 </section>
 
 <!-- 31 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">Example problem &mdash; the Olympic diver</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">An Olympic diver exerts a torque of <strong>20 N&middot;m</strong> with
-        his body in full extension (<em>I</em> = 9 kg&middot;m<sup>2</sup>) for
-        <strong>1.4 s</strong> before leaving the platform. What is his angular velocity at the
-        moment he leaves?</p>
-      <p class="small"><strong>Given</strong></p>
-      <div class="workblock">
-        <p class="eq"><em>M</em> = 20 N&middot;m&emsp;<em>t</em> = 1.4 s&emsp;
-          <em>I</em> = 9 kg&middot;m<sup>2</sup></p>
-      </div>
-      <p class="small"><strong>Solution</strong></p>
-      <div class="workblock">
-        <p class="eq"><em>M t</em> = (<em>I&omega;</em>)<sub>f</sub> &minus;
-          (<em>I&omega;</em>)<sub>i</sub></p>
-        <p class="eq">(20)(1.4) = (9)<em>&omega;</em> &minus; (9)(0)</p>
-        <p class="eq">28 = 9<em>&omega;</em></p>
-        <p class="eq"><em>&omega;</em> = <strong>3.11 rad/s</strong>, in the direction the
-          torque was applied</p>
-      </div>
+  <h2>Example problem: the Olympic diver</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>An Olympic diver, exerts a torque of 20 N·m when his body is in full extension (I = 9 kg·m²) for 1.4 s before leaving the platform. What is his angular velocity at the moment that he leaves the platform?</p>
+      <p><strong>given in this question:</strong></p>
+      <p class="giv"><span>M = 20 N·m</span> <span>t = 1.4 s</span> <span>I = 9 kg·m²</span></p>
+      <div class="wk4"><p class="eq">M t = (Iω)<sub>f</sub> − (Iω)<sub>0</sub></p><p class="eq">(20 N·m)(1.4 s) = (9 kg·m²) ω − (9 kg·m²)(0 rad/s)</p><p class="eq">ω = <strong>3.11 rad/s</strong></p></div>
+      <p>The diver’s angular velocity is 3.11 rad/s in the direction of torque application</p>
+      <p><strong class="k1">The whole lecture in one picture</strong>: through the dive L is a flat line while I and ω cross over each other</p>
     </div>
-    <div>
-      <div class="fig cap"><img src="assets/dive-figure.png" alt="A sequence of drawings of a diver through a somersault, above a plot of angular momentum staying constant while moment of inertia falls and angular velocity rises"></div>
-      <p class="small">The published figure, and the whole lecture in one picture: through the
-        dive <strong><em>L</em> is a flat line</strong> while <em>I</em> and <em>&omega;</em>
-        cross over each other.</p>
-    </div>
+    <div class="iplot" data-widget="divefig" data-loop="5.6"></div>
   </div>
-  <aside class="notes">Work the problem, then spend the remaining time on the figure, because it is the best summary of the lecture that exists and it is worth reading properly.
-
-Three curves against frame number. The flat one is angular momentum — it was set on the platform and it does not move. The one that falls and comes back is the moment of inertia, as he tucks and opens. The one that rises and falls is the angular velocity. They are mirror images because their product has to stay constant.
-
-Point at the crossing. That is the tuck. Everything a diver is trained to do happens in that window, and all of it is managing I so that omega integrates to the right number of somersaults by the time he reaches the water.
-
-And note that the figure ends where he enters: at the moment the water touches him, an external torque exists again, and L stops being conserved.</aside>
+  <aside class="notes">Work the problem, then spend the remaining time on the figure, because it is the best summary of the lecture that exists and it is worth reading properly. Three curves against frame number. The flat one is angular momentum — it was set on the platform and it does not move. The one that falls and comes back is the moment of inertia, as he tucks and opens. The one that rises and falls is the angular velocity. They are mirror images because their product has to stay constant. Point at the crossing. That is the tuck. Everything a diver is trained to do happens in that window, and all of it is managing I so that omega integrates to the right number of somersaults by the time he reaches the water. And note that the figure ends where he enters: at the moment the water touches him, an external torque exists again, and L stops being conserved.</aside>
 </section>
 
 <!-- 32 -->
 <section>
-  <h2>Angular Kinetics 3</h2>
-  <p class="subhead">What to take away</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li><strong><em>I</em> = &Sigma; <em>m r</em><sup>2</sup></strong> &mdash; mass counts
-          once, distance counts twice. Distribution beats mass.</li>
-        <li><strong><em>I</em> = <em>m k</em><sup>2</sup></strong> &mdash; the radius of
-          gyration is the distance at which all the mass would give the same <em>I</em>, and
-          it is how segment tables are written.</li>
-        <li><strong><em>I</em><sub>axis</sub> = <em>I</em><sub>CofG</sub> +
-          <em>m d</em><sup>2</sup></strong> &mdash; which is why the centre of gravity is
-          always the cheapest axis, and why a free body turns about it.</li>
-        <li><strong>One <em>I</em> per axis per posture.</strong> For one person, 1.0 to
-          15.0 kg&middot;m<sup>2</sup>.</li>
-      </ul>
-    </div>
-    <div>
-      <ul class="small">
-        <li><strong><em>L</em> = <em>I&omega;</em></strong>, and in the air <em>L</em> is
-          frozen &mdash; gravity acts at the centre of gravity, so it has no moment arm about
-          it. Measured: &minus;9.71 m/s<sup>2</sup> and no torque.</li>
-        <li><strong><em>M</em> = <em>I&alpha;</em></strong>, and
-          <strong><em>Mt</em> = &Delta;<em>L</em></strong> &mdash; angular momentum is bought
-          on the ground and spent in the air.</li>
-        <li><strong>Check your answers against the world.</strong> 108 rad/s is 17 rev/s, and
-          nobody spins that fast.</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">The through-line: of everything in <em>M</em> =
-          <em>I&alpha;</em> and <em>L</em> = <em>I&omega;</em>, the only term a person can
-          change mid-movement is <strong><em>I</em></strong>. That is why technique looks the
-          way it does.</p>
-      </div>
-    </div>
-  </div>
-  <aside class="notes">Close on the callout. If they remember one sentence from this lecture, it should be that one — because it converts a page of equations into a way of looking at any sporting movement.
-
-Flag the next lecture: with moments of inertia in hand we can finally do static analysis, where the sum of torques is zero, and then dynamic analysis, where it is not.</aside>
+  <h2>What to take away</h2>
+  <div class="cds w2 hd2 tk7"><div class="box tA"><p><strong><em>I</em> = &Sigma; <em>m r</em><sup>2</sup></strong>, mass counts once, distance counts twice. Distribution beats mass.</p></div><div class="box tV"><p><strong><em>I</em> = <em>m k</em><sup>2</sup></strong>, the radius of gyration is the distance at which all the mass would give the same <em>I</em>, and it is how segment tables are written.</p></div><div class="box tR"><p><strong><em>I</em><sub>axis</sub> = <em>I</em><sub>CofG</sub> + <em>m d</em><sup>2</sup></strong>, which is why the centre of gravity is always the cheapest axis, and why a free body turns about it.</p></div><div class="box tT"><p><strong>One <em>I</em> per axis per posture.</strong> For one person, 1.0 to 15.0 kg&middot;m<sup>2</sup>.</p></div><div class="box tD"><p><strong><em>L</em> = <em>I&omega;</em></strong>, and in the air <em>L</em> is frozen, gravity acts at the centre of gravity, so it has no moment arm about it. Measured: &minus;9.71 m/s<sup>2</sup> and no torque.</p></div><div class="box tA"><p><strong><em>M</em> = <em>I&alpha;</em></strong>, and <strong><em>Mt</em> = &Delta;<em>L</em></strong>, angular momentum is bought on the ground and spent in the air.</p></div><div class="box tV"><p><strong>Check your answers against the world.</strong> 108 rad/s is 17 rev/s, and nobody spins that fast.</p></div><div class="box tT"><p><strong>Of everything in M = Iα and L = Iω, the only term a person can change mid-movement is I.</strong> That is why technique looks the way it does.</p></div></div>
+  <p class="srcs">Measured run and jump: SUSU youth motion dataset (UVic). Segment parameters: Winter, Table 4.1, after Dempster. Published ranges for the five positions: as printed in the lecture figure. Dive curves: read off the printed figure. Body: MakeHuman, CC0.</p>
+  <aside class="notes">Close on the last line. If they remember one sentence from this lecture, it should be that one — because it converts a page of equations into a way of looking at any sporting movement. Flag the next lecture: with moments of inertia in hand we can finally do static analysis, where the sum of torques is zero, and then dynamic analysis, where it is not.</aside>
 </section>
 
 </div>
@@ -919,8 +433,8 @@ Flag the next lecture: with moments of inertia in hand we can finally do static 
 <script src="reveal/plugin/notes/notes.js"></script>
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
-<script src="annotate.js?v=20261008a"></script>
-<script src="mobile.js?v=20261008a"></script>
+<script src="annotate.js?v=20261227c"></script>
+<script src="mobile.js?v=20261227c"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -942,12 +456,16 @@ Reveal.initialize(Object.assign({
   plugins: [ RevealNotes, RevealSearch, RevealZoom ]
 }, window.DECK_GEOM || {}));
 </script>
-<script src="ak18data.js?v=20261008a"></script>
-<script src="deck-core.js?v=20261008a"></script>
-<script src="ak18.js?v=20261008a"></script>
-<script src="deck-tools.js?v=20261008a"></script>
-<script src="fit.js?v=20261008a"></script>
+<script src="ak18data.js?v=20261227c"></script>
+<script src="deck-core.js?v=20261227c"></script>
+<script src="../../hub/people.js?v=20261227f"></script>
+<script src="ak18.js?v=20261227c"></script>
+<script src="deck-tools.js?v=20261227c"></script>
+<script src="skin.js?v=20261227c"></script>
+<script src="fit.js?v=20261227c"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
-<script src="review.js?v=20261028c"></script>
+<script src="review.js?v=20261227c"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
 </body>
 </html>

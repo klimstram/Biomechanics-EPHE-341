@@ -59,6 +59,68 @@ window.DECK_GEOM = window.DECK_PORTRAIT
   : {};
 if (window.DECK_PORTRAIT) document.documentElement.setAttribute('data-portrait', '1');
 
+/* Browsers on phones enlarge the text of a page laid out wider than the screen,
+   which these slides are. The slides set their own sizes. */
+document.documentElement.style.webkitTextSizeAdjust = '100%';
+document.documentElement.style.textSizeAdjust = '100%';
+
+/* ---- the labels drawn inside the figures ----
+   They are drawn in canvas pixels, so no style rule reaches them. Two rules,
+   for every figure in the deck:
+   1. A label never runs off its figure. One that would be cut at an edge is
+      moved in until it fits, and made smaller only if it is wider than the
+      figure. (One far outside belongs to something off the graph and stays
+      there.)
+   2. On a phone, in a deck whose slides scroll (theme.css sets
+      --phone-scroll), none is drawn smaller than about 10.5 px on the glass. */
+var LABEL = 19.5, EDGE = 3, scrolls = null;
+(function () {
+  var C = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (!C || C.__ephe) return;
+  C.__ephe = true;
+  var draw = C.fillText;
+  function phone() {
+    if (!window.DECK_PORTRAIT) return false;
+    if (scrolls === null) scrolls = getComputedStyle(document.documentElement).getPropertyValue('--phone-scroll').trim() === '1';
+    return scrolls;
+  }
+  function resize(c, k) {
+    c.font = c.font.replace(/([\d.]+)px/, function (_, n) { return (n * k).toFixed(2) + 'px'; });
+  }
+  C.fillText = function (s, x, y) {
+    var cv = this.canvas;
+    if (arguments.length > 3 || !cv.closest || !cv.closest('.iplot') || !String(s).trim()) return draw.apply(this, arguments);
+    var t = this.getTransform(), was = this.font, m = /([\d.]+)px/.exec(was);
+    if (m && phone()) {
+      var px = +m[1] * Math.sqrt(Math.abs(t.a * t.d - t.b * t.c)) * (cv.offsetWidth || 644) / cv.width;
+      if (px > 4 && px < LABEL) resize(this, LABEL / px);
+    }
+    var self = this;
+    function box() {
+      var w = self.measureText(s), L = -w.actualBoundingBoxLeft, R = w.actualBoundingBoxRight,
+          U = -w.actualBoundingBoxAscent, D = w.actualBoundingBoxDescent, b = [1e9, 1e9, -1e9, -1e9];
+      [[L, U], [R, U], [L, D], [R, D]].forEach(function (q) {
+        var X = t.a * (x + q[0]) + t.c * (y + q[1]) + t.e, Y = t.b * (x + q[0]) + t.d * (y + q[1]) + t.f;
+        b[0] = Math.min(b[0], X); b[1] = Math.min(b[1], Y); b[2] = Math.max(b[2], X); b[3] = Math.max(b[3], Y);
+      });
+      return b;
+    }
+    var b = box(), e = EDGE * cv.width / (cv.offsetWidth || cv.width), W = cv.width, H = cv.height;
+    var fx = W * 0.45, fy = H * 0.45;          /* further out than this it belongs to something off the graph */
+    if (b[2] > -fx && b[0] < W + fx && b[3] > -fy && b[1] < H + fy) {
+      if (b[2] - b[0] > W - 2 * e) { resize(this, (W - 2 * e) / (b[2] - b[0])); b = box(); }
+      var dx = b[0] < e ? e - b[0] : b[2] > W - e ? W - e - b[2] : 0,
+          dy = b[1] < 0 ? -b[1] : b[3] > H ? H - b[3] : 0, det = t.a * t.d - t.b * t.c;
+      if ((dx || dy) && det) {
+        x += (t.d * dx - t.c * dy) / det;
+        y += (t.a * dy - t.b * dx) / det;
+      }
+    }
+    draw.call(this, s, x, y);
+    if (this.font !== was) this.font = was;
+  };
+})();
+
 function apply(portrait) {
   if (portrait) document.documentElement.setAttribute('data-portrait', '1');
   else document.documentElement.removeAttribute('data-portrait');

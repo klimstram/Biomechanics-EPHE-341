@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20261107a">
+<link rel="stylesheet" href="theme.css?v=20261225d">
+<link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
 (function(){
@@ -72,10 +73,7 @@
       </div>
     </div>
     <div>
-      <p class="small muted">Everything in this lecture is one chain. A physical thing happens; a sensor turns it
-         into a voltage; a run of electronics turns that voltage into numbers; software turns the numbers back into
-         units you can analyze.</p>
-      <div class="figrow" style="margin:.4em auto 0;max-width:470px"><svg class="hifig daqv" viewBox="0 0 470 410" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The signal chain, top to bottom: sensor, break-out box, multiplexer, amplifier, sample-and-hold, A/D converter, storage and software"><text x="6" y="16" font-size="12.5" font-weight="600" fill="var(--muted)">a physical quantity</text><rect x="6" y="26" width="458" height="34" rx="9" fill="color-mix(in srgb, var(--brand) 6%, transparent)" stroke="var(--brand)" stroke-width="1.4"/><text x="20" y="48" font-size="15" font-weight="700" fill="var(--ink)">sensor</text><path d="M235 60 L235 69" stroke="var(--brand)" stroke-width="2"/><rect x="6" y="69" width="458" height="34" rx="9" fill="color-mix(in srgb, var(--brand) 6%, transparent)" stroke="var(--brand)" stroke-width="1.4"/><text x="20" y="91" font-size="15" font-weight="700" fill="var(--ink)">break-out box</text><path d="M235 103 L235 112" stroke="var(--brand)" stroke-width="2"/><rect x="6" y="112" width="458" height="34" rx="9" fill="color-mix(in srgb, var(--brand) 6%, transparent)" stroke="var(--brand)" stroke-width="1.4"/><text x="20" y="134" font-size="15" font-weight="700" fill="var(--ink)">multiplexer</text><path d="M235 146 L235 155" stroke="var(--brand)" stroke-width="2"/><rect x="6" y="155" width="458" height="34" rx="9" fill="color-mix(in srgb, var(--brand) 6%, transparent)" stroke="var(--brand)" stroke-width="1.4"/><text x="20" y="177" font-size="15" font-weight="700" fill="var(--ink)">amplifier</text><path d="M235 189 L235 198" stroke="var(--brand)" stroke-width="2"/><rect x="6" y="198" width="458" height="34" rx="9" fill="color-mix(in srgb, var(--brand) 6%, transparent)" stroke="var(--brand)" stroke-width="1.4"/><text x="20" y="220" font-size="15" font-weight="700" fill="var(--ink)">sample-and-hold</text><path d="M235 232 L235 241" stroke="var(--brand)" stroke-width="2"/><rect x="6" y="241" width="458" height="34" rx="9" fill="color-mix(in srgb, var(--brand) 6%, transparent)" stroke="var(--brand)" stroke-width="1.4"/><text x="20" y="263" font-size="15" font-weight="700" fill="var(--ink)">A/D converter</text><path d="M235 275 L235 284" stroke="var(--brand)" stroke-width="2"/><rect x="6" y="284" width="458" height="48" rx="9" fill="color-mix(in srgb, var(--brand) 22%, transparent)" stroke="var(--accent)" stroke-width="2.2"/><text x="20" y="303" font-size="15" font-weight="700" fill="var(--accent)">storage + software</text><text x="20" y="322" font-size="12.5" font-weight="600" fill="var(--muted)">written down, then worked on</text><text x="6" y="349" font-size="12.5" font-weight="600" fill="var(--muted)">numbers on a disk</text></svg></div>
+      <div class="iplot bare" data-widget="daqchain" data-stage="7" data-down="1"></div>
     </div>
   </div>
   <aside class="notes">In this lecture we are going to discuss some basic concepts that will be really helpful to understand biomechanics technology and methodology.
@@ -89,15 +87,13 @@ On this page I have included some important terms to look out for during this le
   <div class="callout">
     <p style="margin:0"><strong>sensor</strong> — a device that measures a physical quantity and converts it into a
        signal which can be read by an observer or by an instrument.</p>
-  </div>
-  <p class="lead">The signal to which most sensors convert the quantities they are designed to sense is
+    <p style="margin:.55em 0 0">The signal to which most sensors convert the quantities they are designed to sense is
      <em class="key">voltage</em>.</p>
-  <div class="whitecard" style="margin-top:.4em">
-  <div class="imgrow">
-    <div class="fig photo"><img src="assets/d_forceplate_axes.svg" alt="A force plate with its x, y and z axes and a force applied at a point on it" style="max-height:26vh"><figcaption>force plate — force to volts</figcaption></div>
-    <div class="fig photo"><img src="assets/d_emg.svg?v=20261108b" alt="EMG electrodes on an arm, wired to an amplifier" style="max-height:26vh"><figcaption>EMG — muscle activity to volts</figcaption></div>
-    <div class="fig photo"><img src="assets/d_camera.svg" alt="A camera" style="max-height:26vh"><figcaption>camera — light to pixels</figcaption></div>
   </div>
+  <div class="shots three">
+    <figure><img src="assets/r_fplate.jpg?v=20261225d" alt="A force plate set in the floor with its x, y and z axes, and a force F applied at a point on it"><figcaption>force plate — force to volts</figcaption></figure>
+    <figure><img src="assets/r_emg.jpg?v=20261225d" alt="EMG electrodes on the biceps with a ground at the elbow, wired to an amplifier that shows the signal"><figcaption>EMG — muscle activity to volts</figcaption></figure>
+    <figure><img src="assets/r_camera.jpg?v=20261225d" alt="A camera"><figcaption>camera — light to pixels</figcaption></figure>
   </div>
   <aside class="notes">In science and engineering we are often dealing with sensors — devices that measure a physical quantity and convert it to a form that can be read by an observer or stored to be evaluated later.
 Examples in biomechanics: cameras that measure light and convert it into digital pixels; electromyography equipment that converts muscle contractions into voltage; force plates that convert force or strain on the plate into a voltage signal.</aside>
@@ -106,34 +102,32 @@ Examples in biomechanics: cameras that measure light and convert it into digital
 <!-- 4 -->
 <section>
   <h2>Sensors</h2>
-  <p class="lead">Some sensors commonly used in biomechanics — every one of them converts a physical value into an
-     electronic signal, usually measured in <strong>volts</strong> (electrical potential).</p>
-  <div class="whitecard">
-  <div class="sensorgrid">
-    <figure><img src="assets/d_loadcell.svg?v=20261108a" alt="An S-beam load cell with a force pulling on each end"><figcaption><b>Strain gauge</b>converts force along one axis to volts</figcaption></figure>
-    <figure><img src="assets/d_potentiometer.svg?v=20261108a" alt="A rotary potentiometer: turn the shaft, read the resistance across three terminals"><figcaption><b>Potentiometer</b>converts angular displacement to volts</figcaption></figure>
-    <figure><img src="assets/d_forceplatform.svg" alt="A force platform"><figcaption><b>Force platform</b>converts force along three axes to volts</figcaption></figure>
-    <figure><img src="assets/d_mocapcam.svg" alt="A motion capture camera with a ring of infrared strobes around its lens"><figcaption><b>Motion capture</b>converts light to volts</figcaption></figure>
-    <figure><img src="assets/d_imu.svg" alt="An inertial measurement unit with its x, y and z axes"><figcaption><b>IMU</b>converts accelerations to volts</figcaption></figure>
+  <div class="box topcard"><p class="def">Some sensors commonly used in biomechanics — every one of them converts a physical value into an
+     electronic signal, usually measured in <strong>volts</strong> (electrical potential).</p></div>
+  <div class="shots five">
+    <figure><img src="assets/r_loadcell.jpg?v=20261225d" alt="An S-beam load cell with its cable"><figcaption><b>Strain gauge</b>converts force along one axis to volts</figcaption></figure>
+    <figure><img src="assets/r_pot.jpg?v=20261225d" alt="A rotary potentiometer: a knurled shaft, a metal can and three terminals"><figcaption><b>Potentiometer</b>converts angular displacement to volts</figcaption></figure>
+    <figure><img src="assets/r_fplatform.jpg?v=20261225d" alt="A force platform with its cable"><figcaption><b>Force platform</b>converts force along three axes to volts</figcaption></figure>
+    <figure><img src="assets/r_mocap.jpg?v=20261225d" alt="A motion capture camera with rings of infrared strobes around its lens"><figcaption><b>Motion capture</b>converts light to volts</figcaption></figure>
+    <figure><img src="assets/r_imu.jpg?v=20261225d" alt="An inertial measurement unit with its x, y and z axes"><figcaption><b>IMU</b>converts accelerations to volts</figcaption></figure>
   </div>
-  </div>
-  <p class="tiny muted center">When necessary I may go into greater detail on how each sensor works — but for now all
-     we need is that each one converts a physical value into an electronic signal.</p>
+  <div class="box topcard"><p>When necessary I may go into greater detail on how each sensor works — but for now all
+     we need is that each one converts a physical value into an electronic signal.</p></div>
 </section>
 
 <!-- 5 -->
 <section>
   <h2>Sensor example: strain gauge</h2>
-  <div class="cols a top">
-    <div>
+  <div class="cols tc t5">
+    <div class="box points">
       <p>It may be useful to talk about how a <strong>strain gauge</strong> works, to see how a physical signal
          becomes an electrical potential.</p>
       <p>A strain gauge is really a specially designed <strong>resistive circuit</strong> attached to a malleable
          (bendable) object.</p>
-      <p class="small muted">Here we have four resistive circuits attached to a bendable beam, to which a force
+      <p>Here we have four resistive circuits attached to a bendable beam, to which a force
          will be applied.</p>
     </div>
-    <div class="whitecard"><div class="imgrow">
+    <div class="whitecard"><div class="imgrow pair">
       <div class="fig photo"><img src="assets/d_beam4.svg?v=20261108c" alt="Four strain gauge resistors bonded to a beam, with a force applied to its end" style="max-height:30vh"></div>
       <div class="fig photo"><img src="assets/d_gauge.svg" alt="A strain gauge: one long conductor folded back and forth on a backing, with two terminal pads" style="max-height:34vh"><figcaption>strain gauge resistor</figcaption></div>
     </div></div>
@@ -143,18 +137,14 @@ Examples in biomechanics: cameras that measure light and convert it into digital
 <!-- 6 -->
 <section>
   <h2>Sensor example: strain gauge</h2>
-  <p class="lead">A current is passed in one end of the foil pattern and out the other. The <strong>resistance of
-     that path</strong> is what the gauge reports.</p>
-  <div class="cols b top" style="align-items:center">
-    <div class="steps">
-      <p class="small"><strong>Electrical current in →</strong></p>
-      <p class="small" style="margin-left:1.4em">…around a long, thin, folded conductor…</p>
-      <p class="small"><strong>← Electrical current out</strong></p>
-      <p class="small muted" style="margin-top:.6em">Stretch that conductor and it becomes longer and thinner, so
-         the current has a harder time getting through: resistance goes <strong>up</strong>. Squash it and
-         resistance goes <strong>down</strong>.</p>
+  <div class="cols g6 top">
+    <div class="box points">
+      <p>A resistive strain gauge circuit is attached to a <strong>power supply</strong> that runs electricity through the circuit.</p>
+      <p>By measuring the <strong>voltage difference</strong> between the input and output terminals of the circuit and the current through it, we can calculate the resistance (<span class="vir">V = IR</span>).</p>
+      <p>When this circuit is physically bent (in tension or compression) the resistance to the flow of electricity changes and therefore the <strong>voltage changes</strong>.</p>
+      <p>The change in voltage is “related” to the physical change.</p>
     </div>
-    <div class="whitecard"><div class="fig photo"><img src="assets/d_gauge.svg" alt="A strain gauge: one long conductor folded back and forth on a backing, with two terminal pads" style="max-height:30vh"></div></div>
+    <div class="whitecard"><svg class="gcirc" viewBox="0 0 600 560" role="img" aria-label="A strain gauge wired to a power supply: electrical current goes in at one terminal, along the folded foil and out at the other, with a voltmeter across the two terminals"><rect x="188.0" y="8" width="224" height="316.2" rx="6" fill="#ddd9b3" stroke="#c6c08c"/><path d="M230.0 253.4V38.7H242.7V208.6H255.5V38.7H268.2V208.6H280.9V38.7H293.6V208.6H306.4V38.7H319.1V208.6H331.8V38.7H344.5V208.6H357.3V38.7H370.0V208.6V253.4" fill="none" stroke="#2f37d8" stroke-width="7"/><rect x="200.6" y="229.8" width="56" height="75.5" fill="#2f37d8"/><rect x="343.4" y="229.8" width="56" height="75.5" fill="#2f37d8"/><path d="M228.6 305.4V490M371.4 305.4V490" stroke="#1c1c1a" stroke-width="7"/><path class="flow" d="M228.6 484V253.4L230.0 253.4V38.7H242.7V208.6H255.5V38.7H268.2V208.6H280.9V38.7H293.6V208.6H306.4V38.7H319.1V208.6H331.8V38.7H344.5V208.6H357.3V38.7H370.0V208.6V253.4L371.4 253.4V484" fill="none" stroke="#ffe08a" stroke-width="3.4" stroke-linecap="round"/><g fill="none" stroke="#6d28d9" stroke-width="3.4"><path d="M228.6 414H274M326 414H371.4"/><circle cx="300" cy="414" r="25" fill="#fff"/></g><circle cx="228.6" cy="414" r="6.5" fill="#6d28d9"/><circle cx="371.4" cy="414" r="6.5" fill="#6d28d9"/><text x="300" y="423" text-anchor="middle" font-size="26" font-weight="800" fill="#6d28d9">V</text><rect x="196" y="484" width="208" height="62" rx="12" fill="#003366"/><text x="300" y="522" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">power supply</text><g font-size="23" font-weight="700" fill="#1c1c1a"><text x="170.6" y="408" text-anchor="end">Electrical</text><text x="170.6" y="436" text-anchor="end">current in</text><text x="429.4" y="408">Electrical</text><text x="429.4" y="436">current out</text></g><g fill="#c2410c"><path d="M194.6 384l12 24h-24zM191.6 404h6v36h-6z"/><path d="M405.4 444l-12 -24h24zM402.4 388h6v36h-6z"/></g><g font-size="21" font-weight="600" fill="#5d5d66"><text x="428.0" y="150">Strain gauge</text><text x="428.0" y="176">resistor</text></g></svg></div>
   </div>
 </section>
 
@@ -163,27 +153,29 @@ Examples in biomechanics: cameras that measure light and convert it into digital
   <p class="lead">Current, voltage and resistance are tied together by <strong>Ohm’s law</strong>:
      <strong>V = I R</strong>. The gauge is the R — so a change in strain becomes a change in
      voltage, and that is the entire sensor.</p>
-  <div class="iplot wide" data-widget="ohms"></div>
+  <div class="iplot wide" data-widget="ohms" data-nowarm="1"></div>
   <aside class="notes">Three quantities, one equation. Fix any one of them and the other two are locked together.
+
+This is the beam from the start of the lecture, with the gauge on it enlarged. Push the beam down and the gauge stretches; push it up and it is squeezed.
 
 Start with the current held constant: stretch the gauge, R rises, and V rises in exact proportion — the voltmeter is now a strain meter. Then switch the source to constant voltage and stretch it again: the current falls instead. Same physics, but a tiny change riding on a large current is far harder to measure than the same change in a small voltage, which is why real strain gauge amplifiers drive a constant current.
 
-Worth saying out loud: 1200 µε is a big strain for metal, and it moves 120 Ω by less than 0.3 Ω. That is why the next thing in the chain is always an amplifier.</aside>
+Worth saying out loud: 30 N on this beam is 1200 µε, a big strain for metal, and it moves 120 Ω by less than 0.3 Ω. That is why the next thing in the chain is always an amplifier.</aside>
 </section>
 
 <!-- 7 -->
 <section>
   <h2>Sensor example: strain gauge</h2>
-  <div class="cols a top">
-    <div>
+  <div class="cols tc gauges">
+    <div class="box points">
       <p>When the strain gauge resistor is attached to the physical object and the object is <strong>bent</strong>,
          the resistor bends with it.</p>
       <p>This allows the bend of the physical object to be related to a physical <em class="key">voltage</em>.</p>
-      <p class="small muted">As seen in <strong>B</strong>, if the gauge is in <strong>tension</strong> the
+      <p>As seen in <strong>B</strong>, if the gauge is in <strong>tension</strong> the
          electrical resistance to flow <strong>increases</strong>. In <strong>C</strong>, if the gauge is in
          <strong>compression</strong> the resistance <strong>decreases</strong>.</p>
     </div>
-    <div class="whitecard"><div class="fig photo"><img src="assets/d_gauge3.svg?v=20261108c" alt="A strain gauge at rest, in tension where its path narrows and lengthens, and in compression where it thickens and shortens" style="max-height:56vh"></div></div>
+    <div class="fig photo"><img class="gauges" src="assets/r_gauge3.jpg?v=20261225d" alt="A strain gauge on a bar. A: at rest. B: bar bent so the gauge is in tension, its path longer and narrower, higher resistance. C: bar bent the other way, the gauge in compression, its path shorter and thicker, lower resistance"></div>
   </div>
 </section>
 
@@ -201,19 +193,17 @@ Measurement devices typically emit a voltage for a change in some variable of in
 <!-- 9 -->
 <section>
   <h2>Signals</h2>
-  <div class="callout">
-    <p style="margin:0"><strong>signal</strong> — a physical quantity or effect that can be varied in such a way as
+  <div class="cols tc half">
+    <div class="box points">
+      <p class="def"><strong>signal</strong> — a physical quantity or effect that can be varied in such a way as
        to convey information. It can be either <strong>analog</strong> or <strong>digital</strong> (continuous or
        discrete, respectively).</p>
-  </div>
-  <div class="cols a top" style="margin-top:.5em">
-    <div>
-      <p class="lead" style="margin-top:0">An <strong>analog clock</strong> displays the time continuously;
+      <p>An <strong>analog clock</strong> displays the time continuously;
          a <strong>digital clock</strong> displays only discrete points in time.</p>
-      <p class="small muted">The resolution of the digital clock describes the interval between those points —
+      <p>The resolution of the digital clock describes the interval between those points —
          the higher the resolution, the smaller the interval.</p>
     </div>
-    <div class="whitecard"><div class="imgrow">
+    <div class="whitecard"><div class="imgrow pair even">
       <div class="fig photo"><img src="assets/d_clock_analog.svg" alt="An analog clock" style="max-height:30vh"><figcaption>analog clock</figcaption></div>
       <div class="fig photo"><img src="assets/d_clock_digital.svg" alt="A digital clock" style="max-height:24vh"><figcaption>digital clock</figcaption></div>
     </div></div>
@@ -225,16 +215,15 @@ A digital clock displays the time only at discrete points.</aside>
 <!-- 10 — INTERACTIVE: analog vs digital -->
 <section id="w-sampling">
   <h2>Signals</h2>
-  <div class="textstrip tiny">
-    <p class="firstcol">If a signal is <strong>analog</strong> it means there are no separations, based on time,
-      between points in the signal.</p>
-    <p>If a signal is <strong>digital</strong> it means there <strong>are</strong> separations between points in
-      the signal.</p>
-  </div>
-  <div class="iplot wide" data-widget="sampling" data-fs="18" data-f="2" data-fsctl="0"></div>
-  <p class="tiny muted center">Use your eyes as an example. Viewing an activity without blinking gives you a
+  <div class="box topcard">
+    <div><p>If a signal is <strong>analog</strong> it means there are no separations, based on time,
+      between points in the signal.</p><p>If a signal is <strong>digital</strong> it means there <strong>are</strong> separations between points in
+      the signal.</p></div>
+    <p class="more">Use your eyes as an example. Viewing an activity without blinking gives you a
      continuous, connected representation. Now close and open your eyes every second, for a very short time — you
      are only able to see <strong>samples</strong> of the activity.</p>
+  </div>
+  <div class="iplot wide" data-widget="sampling" data-fs="18" data-f="2" data-fsctl="0"></div>
   <aside class="notes">Drag the sampling rate down and ask what you would draw through the remaining dots. "Join the dots" answers it — the shape you get is not the shape that went in.
 This is the first place students meet aliasing, even though we do not name it yet.</aside>
 </section>
@@ -242,20 +231,18 @@ This is the first place students meet aliasing, even though we do not name it ye
 <!-- 11 -->
 <section>
   <h2>Sampling</h2>
-  <div class="callout">
-    <p style="margin:0"><strong>sampling</strong> — the process of converting a continuous signal into a digital
+  <div class="cols tc wide">
+    <div class="box points">
+      <p class="def"><strong>sampling</strong> — the process of converting a continuous signal into a digital
        signal (a numeric sequence). That is, “taking samples”.</p>
-  </div>
-  <div class="cols c top" style="margin-top:.5em">
-    <div class="iplot" data-widget="sampling" data-fs="12" data-f="2"></div>
-    <div>
-      <p class="small">Most physical signals are inherently <strong>continuous</strong>, but when we use sensors to
+      <p>Most physical signals are inherently <strong>continuous</strong>, but when we use sensors to
          quantify the data we must convert them to a discrete digital signal by taking discrete samples.</p>
-      <p class="small">The <em class="key">sampling frequency</em> is defined as the number of samples in one
+      <p>The <em class="key">sampling frequency</em> is defined as the number of samples in one
          second, and is expressed in <strong>hertz (Hz)</strong>.</p>
-      <p class="tiny muted">12 Hz means twelve numbers per second, and 83 ms of the world that nobody wrote down
+      <p class="aside">12 Hz means twelve numbers per second, and 83 ms of the world that nobody wrote down
          between each pair of them.</p>
     </div>
+    <div class="iplot" data-widget="sampling" data-fs="12" data-f="2"></div>
   </div>
   <aside class="notes">Measurement devices typically emit a voltage for a change in some variable of interest; the emitted voltage is an analog signal; to be stored by a computer it must be converted to a digital signal through sampling.</aside>
 </section>
@@ -267,35 +254,36 @@ This is the first place students meet aliasing, even though we do not name it ye
     <p style="margin:0"><strong>calibration</strong> — the validation of specific measurement techniques and
        equipment: a comparison between measurements, one of known magnitude and another of unknown magnitude.</p>
   </div>
-  <div class="textstrip tiny three" style="margin-top:.55em;align-items:center">
-    <p class="firstcol">For a sensor’s output (usually voltage) to yield meaningful information, it must be
-      calibrated to a <strong>known magnitude</strong> of the quantity being measured.</p>
-    <p>Using our strain gauge example again: when we use the sensor we have a value in <strong>volts</strong> —
-      but what we really want is a measure in <strong>newtons</strong>. Nothing inside the instrument knows what a
-      newton is.</p>
-    <div class="box accent" style="align-self:center">
-      <p class="eq big center" style="color:var(--ink-strong);margin:0">1 volt = ? newtons</p>
+  <div class="cols tc wide" style="margin-top:.6em">
+    <div class="box points">
+      <p>For a sensor’s output (usually voltage) to yield meaningful information, it must be calibrated to a <strong>known magnitude</strong> of the quantity being measured.</p>
+      <p>Using our strain gauge example again: when we use the sensor we have a value in <strong>volts</strong> — but what we really want is a measure in <strong>newtons</strong>. Nothing inside the instrument knows what a newton is.</p>
+      <p class="bigq">1 volt = <em class="key">?</em> newtons</p>
     </div>
+    <div class="iplot wide" data-widget="volts" data-nowarm="1"></div>
   </div>
-  <div class="iplot wide" data-widget="strain"></div>
-  <aside class="notes">The trace here is the same strain gauge from earlier. Point at the vertical axis: it is in volts, and nothing in the instrument knows what a newton is. The rest of this section is how we teach it.</aside>
+  <aside class="notes">This is the strain gauge beam from earlier. Push on it and the voltage goes up; push harder and it goes up more. So the sensor works. But ask what force that was and nobody can say: the axis on the left has numbers, the axis on the right has only question marks.
+The rest of this section is how we fill them in.</aside>
 </section>
 
 <!-- 13 -->
 <section id="w-calib">
   <h2>Sensor calibration</h2>
   <h3>How is a sensor calibrated? — in this example, a force transducer</h3>
-  <div class="textstrip tiny three" style="align-items:center">
-    <p class="firstcol">We could take the force transducer we used earlier and apply various <strong>known
-       forces</strong> to it. Then we graph the value of the force against the voltage the sensor outputs.</p>
-    <p>If the relationship is <strong>linear</strong>, we can fit a linear equation to determine the force for
+  <div class="box topcard">
+    <div><p>We could take the force transducer we used earlier and apply various <strong>known
+       forces</strong> to it. Then we graph the value of the force against the voltage the sensor outputs.</p><p>If the relationship is <strong>linear</strong>, we can fit a linear equation to determine the force for
        any measured voltage. <strong>y</strong> is the voltage, <strong>m</strong> the slope,
-       <strong>x</strong> the force and <strong>b</strong> the offset.</p>
-    <p class="eq big center" style="color:var(--ink-strong);margin:0">y = mx + b</p>
+       <strong>x</strong> the force and <strong>b</strong> the offset.</p></div>
   </div>
-  <div class="iplot wide" data-widget="calib"></div>
-  <aside class="notes">Hang the weights one at a time. One point gives nothing — the widget says so. Two points give a slope. Three lets you claim the relationship really is linear.
-These are the numbers from the worked example on the next slide: 25 N → 5.0 V, 50 N → 6.5 V, 75 N → 8.0 V.</aside>
+  <div class="iplot wide" data-widget="calib" data-nowarm="1"></div>
+  <aside class="notes">Three steps, and they are the main points of linear calibration.
+The box under the beam is the voltage as it happens, the last ten seconds of it. Hang a weight and watch it step up, settle, and carry on with a little noise. Each reading you take leaves a dot there and the same dot on the graph beside it.
+1. Hang the weights one at a time and take a reading of each. One point gives nothing. Two points give a slope. Three lets you claim the relationship really is linear.
+2. The slope is rise over run; the offset is where the line meets the voltage axis, the volts you get with nothing on the sensor.
+3. With the slope and the offset we can determine the force for any voltage output: the sensor is calibrated. Slide the voltage, or hang an unknown weight.
+These are the numbers from the worked example on the next slide: 25 N → 5.0 V, 50 N → 6.5 V, 75 N → 8.0 V.
+Worth saying out loud: every force number in every paper you will read this term came out of an equation like this one.</aside>
 </section>
 
 <!-- 14 -->
@@ -304,93 +292,56 @@ These are the numbers from the worked example on the next slide: 25 N → 5.0 V,
   <h3>For example</h3>
   <p class="lead">Below are the applied force and voltage output pairs for a given sensor.
      <strong>Determine the slope and the offset.</strong></p>
-  <div class="cols b top" style="align-items:center;margin-bottom:.3em">
-    <table style="margin:0">
-      <tr><th>Applied force (N)</th><th>Voltage output (V)</th></tr>
-      <tr><td>25</td><td>5.0</td></tr>
-      <tr><td>50</td><td>6.5</td></tr>
-      <tr><td>75</td><td>8.0</td></tr>
-    </table>
-    <p class="small muted" style="margin:0">Hang each weight in turn, wait for the trace to settle and take a
-       reading — the three rows below should come out as the three rows above.</p>
-  </div>
-  <div class="iplot wide" data-widget="calib"></div>
-  <aside class="notes">Give them a minute with the table before pressing the buttons. By plotting the data we would be able to determine that the relationship between applied force and voltage output is linear.</aside>
-</section>
-
-<!-- 15 -->
-<section>
-  <h2>Sensor calibration</h2>
-  <h3>Solution — the slope</h3>
-  <p class="small" style="margin-bottom:.35em">By plotting the given data we can see the relationship is
-     <strong>linear</strong>. The slope is the ratio of <strong>rise to run</strong>; the
-     <strong>offset</strong> then comes from plugging a known pair into the equation for a line.</p>
-  <div class="cols top" style="margin-bottom:.35em">
-    <div class="box accent">
-      <p class="eq" style="margin:0">slope = <span class="frac"><span>Δy</span><span class="den">Δx</span></span>
-        = <span class="frac"><span>6.5 − 5.0</span><span class="den">50 − 25</span></span>
-        = <strong>0.06 V/N</strong></p>
+  <div class="cols calex top">
+    <div class="box">
+      <table style="margin:0 0 .5em">
+        <tr><th>Applied force (N)</th><th>Voltage output (V)</th></tr>
+        <tr><td>25</td><td>5.0</td></tr>
+        <tr><td>50</td><td>6.5</td></tr>
+        <tr><td>75</td><td>8.0</td></tr>
+      </table>
+      <svg class="calg" viewBox="0 0 420 250" role="img" aria-label="Voltage against force: the three pairs lie on a straight line that meets the voltage axis at 3.5 volts"><line class="gd" x1="58.0" x2="404.5" y1="206" y2="206"/><text x="49.0" y="211" text-anchor="end">0</text><line class="gd" x1="58.0" x2="404.5" y1="168" y2="168"/><text x="49.0" y="173" text-anchor="end">2</text><line class="gd" x1="58.0" x2="404.5" y1="130" y2="130"/><text x="49.0" y="135" text-anchor="end">4</text><line class="gd" x1="58.0" x2="404.5" y1="92" y2="92"/><text x="49.0" y="97" text-anchor="end">6</text><line class="gd" x1="58.0" x2="404.5" y1="54" y2="54"/><text x="49.0" y="59" text-anchor="end">8</text><line class="gd" x1="58.0" x2="404.5" y1="16" y2="16"/><text x="49.0" y="21" text-anchor="end">10</text><text x="58.0" y="225" text-anchor="middle">0</text><text x="140.5" y="225" text-anchor="middle">25</text><text x="223.0" y="225" text-anchor="middle">50</text><text x="305.5" y="225" text-anchor="middle">75</text><text x="388.0" y="225" text-anchor="middle">100</text><path class="ax" d="M58.0 8.400000000000006V206H404.5"/><line class="ft" x1="58.0" y1="139.5" x2="388.0" y2="25.5"/><circle class="pt" cx="140.5" cy="111" r="6"/><circle class="pt" cx="223.0" cy="82.5" r="6"/><circle class="pt" cx="305.5" cy="54" r="6"/><text class="lb" x="231.25" y="246" text-anchor="middle">force, x (N)</text><text class="lb" transform="translate(18 111) rotate(-90)" text-anchor="middle">voltage, y (V)</text></svg>
     </div>
-    <div class="box accent">
-      <p class="eq" style="margin:0 0 .2em">y = mx + b &nbsp;→&nbsp; 5 = (0.06)(25) + b</p>
-      <p class="eq" style="margin:0"><strong>b = 3.5 V</strong></p>
+    <div class="worked">
+      <div class="wk"><p><b>The slope</b> is the ratio of rise to run</p>
+        <p class="eq fragment">m = <span class="frac"><span>Δy</span><span class="den">Δx</span></span>
+          = <span class="frac"><span>6.5 − 5.0</span><span class="den">50 − 25</span></span>
+          = <strong>0.06 V/N</strong></p></div>
+      <div class="wk"><p><b>The offset</b> comes from plugging a known pair into the equation for a line</p>
+        <p class="eq fragment">y = mx + b &nbsp;→&nbsp; 5 = (0.06)(25) + b &nbsp;→&nbsp; <strong>b = 3.5 V</strong></p></div>
+      <div class="wk"><p><b>Now use the sensor.</b> For an output of 6 volts, the force would be:</p>
+        <p class="eq fragment">6 V = (0.06 V/N) x + 3.5 V &nbsp;→&nbsp; <strong>x = 41.7 N</strong></p></div>
     </div>
   </div>
-  <div class="iplot wide" data-widget="calib"></div>
-  <aside class="notes">We can plug in any of our known force–voltage pairs for x and y and get the same b. Try it with 50 and 6.5.</aside>
-</section>
-
-<!-- 16 — INTERACTIVE: using the calibration -->
-<section>
-  <h2>Sensor calibration</h2>
-  <h3>Now use the sensor</h3>
-  <p class="lead">With the slope and the offset we can determine the force for any voltage output —
-     the sensor is said to be <strong>calibrated</strong>. Plug a measured voltage into the equation for a line,
-     using our calculated slope and offset.</p>
-  <div class="textstrip tiny three" style="align-items:center">
-    <p class="firstcol">Record the three points first, then slide the voltage. The green lines are the arithmetic
-      on the right, drawn.</p>
-    <div class="box accent">
-      <p class="tiny muted" style="margin:0 0 .25em">e.g. for an output of 6 volts, the force would be:</p>
-      <p class="eq" style="margin:0 0 .15em">y = mx + b</p>
-      <p class="eq" style="margin:0">6 V = (0.06 V/N) x + 3.5 V</p>
-    </div>
-    <p class="eq big center" style="color:var(--ink-strong);margin:0">x = 41.6 N</p>
-  </div>
-  <div class="iplot wide" data-widget="calib" data-use="1"></div>
-  <aside class="notes">Take the three points, then set the voltage slider to 6.00 V and read 41.6 N off the panel. Same number, done graphically.
-Worth saying out loud: every force number in every paper you will read this term came out of an equation like this one.</aside>
+  <aside class="notes">Give them a minute with the table before showing the answers: one click for each.
+We can plug in any of our known force–voltage pairs for x and y and get the same b. Try it with 50 and 6.5.
+(6 − 3.5) / 0.06 = 41.67, so 41.7 N.</aside>
 </section>
 
 <!-- 17 -->
 <section>
   <h2>Sensor calibration</h2>
   <h3>When the relationship is not a straight line</h3>
-  <div class="textstrip tiny three" style="align-items:center">
-    <p class="firstcol">If the relationship between applied force and voltage output is
-      <strong>non-linear</strong>, the data are fitted to a <strong>polynomial</strong> equation.</p>
-    <p>In such cases we need more than just the slope and offset — we need the <strong>coefficients</strong> that
+  <div class="box topcard">
+    <div class="eqr"><p>If the relationship between applied force and voltage output is
+      <strong>non-linear</strong>, the data are fitted to a <strong>polynomial</strong> equation.</p><p>In such cases we need more than just the slope and offset — we need the <strong>coefficients</strong> that
       describe the polynomial. This calibration equation can then be used to convert from a measured voltage to a
-      force in newtons.</p>
-    <p class="eq big center" style="color:var(--ink-strong);margin:0">y = −0.1x² + 1.2x</p>
+      force in newtons.</p><p class="eq">y = −0.1x² + 1.2x</p></div>
   </div>
-  <div class="iplot wide" data-widget="calib" data-mode="poly" data-use="1"></div>
-  <aside class="notes">The dashed grey curve is what the sensor actually does. Take the three points and a straight line is fitted to them — it agrees at the points and is wrong everywhere else. That is the argument for the polynomial, made by demonstration rather than assertion.</aside>
+  <div class="iplot wide" data-widget="calib" data-mode="poly" data-nowarm="1"></div>
+  <aside class="notes">Take the three readings. The dashed grey line is the best straight line through them, and it misses. The curve through them is the polynomial on the slide, y = −0.1x² + 1.2x: its coefficients come out of the readings. Then slide the voltage: the curve gives the force, and beside it is what the straight line would have said. That is the argument for the polynomial, made by demonstration rather than assertion.</aside>
 </section>
 
 <!-- 18 -->
 <section>
   <h2>Sensor calibration</h2>
   <h3>Hysteresis</h3>
-  <div class="callout">
-    <p style="margin:0">The influence of the <strong>previous history</strong> of a system on its subsequent
+  <div class="box topcard">
+    <p class="def">The influence of the <strong>previous history</strong> of a system on its subsequent
        response to a given stimulus.</p>
-  </div>
-  <div class="textstrip tiny" style="margin-top:.45em">
-    <p>Hysteresis occurs when a <strong>different force-to-voltage relationship</strong> exists
-       when the force is incrementally increased, compared with when it is incrementally decreased.</p>
-    <p>Hysteresis is undesirable because it would require different calibration coefficients — or
-       different equations — for <strong>loading</strong> and <strong>unloading</strong>.</p>
+    <div><p>Hysteresis occurs when a <strong>different force-to-voltage relationship</strong> exists
+       when the force is incrementally increased, compared with when it is incrementally decreased.</p><p>Hysteresis is undesirable because it would require different calibration coefficients — or
+       different equations — for <strong>loading</strong> and <strong>unloading</strong>.</p></div>
   </div>
   <div class="iplot wide" data-widget="hysteresis"></div>
 </section>
@@ -403,12 +354,12 @@ Worth saying out loud: every force number in every paper you will read this term
     <p style="margin:0">A gradual change in a transducer’s voltage output <strong>without an accompanying change
        in the applied force</strong>.</p>
   </div>
-  <div class="cols a top" style="margin-top:.5em">
-    <div>
-      <p class="small">Drift can occur as a result of the transducer warming up, or as an effect of continued use.</p>
-      <p class="small">If the drift is <strong>linear</strong>, the slope can be determined and the voltage output
+  <div class="cols tc half roomy2" style="margin-top:.6em">
+    <div class="box points">
+      <p>Drift can occur as a result of the transducer warming up, or as an effect of continued use.</p>
+      <p>If the drift is <strong>linear</strong>, the slope can be determined and the voltage output
          can be adjusted.</p>
-      <p class="tiny muted">Throughout the figure the applied force is <strong>constant</strong>.</p>
+      <p class="aside">Throughout the figure the applied force is <strong>constant</strong>.</p>
     </div>
     <div class="iplot" data-widget="drift"></div>
   </div>
@@ -420,20 +371,18 @@ Worth saying out loud: every force number in every paper you will read this term
   <h2>Data acquisition</h2>
   <h3>How are data collected from a sensor?</h3>
   <div class="iplot wide" data-widget="daqchain" data-stage="1"></div>
-  <div class="cols b top" style="margin-top:.4em">
-    <div class="whitecard"><div class="imgrow">
-      <div class="fig photo"><img src="assets/d_beam4.svg?v=20261108c" alt="Four strain gauge resistors bonded to a beam" style="max-height:11vh"><figcaption>1. sensing unit</figcaption></div>
-      <div class="fig photo"><img src="assets/d_powersupply.svg" alt="A plug-in power supply" style="max-height:11vh"><figcaption>2. power supply</figcaption></div>
-      <div class="fig photo"><img src="assets/d_opamp.svg?v=20261108a" alt="An operational amplifier chip" style="max-height:11vh"><figcaption>3. op-amp</figcaption></div>
-    </div></div>
-    <div>
-      <p class="small">A sensor normally includes:</p>
-      <ul class="small">
-        <li>The <strong>physical sensing unit</strong> — e.g. a strain gauge</li>
-        <li>A <strong>power supply</strong> — batteries or plug-in</li>
-        <li>An <strong>operational amplifier</strong> — a dedicated circuit that amplifies the voltage from the
-          sensor and can perform operations on the signal, from simple to complex maths</li>
-      </ul>
+  <div class="cols tc parts" style="margin-top:.5em">
+    <div class="box points">
+      <p>A sensor normally includes:</p>
+      <p>The <strong>physical sensing unit</strong> — e.g. a strain gauge</p>
+      <p>A <strong>power supply</strong> — batteries or plug-in</p>
+      <p>An <strong>operational amplifier</strong> — a dedicated circuit that amplifies the voltage from the
+          sensor and can perform operations on the signal, from simple to complex maths</p>
+    </div>
+    <div class="shots three parts">
+      <figure><img src="assets/r_beam4.jpg?v=20261225d" alt="Four strain gauge resistors on a beam, with a force applied to its end"><figcaption>1. sensing unit</figcaption></figure>
+      <figure><img src="assets/r_psu.jpg?v=20261225d" alt="A plug-in power supply"><figcaption>2. power supply</figcaption></figure>
+      <figure><img src="assets/r_opamp.jpg?v=20261225d" alt="An operational amplifier chip"><figcaption>3. op-amp</figcaption></figure>
     </div>
   </div>
 </section>
@@ -442,12 +391,12 @@ Worth saying out loud: every force number in every paper you will read this term
 <section>
   <h2>Data acquisition</h2>
   <h3>How are data collected from a sensor? — wireless</h3>
-  <div class="cols b top">
-    <div>
-      <p class="small">In biomechanics it is important to consider how we collect data and store it in the
+  <div class="cols tc half">
+    <div class="box points">
+      <p>In biomechanics it is important to consider how we collect data and store it in the
          computer.</p>
-      <p class="small muted">A wireless sensor does the first few boxes of the chain on board and sends numbers, not
-         volts. Convenient — but the sampling rate, the range and the resolution were all decided by somebody else,
+      <p>A wireless sensor does everything up to the A/D on board and sends numbers, not
+         volts. Convenient — but the sampling rate, the range and the resolution were often decided by somebody else,
          before you switched it on.</p>
     </div>
     <div class="fig photo"><img src="assets/d_wireless.svg" alt="Short-range wireless technologies: Bluetooth, Wi-Fi, ZigBee, ANT+, NFC, RFID, infrared, UWB, Z-Wave and cellular" style="max-height:48vh"></div>
@@ -461,9 +410,9 @@ Worth saying out loud: every force number in every paper you will read this term
   <div class="iplot wide" data-widget="daqchain" data-stage="2"></div>
   <p class="lead" style="margin-top:.5em">Each sensor gets a terminal on a <strong>break-out box</strong>, and
      everything leaves on one cable.</p>
-  <div class="whitecard"><div class="imgrow">
-    <div class="fig photo"><img src="assets/d_lab.svg" alt="A biomechanics laboratory with force plates and cameras, every cable running to a break-out box" style="max-height:30vh"><figcaption>a wired lab — every one of those cables ends up in a break-out box</figcaption></div>
-    <div class="fig photo"><img src="assets/d_breakout.svg?v=20261108a" alt="A BNC break-out box with rows of connectors" style="max-height:30vh"><figcaption>the break-out box itself — one terminal per sensor</figcaption></div>
+  <div class="whitecard"><div class="imgrow pics">
+    <div class="fig photo"><img src="assets/r_lab.jpg?v=20261225d" alt="A motion laboratory: cameras on an overhead frame and on tripods, force plates in a walkway, and a desk in front where every cable runs into a break-out box beside a laptop"><figcaption>a wired lab — every one of those cables ends up in a break-out box</figcaption></div>
+    <div class="fig photo"><img src="assets/r_breakout.jpg?v=20261225d" alt="A break-out box with three rows of BNC connectors, five sensors plugged in and one flat cable leaving at the back"><figcaption>the break-out box itself — one terminal per sensor</figcaption></div>
   </div></div>
 </section>
 
@@ -471,17 +420,15 @@ Worth saying out loud: every force number in every paper you will read this term
 <section>
   <h2>Data acquisition</h2>
   <h3>Break-out box</h3>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>A plastic or metal box with one or more rows of <strong>terminals</strong> (or connectors).</li>
-        <li>A wire for each sensor connected to the break-out box is bundled into one large cable that connects to
-          the rest of the <strong>data acquisition (DAQ)</strong> system.</li>
-        <li>Can be built into a DAQ system, or it can be a stand-alone unit.</li>
-        <li>Provides a means of attaching the sensors to the DAQ system <strong>without soldering</strong>.</li>
-      </ul>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>A plastic or metal box with one or more rows of <strong>terminals</strong> (or connectors).</p>
+      <p>A wire for each sensor connected to the break-out box is bundled into one large cable that connects to
+          the rest of the <strong>data acquisition (DAQ)</strong> system.</p>
+      <p>Can be built into a DAQ system, or it can be a stand-alone unit.</p>
+      <p>Provides a means of attaching the sensors to the DAQ system <strong>without soldering</strong>.</p>
     </div>
-    <div class="fig photo"><img src="assets/d_breakout.svg?v=20261108a" alt="A BNC break-out box with rows of connectors" style="max-height:44vh"></div>
+    <div class="fig photo"><img src="assets/r_breakout.jpg?v=20261225d" alt="A break-out box with three rows of BNC connectors, five sensors plugged in and one flat cable leaving at the back" style="border-radius:12px;width:100%;max-height:none"></div>
   </div>
 </section>
 
@@ -490,12 +437,11 @@ Worth saying out loud: every force number in every paper you will read this term
   <h2>Data acquisition</h2>
   <h3>How are data collected from a sensor?</h3>
   <div class="iplot wide" data-widget="daqchain" data-stage="3"></div>
-  <p class="lead" style="margin-top:.6em">In most cases we need to record from more than one sensor at a time.
+  <div class="box topcard">
+    <p class="def">In most cases we need to record from more than one sensor at a time.
      However, <strong>DAQ units are not good at multitasking</strong>.</p>
-  <div class="textstrip tiny">
-    <p class="firstcol">We could use one DAQ system for each signal being recorded — but there is a less expensive
-      alternative: <strong>multiplexing</strong>.</p>
-    <p>Each connection to a multiplexer is called a <strong>channel</strong>.</p>
+    <div><p>We could use one DAQ system for each signal being recorded — but there is a less expensive
+      alternative: <strong>multiplexing</strong>.</p><p>Each connection to a multiplexer is called a <strong>channel</strong>.</p></div>
   </div>
 </section>
 
@@ -505,17 +451,17 @@ Worth saying out loud: every force number in every paper you will read this term
   <h3>Multiplexer</h3>
   <div class="cols a top">
     <div>
+      <div class="box points">
       <p class="small">The DAQ draws the first sample from the first sensor; the multiplexer then switches the
          circuit to receive a sample from the second sensor; once all connected sensors have been read, the
          multiplexer switches back to the first.</p>
-      <div class="box accent">
-        <p class="small" style="margin:0">One problem with multiplexing is that the <strong>effective sampling
+      <p class="small">One problem with multiplexing is that the <strong>effective sampling
            rate is decreased</strong> — by a factor of the number of channels being multiplexed.</p>
-      </div>
-      <p class="small" style="margin-top:.6em">For example, consider a DAQ with the ability to draw 100 samples per
+      <p class="small last">For example, consider a DAQ with the ability to draw 100 samples per
          second (100 Hz). If there are <strong>8 sensors</strong> connected, the multiplexer will switch between
          the 8 channels, giving an actual sampling rate of</p>
-      <p class="eq big center" style="margin:.2em 0">100 / 8 = 12.5 Hz</p>
+      <p class="eq big center">100 / 8 = 12.5 Hz</p>
+      </div>
     </div>
     <div class="iplot" data-widget="multisensor" data-n="2" data-rate="100"></div>
   </div>
@@ -529,7 +475,7 @@ The sensors are different on purpose — the EMG channel is the one that falls a
   <p class="lead">Each connection to a multiplexer is called a <strong>channel</strong>. The switch
      can only look at one of them at a time: it points at a channel, takes a sample, and moves on.</p>
   <div class="iplot wide" data-widget="mux" data-n="4" data-rate="100"></div>
-  <aside class="notes">Slow the arm right down with the second slider so the class can watch it visit each channel in turn — at a real 100 Hz the whole round trip takes 40 ms and looks like a blur.
+  <aside class="notes">The arm starts on channel 0 and visits each channel in turn, slowly enough to follow. The Slow motion slider changes the pace — at a real 100 Hz the whole round trip takes 40 ms and looks like a blur.
 
 Two things to point at. First, the arm has to come all the way round before it gets back to channel 0, so each sensor is sampled at the DAQ rate divided by the number of channels. Second, the samples in one round are taken at different instants, not together.</aside>
 </section>
@@ -538,17 +484,17 @@ Two things to point at. First, the arm has to come all the way round before it g
 <section>
   <h2>Data acquisition</h2>
   <h3>Multiplexer — sampling skew</h3>
-  <div class="cols c top">
-    <div class="iplot" data-widget="multisensor" data-n="4" data-rate="100"></div>
-    <div>
-      <p class="small">A second problem with multiplexing is that, since the samples are drawn
+  <div class="cols tc wide">
+    <div class="box points">
+      <p>A second problem with multiplexing is that, since the samples are drawn
          <strong>sequentially</strong>, there is a delay between each one: the 8 samples are
          <strong>not drawn simultaneously</strong>.</p>
-      <p class="small">This is called <em class="key">sampling skew</em>, and it increases with the number of
+      <p>This is called <em class="key">sampling skew</em>, and it increases with the number of
          channels being sampled.</p>
-      <p class="tiny muted">Toggle “Skew shown” to see it. With skew hidden, every channel appears to be sampled at
+      <p class="aside">Toggle “Skew shown” to see it. With skew hidden, every channel appears to be sampled at
          the same instants — which is the comfortable assumption most analysis software quietly makes.</p>
     </div>
+    <div class="iplot" data-widget="multisensor" data-n="4" data-rate="100"></div>
   </div>
   <aside class="notes">Push the channel count to six and the DAQ rate down to 40 Hz. The last channel now lags the first by over 100 ms — which, if you are computing joint moments from a force plate and a camera, is a real error and not a rounding one.</aside>
 </section>
@@ -558,14 +504,12 @@ Two things to point at. First, the arm has to come all the way round before it g
   <h2>Data acquisition</h2>
   <h3>How are data collected from a sensor?</h3>
   <div class="iplot wide" data-widget="daqchain" data-stage="4"></div>
-  <p class="lead" style="margin-top:.6em">Voltages generated by sensors of physiological parameters are typically
+  <div class="box topcard">
+    <p class="def">Voltages generated by sensors of physiological parameters are typically
      <strong>very small</strong> in amplitude — sometimes even after initial amplification.</p>
-  <div class="textstrip tiny three">
-    <p class="firstcol">The number of times that a signal’s amplitude is increased is called a
-      <strong>gain</strong>.</p>
-    <p>DAQ systems usually come with preset choices of gain — e.g. <strong>×1, ×10, ×100</strong>.</p>
-    <p>Noise is often introduced through the wires that bring the signal to the amplifier; a
-      <strong>preliminary amplifier</strong> located close to the sensor is therefore often used.</p>
+    <div class="t3"><p>The number of times that a signal’s amplitude is increased is called a
+      <strong>gain</strong>.</p><p>DAQ systems usually come with preset choices of gain — e.g. <strong>×1, ×10, ×100</strong>.</p><p>Noise is often introduced through the wires that bring the signal to the amplifier; a
+      <strong>preliminary amplifier</strong> located close to the sensor is therefore often used.</p></div>
   </div>
 </section>
 
@@ -574,12 +518,11 @@ Two things to point at. First, the arm has to come all the way round before it g
   <h2>Data acquisition</h2>
   <h3>How are data collected from a sensor?</h3>
   <div class="iplot wide" data-widget="daqchain" data-stage="5"></div>
-  <p class="lead" style="margin-top:.6em">Sample-and-hold circuit — <strong>it takes a picture.</strong></p>
-  <div class="textstrip tiny">
-    <p class="firstcol">The analog-to-digital converter works to divide the analog signal into discrete values:
-      one value at each discrete time point.</p>
-    <p>The conversion of a given voltage into a discrete value <strong>takes a certain amount of time</strong>,
-      during which the A/D tries to determine the number that most closely corresponds to the applied voltage.</p>
+  <div class="box topcard">
+    <p class="def">Sample-and-hold circuit — <strong>it takes a picture.</strong></p>
+    <div><p>The analog-to-digital converter works to divide the analog signal into discrete values:
+      one value at each discrete time point.</p><p>The conversion of a given voltage into a discrete value <strong>takes a certain amount of time</strong>,
+      during which the A/D tries to determine the number that most closely corresponds to the applied voltage.</p></div>
   </div>
 </section>
 
@@ -618,7 +561,7 @@ Then lengthen the conversion time and watch the error grow. That is the whole ar
 <!-- 31 — INTERACTIVE: the three limits -->
 <section id="w-adclimits">
   <h2>Analog-to-digital converter</h2>
-  <p class="lead">All three limits, in one figure. Change one at a time and watch what the stored signal loses.</p>
+  <p class="lead">Each of the 3 limits is represented in the graph below. Change one at a time and watch what the stored signal loses.</p>
   <div class="iplot wide" data-widget="adclimits" data-gain="1"></div>
   <aside class="notes">Take them one at a time.
 RANGE — switch to 0 to 1 V and the signal is clipped to pieces; the readout counts the clipped samples. Then use the gain slider to bring the signal back inside the window, which is the point of the amplifier.
@@ -633,18 +576,15 @@ The lesson is that all three have to be right. Getting two of the three is a bad
   <h3>1. The range of voltages it can read</h3>
   <div class="cols a top">
     <div>
+      <div class="box points">
       <p class="small">A/Ds can operate over only a <strong>specific range of voltages</strong> — e.g. 0 to 10 V,
          or −5 to +5 V.</p>
       <p class="small">If a voltage is applied beyond the upper or lower limits, the digitized signal will be
          truncated, or <em class="key">‘clipped’</em>.</p>
-      <div class="box accent">
-        <p class="small" style="margin:0">This is why it is important to know how to <strong>amplify the
+      <p class="small last">This is why it is important to know how to <strong>amplify the
            signal</strong>.</p>
       </div>
-      <div class="imgrow" style="margin-top:.6em">
-        <div class="fig photo"><img src="assets/d_wave_ok.svg" alt="A signal inside the A/D range" style="max-height:18vh"><figcaption>within range</figcaption></div>
-        <div class="fig photo"><img src="assets/d_wave_clip.svg" alt="A signal clipped flat at the limits of the A/D range" style="max-height:18vh"><figcaption>clipped</figcaption></div>
-      </div>
+      <div class="figrow" style="margin-top:.55em"><svg class="hifig" viewBox="0 0 660 250" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Left, a signal within the A/D range. Right, a larger signal clipped flat at the upper and lower limits"><text x="330" y="14" text-anchor="middle" font-size="16" font-weight="650" fill="var(--accent)">upper limit</text><text x="330" y="214" text-anchor="middle" font-size="16" font-weight="650" fill="var(--accent)">lower limit</text><rect x="4" y="36" width="300" height="152" fill="color-mix(in srgb, var(--brand) 6%, transparent)"/><path d="M4 36 H304" stroke="var(--accent)" stroke-width="2" stroke-dasharray="7 5"/><path d="M4 188 H304" stroke="var(--accent)" stroke-width="2" stroke-dasharray="7 5"/><path d="M20.0 112.0 L21.7 108.0 L23.4 104.0 L25.0 100.0 L26.7 96.0 L28.4 92.1 L30.0 88.3 L31.7 84.6 L33.4 80.9 L35.1 77.4 L36.8 74.0 L38.4 70.7 L40.1 67.6 L41.8 64.6 L43.5 61.8 L45.1 59.1 L46.8 56.7 L48.5 54.4 L50.2 52.3 L51.8 50.5 L53.5 48.8 L55.2 47.4 L56.9 46.2 L58.5 45.2 L60.2 44.4 L61.9 43.9 L63.6 43.7 L65.2 43.6 L66.9 43.8 L68.6 44.2 L70.2 44.9 L71.9 45.8 L73.6 46.9 L75.3 48.3 L76.9 49.9 L78.6 51.7 L80.3 53.7 L82.0 55.9 L83.7 58.3 L85.3 60.9 L87.0 63.6 L88.7 66.6 L90.4 69.7 L92.0 72.9 L93.7 76.3 L95.4 79.8 L97.0 83.4 L98.7 87.1 L100.4 90.9 L102.1 94.7 L103.8 98.7 L105.4 102.6 L107.1 106.6 L108.8 110.7 L110.5 114.7 L112.1 118.7 L113.8 122.7 L115.5 126.7 L117.1 130.6 L118.8 134.4 L120.5 138.2 L122.2 141.9 L123.9 145.4 L125.5 148.9 L127.2 152.2 L128.9 155.4 L130.6 158.4 L132.2 161.3 L133.9 164.0 L135.6 166.5 L137.2 168.9 L138.9 171.0 L140.6 172.9 L142.3 174.7 L143.9 176.2 L145.6 177.5 L147.3 178.5 L149.0 179.3 L150.7 179.9 L152.3 180.3 L154.0 180.4 L155.7 180.3 L157.3 179.9 L159.0 179.3 L160.7 178.5 L162.4 177.5 L164.0 176.2 L165.7 174.7 L167.4 172.9 L169.1 171.0 L170.8 168.9 L172.4 166.5 L174.1 164.0 L175.8 161.3 L177.5 158.4 L179.1 155.4 L180.8 152.2 L182.5 148.9 L184.2 145.4 L185.8 141.9 L187.5 138.2 L189.2 134.4 L190.8 130.6 L192.5 126.7 L194.2 122.7 L195.9 118.7 L197.5 114.7 L199.2 110.7 L200.9 106.6 L202.6 102.6 L204.2 98.7 L205.9 94.7 L207.6 90.9 L209.3 87.1 L211.0 83.4 L212.6 79.8 L214.3 76.3 L216.0 72.9 L217.7 69.7 L219.3 66.6 L221.0 63.6 L222.7 60.9 L224.3 58.3 L226.0 55.9 L227.7 53.7 L229.4 51.7 L231.0 49.9 L232.7 48.3 L234.4 46.9 L236.1 45.8 L237.8 44.9 L239.4 44.2 L241.1 43.8 L242.8 43.6 L244.5 43.7 L246.1 43.9 L247.8 44.4 L249.5 45.2 L251.2 46.2 L252.8 47.4 L254.5 48.8 L256.2 50.5 L257.9 52.3 L259.5 54.4 L261.2 56.7 L262.9 59.1 L264.5 61.8 L266.2 64.6 L267.9 67.6 L269.6 70.7 L271.2 74.0 L272.9 77.4 L274.6 80.9 L276.3 84.6 L277.9 88.3 L279.6 92.1 L281.3 96.0 L283.0 100.0 L284.7 104.0 L286.3 108.0 L288.0 112.0" fill="none" stroke="var(--brand)" stroke-width="4" stroke-linejoin="round"/><text x="154" y="238" text-anchor="middle" font-size="21" font-weight="700" fill="var(--ink)">within range</text><rect x="356" y="36" width="300" height="152" fill="color-mix(in srgb, var(--brand) 6%, transparent)"/><path d="M356 36 H656" stroke="var(--accent)" stroke-width="2" stroke-dasharray="7 5"/><path d="M356 188 H656" stroke="var(--accent)" stroke-width="2" stroke-dasharray="7 5"/><path d="M372.0 112.0 L373.7 106.3 L375.4 100.6 L377.0 94.9 L378.7 89.3 L380.4 83.8 L382.1 78.3 L383.7 73.0 L385.4 67.8 L387.1 62.8 L388.8 58.0 L390.4 53.3 L392.1 48.8 L393.8 44.6 L395.4 40.6 L397.1 36.8 L398.8 33.3 L400.5 30.1 L402.1 27.1 L403.8 24.5 L405.5 22.1 L407.2 20.1 L408.9 18.4 L410.5 17.0 L412.2 15.9 L413.9 15.2 L415.6 14.8 L417.2 14.7 L418.9 15.0 L420.6 15.6 L422.2 16.6 L423.9 17.9 L425.6 19.5 L427.3 21.4 L428.9 23.7 L430.6 26.2 L432.3 29.1 L434.0 32.2 L435.6 35.6 L437.3 39.3 L439.0 43.2 L440.7 47.4 L442.4 51.8 L444.0 56.4 L445.7 61.2 L447.4 66.1 L449.1 71.3 L450.7 76.5 L452.4 81.9 L454.1 87.4 L455.8 93.0 L457.4 98.7 L459.1 104.4 L460.8 110.1 L462.4 115.8 L464.1 121.5 L465.8 127.2 L467.5 132.8 L469.1 138.4 L470.8 143.9 L472.5 149.2 L474.2 154.5 L475.9 159.5 L477.5 164.4 L479.2 169.2 L480.9 173.7 L482.6 178.0 L484.2 182.1 L485.9 186.0 L487.6 189.6 L489.2 192.9 L490.9 195.9 L492.6 198.7 L494.3 201.1 L495.9 203.3 L497.6 205.1 L499.3 206.6 L501.0 207.8 L502.6 208.6 L504.3 209.1 L506.0 209.3 L507.7 209.1 L509.4 208.6 L511.0 207.8 L512.7 206.6 L514.4 205.1 L516.0 203.3 L517.7 201.1 L519.4 198.7 L521.1 195.9 L522.8 192.9 L524.4 189.6 L526.1 186.0 L527.8 182.1 L529.5 178.0 L531.1 173.7 L532.8 169.2 L534.5 164.4 L536.1 159.5 L537.8 154.5 L539.5 149.2 L541.2 143.9 L542.9 138.4 L544.5 132.8 L546.2 127.2 L547.9 121.5 L549.5 115.8 L551.2 110.1 L552.9 104.4 L554.6 98.7 L556.2 93.0 L557.9 87.4 L559.6 81.9 L561.3 76.5 L563.0 71.3 L564.6 66.1 L566.3 61.2 L568.0 56.4 L569.6 51.8 L571.3 47.4 L573.0 43.2 L574.7 39.3 L576.4 35.6 L578.0 32.2 L579.7 29.1 L581.4 26.2 L583.0 23.7 L584.7 21.4 L586.4 19.5 L588.1 17.9 L589.8 16.6 L591.4 15.6 L593.1 15.0 L594.8 14.7 L596.5 14.8 L598.1 15.2 L599.8 15.9 L601.5 17.0 L603.1 18.4 L604.8 20.1 L606.5 22.1 L608.2 24.5 L609.9 27.1 L611.5 30.1 L613.2 33.3 L614.9 36.8 L616.5 40.6 L618.2 44.6 L619.9 48.8 L621.6 53.3 L623.2 58.0 L624.9 62.8 L626.6 67.8 L628.3 73.0 L630.0 78.3 L631.6 83.8 L633.3 89.3 L635.0 94.9 L636.7 100.6 L638.3 106.3 L640.0 112.0" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="4 5"/><path d="M372.0 112.0 L373.7 106.3 L375.4 100.6 L377.0 94.9 L378.7 89.3 L380.4 83.8 L382.1 78.3 L383.7 73.0 L385.4 67.8 L387.1 62.8 L388.8 58.0 L390.4 53.3 L392.1 48.8 L393.8 44.6 L395.4 40.6 L397.1 36.8 L398.8 36.0 L400.5 36.0 L402.1 36.0 L403.8 36.0 L405.5 36.0 L407.2 36.0 L408.9 36.0 L410.5 36.0 L412.2 36.0 L413.9 36.0 L415.6 36.0 L417.2 36.0 L418.9 36.0 L420.6 36.0 L422.2 36.0 L423.9 36.0 L425.6 36.0 L427.3 36.0 L428.9 36.0 L430.6 36.0 L432.3 36.0 L434.0 36.0 L435.6 36.0 L437.3 39.3 L439.0 43.2 L440.7 47.4 L442.4 51.8 L444.0 56.4 L445.7 61.2 L447.4 66.1 L449.1 71.3 L450.7 76.5 L452.4 81.9 L454.1 87.4 L455.8 93.0 L457.4 98.7 L459.1 104.4 L460.8 110.1 L462.4 115.8 L464.1 121.5 L465.8 127.2 L467.5 132.8 L469.1 138.4 L470.8 143.9 L472.5 149.2 L474.2 154.5 L475.9 159.5 L477.5 164.4 L479.2 169.2 L480.9 173.7 L482.6 178.0 L484.2 182.1 L485.9 186.0 L487.6 188.0 L489.2 188.0 L490.9 188.0 L492.6 188.0 L494.3 188.0 L495.9 188.0 L497.6 188.0 L499.3 188.0 L501.0 188.0 L502.6 188.0 L504.3 188.0 L506.0 188.0 L507.7 188.0 L509.4 188.0 L511.0 188.0 L512.7 188.0 L514.4 188.0 L516.0 188.0 L517.7 188.0 L519.4 188.0 L521.1 188.0 L522.8 188.0 L524.4 188.0 L526.1 186.0 L527.8 182.1 L529.5 178.0 L531.1 173.7 L532.8 169.2 L534.5 164.4 L536.1 159.5 L537.8 154.5 L539.5 149.2 L541.2 143.9 L542.9 138.4 L544.5 132.8 L546.2 127.2 L547.9 121.5 L549.5 115.8 L551.2 110.1 L552.9 104.4 L554.6 98.7 L556.2 93.0 L557.9 87.4 L559.6 81.9 L561.3 76.5 L563.0 71.3 L564.6 66.1 L566.3 61.2 L568.0 56.4 L569.6 51.8 L571.3 47.4 L573.0 43.2 L574.7 39.3 L576.4 36.0 L578.0 36.0 L579.7 36.0 L581.4 36.0 L583.0 36.0 L584.7 36.0 L586.4 36.0 L588.1 36.0 L589.8 36.0 L591.4 36.0 L593.1 36.0 L594.8 36.0 L596.5 36.0 L598.1 36.0 L599.8 36.0 L601.5 36.0 L603.1 36.0 L604.8 36.0 L606.5 36.0 L608.2 36.0 L609.9 36.0 L611.5 36.0 L613.2 36.0 L614.9 36.8 L616.5 40.6 L618.2 44.6 L619.9 48.8 L621.6 53.3 L623.2 58.0 L624.9 62.8 L626.6 67.8 L628.3 73.0 L630.0 78.3 L631.6 83.8 L633.3 89.3 L635.0 94.9 L636.7 100.6 L638.3 106.3 L640.0 112.0" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round"/><text x="506" y="238" text-anchor="middle" font-size="21" font-weight="700" fill="var(--ink)">clipped</text></svg></div>
     </div>
     <div class="iplot" data-widget="adclimits" data-focus="range" data-only="gain"></div>
   </div>
@@ -655,19 +595,19 @@ The lesson is that all three have to be right. Getting two of the three is a bad
 <section>
   <h2>Analog-to-digital converter</h2>
   <h3>2. The number of magnitude options</h3>
-  <div class="cols a top">
-    <div>
-      <p class="small">The magnitude resolution of an A/D is usually expressed in units of <strong>bits</strong>.</p>
-      <p class="small">‘Bits’ is short for ‘binary digits’, and refers to information made up of digits that can
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The magnitude resolution of an A/D is usually expressed in units of <strong>bits</strong>.</p>
+      <p>‘Bits’ is short for ‘binary digits’, and refers to information made up of digits that can
          exist in only one of two states — <strong>0 or 1</strong>.</p>
-      <p class="small">An 8-bit A/D has 256 (2<sup>8</sup> = 256) levels, meaning that 8 digits, or place-values, of
+      <p>An 8-bit A/D has 256 (2<sup>8</sup> = 256) levels, meaning that 8 digits, or place-values, of
          either 1 or 0 are required to represent 256 individual numbers.</p>
-      <table style="margin-top:.5em">
+      <div class="pt"><table>
         <tr><th>Bits</th><th></th><th>Number of levels</th></tr>
         <tr><td>8</td><td>2<sup>8</sup> =</td><td>256</td></tr>
         <tr><td>12</td><td>2<sup>12</sup> =</td><td>4 096</td></tr>
         <tr><td>16</td><td>2<sup>16</sup> =</td><td>65 536</td></tr>
-      </table>
+      </table></div>
     </div>
     <div class="iplot" data-widget="adclimits" data-focus="bits" data-only="bits"></div>
   </div>
@@ -679,21 +619,18 @@ More information on the binary system is in White (2006), but an understanding o
 <section>
   <h2>Analog-to-digital converter</h2>
   <h3>Resolution — the size of one step</h3>
-  <div class="cols b top">
-    <div class="fig photo"><img src="assets/d_adc_steps.svg" alt="The A/D range from minus 5 to plus 5 volts divided into 4096 equal steps" style="max-height:52vh"></div>
-    <div>
-      <p class="small">An A/D’s range is divided into a specific number of <strong>equal steps</strong>. The number
+  <div class="cols tc step">
+    <div class="box points">
+      <p>An A/D’s range is divided into a specific number of <strong>equal steps</strong>. The number
          of steps that divides the range is called the <em class="key">resolution</em>.</p>
-      <p class="small">A common number of steps is <strong>4 096</strong>, meaning a given analog signal can be
+      <p>A common number of steps is <strong>4 096</strong>, meaning a given analog signal can be
          represented by any of 4 096 values between the limits of its range.</p>
-      <div class="box accent">
-        <p class="small" style="margin:0">For example, if the voltage range is 0 to 10 V, the amplitude between
-           each step is</p>
-        <p class="eq" style="margin:.25em 0 0">10 / 4 095 = <strong>0.002 44 V</strong></p>
-      </div>
-      <p class="small" style="margin-top:.6em">A high resolution is desirable because it allows each sample to
+      <p>For example, if the voltage range is 0 to 10 V, the amplitude between
+           each step is &ensp;<span class="eqi">10 / 4 095 = <strong>0.002 44 V</strong></span></p>
+      <p>A high resolution is desirable because it allows each sample to
          represent the analog signal at that point in time <strong>more precisely</strong>.</p>
     </div>
+    <div class="fig photo"><img src="assets/d_adc_steps.svg" alt="The A/D range from minus 5 to plus 5 volts divided into 4096 equal steps" style="max-height:52vh"></div>
   </div>
 </section>
 
@@ -701,19 +638,16 @@ More information on the binary system is in White (2006), but an understanding o
 <section>
   <h2>Analog-to-digital converter</h2>
   <h3>The amplifier facilitates sampling</h3>
-  <div class="cols c top">
-    <div class="iplot" data-widget="adclimits" data-focus="bits" data-gain="1"></div>
-    <div>
-      <p class="small">It does this by ensuring that the voltage input extends throughout <strong>as much of the
+  <div class="cols tc ampcols">
+    <div class="box points">
+      <p>It does this by ensuring that the voltage input extends throughout <strong>as much of the
          range of the A/D as possible</strong>.</p>
-      <p class="small">This increases the resolution of the sampled signal, by allowing the signal to be divided
+      <p>This increases the resolution of the sampled signal, by allowing the signal to be divided
          into more divisions.</p>
-      <div class="box accent">
-        <p class="small" style="margin:0">The ideal gain is one that <strong>maximizes the range</strong> of the
+      <p>The ideal gain is one that <strong>maximizes the range</strong> of the
            A/D, but that <strong>doesn’t result in clipping</strong>.</p>
-      </div>
-      <div class="fig photo" style="margin-top:.6em"><img src="assets/d_amp_range.svg" alt="A small signal using only a few steps of the A/D range, and the same signal amplified to fill most of it" style="max-height:26vh"></div>
     </div>
+    <div class="iplot" data-widget="adclimits" data-focus="bits" data-gain="1" data-amp="1"></div>
   </div>
   <aside class="notes">Drop the bits to 4 so the steps are visible, then raise the gain from ×1: the same signal crosses more steps, so more of the A/D's vocabulary is being used to describe it. Keep going and it clips — that is the upper bound on the answer.
 Note: an unamplified signal is usually much smaller than the example shown here; amplification is therefore much more important than it appears from this diagram.</aside>
@@ -723,15 +657,15 @@ Note: an unamplified signal is usually much smaller than the example shown here;
 <section>
   <h2>Data acquisition</h2>
   <h3>Storage device</h3>
-  <div class="cols b top">
-    <div>
-      <p class="small">From the A/D, the digitized data — now in bits — are sent to a computer and stored in
+  <div class="cols tc disk">
+    <div class="box points">
+      <p>From the A/D, the digitized data — now in bits — are sent to a computer and stored in
          memory, such as a hard disk.</p>
-      <p class="tiny muted">At this point the measurement is finished and everything that follows is arithmetic.
+      <p class="aside">At this point the measurement is finished and everything that follows is arithmetic.
          Whatever the A/D threw away is gone for good: no amount of processing puts back a sample that was never
          taken, or a step that was too coarse.</p>
     </div>
-    <div class="fig photo"><img src="assets/d_disk.svg?v=20261108a" alt="Bits written as magnetised patches on a turning disk" style="max-height:46vh"></div>
+    <div class="fig photo render"><img src="assets/r_disk.jpg?v=20261225d" alt="An open hard disk, and a close-up of its surface: a write head magnetises small patches as the disk turns, and each patch is one bit"></div>
   </div>
 </section>
 
@@ -740,9 +674,9 @@ Note: an unamplified signal is usually much smaller than the example shown here;
   <h2>Data acquisition</h2>
   <h3>The whole chain</h3>
   <div class="iplot wide" data-widget="daqchain" data-stage="7"></div>
-  <div class="imgrow" style="margin-top:.8em">
-    <div class="fig photo"><img src="assets/d_breakout.svg?v=20261108a" alt="A BNC break-out box with rows of connectors" style="max-height:17vh"></div>
-    <div class="fig photo"><img src="assets/d_laptop.svg" alt="A laptop showing three recorded signals" style="max-height:17vh"></div>
+  <div class="imgrow chainpics" style="margin-top:.7em">
+    <div class="fig photo"><img src="assets/r_breakout.jpg?v=20261225d" alt="A break-out box with rows of BNC connectors"></div>
+    <div class="fig photo"><img src="assets/r_laptop.jpg?v=20261225d" alt="A laptop showing three recorded signals"></div>
     <div class="fig photo"><img src="assets/d_sw_sheet.svg" alt="A spreadsheet" style="max-height:13vh"></div>
     <div class="fig photo"><img src="assets/d_sw_script.svg" alt="A program" style="max-height:13vh"></div>
     <div class="fig photo"><img src="assets/d_sw_plot.svg" alt="A plot" style="max-height:13vh"></div>
@@ -754,30 +688,72 @@ Note: an unamplified signal is usually much smaller than the example shown here;
 <!-- 38 -->
 <section>
   <h2>Data acquisition</h2>
+  <h3>The whole chain in a wearable</h3>
+  <p class="lead">A wearable sensor is the same chain, made small enough to strap on.</p>
+  <div class="iplot wide" data-widget="wearchain"></div>
+  <div class="cols three wearpts">
+    <div class="box"><p><b>The same three limits.</b> Range, magnitude and time still decide what is stored.</p></div>
+    <div class="box"><p><b>New problems.</b> The battery limits the sampling rate, the radio can drop data, and separate sensors keep separate clocks.</p></div>
+    <div class="box"><p><b>Choices made for you.</b> A watch gives you steps, not volts, and may not show how it got there.</p></div>
+  </div>
+  <aside class="notes">Go along the chain from the last slide and ask where each box went.
+The sensor is a tiny mass on springs, etched into a chip: accelerate the case and the mass lags behind, and that shift becomes a voltage.
+The break-out box is gone because the connections are inside the chip. A multiplexer may still be there, switching between the x, y and z axes; some chips give each axis its own A/D. Some chips also sample very fast and average instead of using a sample-and-hold.
+The two orange boxes are new. Processing can filter the signal or combine the accelerometer and gyroscope into an angle. The radio sends numbers, so noise in the wires is no longer the worry; lost packets are.
+Separate clocks are a cousin of sampling skew: two sensors that each think it is time zero drift apart over a long recording.</aside>
+</section>
+
+<!-- 39 -->
+<section id="w-shank">
+  <h2>Data acquisition</h2>
+  <h3>A wearable on a runner’s shank</h3>
+  <p class="lead">Each foot strike sends a short, sharp peak up the shank. <strong>Choose a range and a sampling rate that keep it.</strong></p>
+  <div class="iplot wide" data-widget="shank" data-nowarm="1"></div>
+  <aside class="notes">The pale line is what the shank does. The blue line is what the sensor stores. The trace is modelled on easy running, not measured from a person.
+Start as it opens, ±4 g and 50 samples a second: it goes wrong twice. Raise the range first: at ±8 g most of the peaks are still cut off, at ±16 g they fit. Now they are only wrong because of time: at 50 a second a sample every 20 ms lands beside a peak that is about 20 ms wide, and each step is wrong by a different amount.
+Raise the rate until every peak turns green. Then point at the last box: more samples means more data to store or send, and a shorter battery life.
+The bigger range has bigger steps, but with 16 bits the step at ±16 g is still under half a thousandth of a g, so here range costs very little.
+A real sensor also has a low-pass filter ahead of its output, which rounds the peak off a little more.</aside>
+</section>
+
+<!-- 40 -->
+<section id="w-gravity">
+  <h2>Sensor calibration</h2>
+  <h3>Calibrating a wearable with gravity</h3>
+  <div class="box topcard">
+    <div><p>An accelerometer that is held still measures gravity: <strong>+1 g</strong> with its axis up,
+       <strong>0</strong> on its side and <strong>−1 g</strong> with its axis down. Those are the known values.</p><p>The rest is the same linear equation as the force transducer. <strong>y</strong> is the number that comes out,
+       <strong>x</strong> the acceleration, <strong>m</strong> the slope and <strong>b</strong> the offset.</p></div>
+  </div>
+  <div class="iplot wide" data-widget="calib" data-mode="grav" data-nowarm="1"></div>
+  <aside class="notes">Same three steps as the force transducer: record known values, fit the line, use it.
+The known value is free: gravity is 1 g everywhere in the room. Hold it with the axis up, on its side and down, and take a reading of each.
+What comes out is a number, not a voltage, because the A/D is inside. This one is set to ±16 g with 16 bits, so it should give about 2 048 for each g. It gives 2 070, and 40 when it should give 0. That is why we calibrate.
+Then tilt it. Held still, the reading also tells you the angle: 0.50 g is 60 degrees from vertical. That only works while it is still, because any movement adds its own acceleration.
+Be careful past 1 g: a running peak of 8 or 9 g is well outside the values we calibrated with.</aside>
+</section>
+
+<!-- 41 -->
+<section>
+  <h2>Data acquisition</h2>
   <h3>Software</h3>
-  <div class="cols a top">
-    <div>
-      <p class="small">The aim of any software package used to process and analyze data is to perform many
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The aim of any software package used to process and analyze data is to perform many
          operations on digital signals <strong>very quickly</strong>. Examples include separating the signal into
          channels and converting the values into physical units of measurement.</p>
-      <p class="small">Often the user will have many operations to carry out on a set of data. Lists of these
+      <p>Often the user will have many operations to carry out on a set of data. Lists of these
          operations can be written in the form of a <strong>program</strong>, in one of many languages.</p>
-      <p class="small muted">We may go over some data processing examples using various programs.</p>
+      <p>We may go over some data processing examples using various programs.</p>
     </div>
     <div>
-      <ul class="small">
-        <li>Python</li>
-        <li>R</li>
-        <li>Matlab <span class="muted">(Mathworks)</span></li>
-        <li>LabView <span class="muted">(National Instruments)</span></li>
-        <li>Excel <span class="muted">(Microsoft)</span></li>
+      <ul class="logos">
+        <li><span class="lg"><img src="assets/logo_python.png?v=20261225d" alt="Python logo"></span><span>Python</span></li>
+        <li><span class="lg"><img src="assets/logo_r.png?v=20261225d" alt="R logo"></span><span>R</span></li>
+        <li><span class="lg"><img src="assets/logo_matlab.png?v=20261225d" alt="Matlab logo"></span><span>Matlab <span class="muted">(Mathworks)</span></span></li>
+        <li><span class="lg"><img src="assets/logo_labview.png?v=20261225d" alt="LabView logo"></span><span>LabView <span class="muted">(National Instruments)</span></span></li>
+        <li><span class="lg"><img src="assets/logo_excel.png?v=20261225d" alt="Excel logo"></span><span>Excel <span class="muted">(Microsoft)</span></span></li>
       </ul>
-      <div class="imgrow" style="margin-top:.6em">
-        <img src="assets/d_sw_script.svg" alt="A program" style="max-height:12vh">
-        <img src="assets/d_sw_plot.svg" alt="A plot" style="max-height:12vh">
-        <img src="assets/d_sw_sheet.svg" alt="A spreadsheet" style="max-height:12vh">
-        <img src="assets/d_sw_blocks.svg" alt="A block diagram" style="max-height:12vh">
-      </div>
     </div>
   </div>
 </section>
@@ -803,8 +779,8 @@ Note: an unamplified signal is usually much smaller than the example shown here;
 <script src="reveal/plugin/notes/notes.js"></script>
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
-<script src="annotate.js?v=20261107a"></script>
-<script src="mobile.js?v=20261107a"></script>
+<script src="annotate.js?v=20261225d"></script>
+<script src="mobile.js?v=20261225d"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -826,11 +802,14 @@ Reveal.initialize(Object.assign({
   plugins: [ RevealNotes, RevealSearch, RevealZoom ]
 }, window.DECK_GEOM || {}));
 </script>
-<script src="deck-core.js?v=20261107a"></script>
-<script src="sensors.js?v=20261107a"></script>
-<script src="deck-tools.js?v=20261107a"></script>
-<script src="fit.js?v=20261107a"></script>
+<script src="deck-core.js?v=20261225d"></script>
+<script src="sensors.js?v=20261225d"></script>
+<script src="deck-tools.js?v=20261225d"></script>
+<script src="skin.js?v=20261226d"></script>
+<script src="fit.js?v=20261225d"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
-<script src="review.js?v=20261107a"></script>
+<script src="review.js?v=20261225d"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
 </body>
 </html>

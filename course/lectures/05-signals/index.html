@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20260930">
+<link rel="stylesheet" href="theme.css?v=20261225m">
+<link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
 (function(){
@@ -49,119 +50,83 @@
 
 <!-- 2 -->
 <section>
-  <h2>Signals</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">In biomechanics we are dealing with values from sensors that have limitations
-         based on</p>
-      <ul class="small">
-        <li>Sampling</li>
-        <li>Sensor error</li>
-        <li>Environmental error</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">We need to be able to separate the <strong>true signal</strong>
-           from the <strong>noise</strong></p>
-      </div>
+  <h2>True signal and noise</h2>
+  <div class="cols tc t6">
+    <div class="box points">
+      <div class="li"><p>In biomechanics we are dealing with values from sensors that have limitations based on</p><ul><li><strong class="k1">Sampling</strong></li><li><strong class="k1">Sensor error</strong></li><li><strong class="k1">Environmental error</strong></li></ul></div>
+      <p>We need to be able to separate the <strong>true signal</strong> from the <strong>noise</strong></p>
     </div>
-    <div class="imgrow">
-      <img src="assets/head-accel.jpg" alt="Digitised acceleration of the head while running, sampled at 100 Hz">
-      <img src="assets/signal-noise.jpg" alt="A signal, and the same signal with noise added">
-    </div>
+    <div class="iplot" data-widget="limits" data-loop="7"></div>
   </div>
+  <aside class="notes">Three recordings of the same true signal, one for each limitation. Too few samples misses the turns. Sensor error is random. Environmental error comes from around the sensor: here it is the 60 Hz hum of the power lines.</aside>
 </section>
 
 <!-- 3 -->
 <section>
-  <h2>Signals</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">We can minimize the noise by <strong>processing</strong> the data.</p>
-      <ul class="small">
-        <li>Sampling properly</li>
-        <li>Smoothing data</li>
-        <li>Filtering data</li>
-        <li>Fitting data</li>
-      </ul>
-      <p class="small">To inform our processing choices we need to understand some basic
-         characteristics of signals and the transformations that we intend to perform on them.</p>
+  <h2>Minimizing the noise</h2>
+  <div class="cols tc t6">
+    <div class="box points">
+      <div class="li"><p>We can minimize the noise by <strong>processing</strong> the data.</p><ul><li>Sampling properly</li><li>Smoothing data</li><li>Filtering data</li><li>Fitting data</li></ul></div>
+      <p>To inform our processing choices we need to understand some basic characteristics of signals and the transformations that we intend to perform on them.</p>
     </div>
-    <div class="fig"><img src="assets/analog-raw-diff-filtered.jpg" alt="An analog signal, its raw digitised form, a finite difference and a filtered version"></div>
+    <div class="iplot" data-widget="fourways" data-loop="8"></div>
   </div>
+  <aside class="notes">The same recording four times, before and after. Each of the four has its own slides later in this lecture.</aside>
 </section>
 
 <!-- 4 -->
 <section id="w-nyquist">
   <h2>Nyquist–Shannon Sampling Theorem</h2>
-  <p class="lead">In sampling an analog signal, the goal is to represent the original signal as
-     accurately as possible with as few discrete points as possible.
-     <strong>How high must the sampling frequency be for an analog signal to be accurately
-     represented by discrete data points?</strong></p>
-  <div class="iplot wide" data-widget="nyquist" data-freq="10" data-rate="4"></div>
+  <div class="box topcard"><p>In sampling an analog signal, the goal is to represent the original signal as accurately as possible with as few discrete points as possible. <strong>How high must the sampling frequency be for an analog signal to be accurately represented by discrete data points?</strong></p></div>
+  <div class="iplot wide" data-widget="nyquist" data-rate="4"></div>
   <aside class="notes">Due to limitations in computer technology, it is best to sample as few times as possible, while still maintaining the fidelity of the original signal.
-The original slides step through 4, 5, 7, 10, 15 and 20 Hz — the chips do the same thing, and the slider fills in everything between.
-Note: there is more than one set of sine waves that could have fit the samples shown here. That is what the dashed line is.</aside>
+Move the slider through 4, 5, 7, 10 and 15 Hz. The dots are true samples of the 10 Hz signal every time, but the wave that goes through them is a different one. At 5 and 10 Hz it is a flat line.</aside>
 </section>
 
 <!-- 5 -->
 <section>
   <h2>Nyquist–Shannon Sampling Theorem</h2>
-  <p class="lead">For a digital signal to represent an analog signal perfectly, the sampling
-     frequency must be <strong>at least twice</strong> the analog signal’s highest frequency.</p>
-  <div class="iplot wide" data-widget="nyquist" data-freq="10" data-rate="20"></div>
-  <aside class="notes">A sampling frequency of twice the highest frequency in the analog signal is called the Nyquist Frequency.
-Walk the slider up from 4 Hz: below 20 Hz there is always another sine wave that fits the samples, and the dashed line is it. At 20 Hz and above there is not.</aside>
+  <div class="box topcard"><p>For a digital signal to represent an analog signal perfectly, the sampling frequency must be <strong>at least twice</strong> the analog signal’s highest frequency.</p></div>
+  <div class="iplot wide" data-widget="nyquist" data-rate="20"></div>
+  <aside class="notes">A sampling frequency of twice the highest frequency in the analog signal is called the Nyquist rate. (The Nyquist frequency is half the sampling rate. It comes back with the filters.)
+Move the slider down from 20 Hz and the samples start to show a slower wave. At 20 Hz and above they show the 10 Hz signal.</aside>
 </section>
 
 <!-- 6 -->
 <section>
   <h2>Nyquist–Shannon Sampling Theorem</h2>
-  <p class="lead">To ensure that sharp direction changes in the signal are not missed, sampling
-     frequencies of <strong>5–10 times</strong> the Nyquist Frequency are often used.</p>
-  <div class="iplot wide" data-widget="nyquist" data-freq="10" data-rate="100"></div>
-  <aside class="notes">Sampling higher than the Nyquist Frequency does not lead to better representation of a pure sine wave, and it can slow computer processing time. Real signals are not pure sine waves — the peaks and the turns are where extra samples earn their keep.
-Turn "join the samples" off and on at 20 Hz and then at 100 Hz: the corners are the difference.</aside>
+  <div class="box topcard"><p>To ensure that sharp direction changes in the signal are not missed, sampling frequencies of <strong>5–10 times</strong> the Nyquist rate are often used.</p></div>
+  <div class="iplot wide" data-widget="nyquist" data-rate="100" data-join="1"></div>
+  <aside class="notes">Sampling higher than the Nyquist rate does not lead to better representation of a pure sine wave, and it can slow computer processing time. Real signals are not pure sine waves, and the turns are where the extra samples help.
+Here the samples are joined with straight lines. At 20 Hz the turns are sharp corners; at 100 Hz, 5 times the Nyquist rate, the line follows the signal.</aside>
 </section>
 
 <!-- 7 -->
 <section>
-  <h2>Signals</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Following data collection, “raw” data often contains noise.</p>
-      <p class="small">Processing data post collection can improve the <strong>signal to noise
-         (S/N) ratio</strong>.</p>
-      <p class="small">Smoothing, filtering and curve fitting can improve S/N ratio.</p>
-      <p class="small">Processing is necessary <strong>before calculations are performed</strong>.</p>
+  <h2>Signal to noise ratio</h2>
+  <div class="cols tc t6">
+    <div class="box points">
+      <p>Following data collection, “raw” data often contains noise.</p>
+      <p>Processing data post collection can improve the <strong>signal to noise (S/N) ratio</strong>.</p>
+      <p>Smoothing, filtering and curve fitting can improve S/N ratio.</p>
+      <p>Processing is necessary <strong>before calculations are performed</strong>.</p>
     </div>
-    <div class="fig"><img src="assets/three-methods.jpg" alt="The same noisy signal after a Butterworth filter, a moving average and a polynomial fit"></div>
+    <div class="iplot" data-widget="clean" data-loop="9.5"></div>
   </div>
+  <aside class="notes">The cut-offs are given as a part of the Nyquist frequency, which is half the sampling rate. The filter runs through five of them. The lowest one takes away some of the signal too, so the peaks are too low. At 0.10 the signal to noise ratio is the highest. After that, more and more of the noise is let through.</aside>
 </section>
 
 <!-- 8 -->
 <section>
-  <h2>Signals</h2>
-  <p class="lead">Filtering, smoothing and fitting can improve S/N using different approaches.</p>
-  <div class="cols top">
-    <div>
-      <div class="box accent small">
-        <p><strong>Filtering:</strong></p>
-        <p style="margin-bottom:0">involves altering or removing certain frequency components from
-           a signal.</p>
-      </div>
-      <div class="box accent small" style="margin-top:.5em">
-        <p><strong>Smoothing:</strong></p>
-        <p style="margin-bottom:0">involves averaging or aggregating data points to reduce
-           short-term fluctuations and highlight longer-term trends or cycles.</p>
-      </div>
-      <div class="box accent small" style="margin-top:.5em">
-        <p><strong>Curve Fitting:</strong></p>
-        <p style="margin-bottom:0">to find a mathematical function that best represents a dataset.
-           This function may be a simple linear equation, a complex polynomial, or any other
-           mathematical form that closely matches the pattern of the data.</p>
-      </div>
-    </div>
-    <div class="fig"><img src="assets/butterworth-cutoff.jpg" alt="A noisy signal and the same signal after a Butterworth filter"></div>
+  <h2>Filtering, smoothing and curve fitting</h2>
+  <div class="box topcard"><p>Filtering, smoothing and fitting can improve S/N using different approaches.</p></div>
+  <div class="rows3">
+    <div class="box points"><p><strong class="hd">Filtering:</strong></p><p>involves altering or removing certain frequency components from a signal.</p></div>
+    <div class="iplot" data-widget="method" data-kind="filter" data-loop="6.4"></div>
+    <div class="box points"><p><strong class="hd">Smoothing:</strong></p><p>involves averaging or aggregating data points to reduce short-term fluctuations and highlight longer-term trends or cycles.</p></div>
+    <div class="iplot" data-widget="method" data-kind="smooth" data-loop="6.4"></div>
+    <div class="box points"><p><strong class="hd">Curve Fitting:</strong></p><p>to find a mathematical function that best represents a dataset. This function may be a simple linear equation, a complex polynomial, or any other mathematical form that closely matches the pattern of the data.</p></div>
+    <div class="iplot" data-widget="method" data-kind="fit" data-loop="6.4"></div>
   </div>
   <aside class="notes">Filtering removes unwanted components from a signal or dataset, such as noise or interference, and can be applied in real time to an ongoing data stream. Low-pass filters remove high-frequency components; high-pass filters remove low-frequency components; band-pass filters allow a certain range; band-stop filters block a specific range.
 Smoothing reduces short-term fluctuations to reveal the underlying trend; it is usually applied to a record you already have in full.</aside>
@@ -170,106 +135,83 @@ Smoothing reduces short-term fluctuations to reveal the underlying trend; it is 
 <!-- 9 -->
 <section id="w-smooth">
   <h2>Smoothing</h2>
-  <p class="lead"><strong>Moving average</strong> (over a window of samples). Simple averaging gets
-     rid of noisy spikes.</p>
+  <div class="box topcard"><p><strong>Moving average</strong> (over a window of samples). Simple averaging gets rid of noisy spikes.</p></div>
   <div class="iplot wide" data-widget="smooth"></div>
-  <aside class="notes">The lecture's own example is EMG sampled at 1010 Hz with a 51-point moving average. Drag the window from 3 to 301 and watch the cost: the bursts get shorter, later and blunter as the window approaches the length of the burst itself.</aside>
-</section>
-
-<!-- 10 -->
-<section>
-  <h2>Smoothing</h2>
-  <div class="cols top">
-    <div class="fig"><img src="assets/emg-rectified.jpg" alt="Full-wave rectified EMG"><figcaption>EMG (1010 Hz sampling rate)</figcaption></div>
-    <div class="fig"><img src="assets/emg-averaged.jpg" alt="The same EMG after a 51-point moving average"><figcaption>averaged EMG (moving average, 51 points)</figcaption></div>
-  </div>
+  <aside class="notes">The example is EMG sampled at 1010 Hz with a 51-point moving average, so the window is 50 ms long. Drag the window from 1 to 301 points: the spikes go first, and then the bursts themselves get lower and wider.</aside>
 </section>
 
 <!-- 11 -->
 <section id="w-fit">
   <h2>Curve fitting</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Fits a <strong>best-fitting function</strong> to the data.</p>
-      <ul class="small">
-        <li>Polynomials</li>
-        <li>Splines</li>
-        <li>linear</li>
-      </ul>
+  <div class="cols tc t7 roomy2">
+    <div class="box points">
+      <div class="li"><p>Fits a <strong>best-fitting function</strong> to the data.</p><ul><li>Polynomials</li><li>Splines</li><li>linear</li></ul></div>
     </div>
     <div class="iplot" data-widget="fit"></div>
   </div>
-  <div class="fig"><img src="assets/poly-fit.jpg" alt="A noisy signal with a degree-3 polynomial approximation" style="max-height:20vh"></div>
-  <aside class="notes">Raise the polynomial order and the residual always falls — that is arithmetic, not insight. Past a handful of terms the curve is describing this particular sample of noise.</aside>
+  <aside class="notes">Raise the polynomial order: the line gets closer to the points every time, but past about 7 it starts to follow the noise. The spline goes through every point, so it keeps all of the noise.</aside>
 </section>
 
 <!-- 12 -->
 <section id="w-components">
   <h2>Components of a signal</h2>
-  <p class="lead">Filtering – a process that removes some unwanted components or features from a
-     signal. Before we discuss filtering we need to talk about <strong>signal components</strong>.</p>
-  <div class="cols b top">
-    <div>
-      <ul class="small">
-        <li><strong>frequency:</strong> the number of repeating cycles per unit time</li>
-        <li><strong>amplitude:</strong> the magnitude of change</li>
-        <li><strong>offset:</strong> the distance of the mean amplitude from zero</li>
-        <li><strong>Phase Shift:</strong> a timing offset</li>
-      </ul>
+  <div class="cols tc t7 cmp">
+    <div class="box points">
+      <p>Filtering – a process that removes some unwanted components or features from a signal. Before we discuss filtering we need to talk about <strong>signal components</strong>.</p>
+      <p><strong class="cA">frequency:</strong> the number of repeating cycles per unit time</p>
+      <p><strong class="cV">amplitude:</strong> the magnitude of change</p>
+      <p><strong class="cG">offset:</strong> the distance of the mean amplitude from zero</p>
+      <p><strong class="cO">Phase Shift:</strong> a timing offset</p>
     </div>
     <div class="iplot" data-widget="components"></div>
   </div>
-  <aside class="notes">All time-varying signals contain four essential components.</aside>
+  <aside class="notes">All time-varying signals contain four essential components. The dashed wave is the starting one, so every change can be compared with it.</aside>
 </section>
 
 <!-- 13 -->
 <section>
   <h2>Components of a signal</h2>
-  <div class="fig"><img src="assets/components.jpg" alt="The four essential components of a time-varying signal"></div>
-  <p class="small muted center">The four essential components of a time-varying signal.</p>
+  <div class="iplot wide" data-widget="four" data-loop="5"></div>
+  <p class="small muted center" style="margin-top:.4em">The four essential components of a time-varying signal.</p>
+  <aside class="notes">In every row only one thing changes. The dashed wave is the one on the left again.</aside>
 </section>
 
 <!-- 14 -->
 <section>
-  <h2>Signals</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Signals can be <strong>decomposed and reconstructed</strong> from a number of
-         basic functions (sine waves).</p>
-      <p class="small">Once a signal is decomposed it can be represented in a frequency graph of the
-         basic sine waves.</p>
-      <p class="small muted">Time Domain &nbsp;&nbsp;→&nbsp;&nbsp; Frequency Domain</p>
+  <h2>Time domain and frequency domain</h2>
+  <div class="cols tc t7">
+    <div class="box points">
+      <p>Signals can be <strong>decomposed and reconstructed</strong> from a number of basic functions (sine waves).</p>
+      <p>Once a signal is decomposed it can be represented in a frequency graph of the basic sine waves.</p>
+      <p><strong class="hd">Time Domain</strong> &nbsp;→&nbsp; <strong class="hd">Frequency Domain</strong></p>
     </div>
-    <div class="imgrow">
-      <img src="assets/sine-stack.jpg" alt="A signal decomposed into sine waves from 1 to 10 Hz">
-      <img src="assets/freq-bars.jpg" alt="The same signal as amplitude against frequency">
-    </div>
+    <div class="iplot" data-widget="decomp" data-loop="12"></div>
   </div>
+  <aside class="notes">Ten sine waves, 1 to 10 Hz, are added one at a time. The red line is their sum so far. The height of each bar is the amplitude of that wave.</aside>
 </section>
 
 <!-- 15 -->
 <section id="w-fourier">
   <h2>Frequency domain</h2>
-  <p class="lead">A time-domain signal is converted to a frequency-domain signal with a mathematical
-     technique called a <strong>Fourier Transform</strong>.</p>
+  <div class="box topcard"><p>A time-domain signal is converted to a frequency-domain signal with a mathematical technique called a <strong>Fourier Transform</strong>.</p></div>
   <div class="iplot wide" data-widget="fourier"></div>
-  <aside class="notes">The chips are the lecture's own three examples: a pure 1 Hz wave, a pure 5 Hz wave, and 2 Hz + 30 Hz. Since the first two are pure sine waves, the frequency-domain graph clearly shows that the whole signal is one frequency.
-Then turn the noise up. Noise has no single frequency, so it lifts the entire spectrum rather than making a spike — which is exactly what makes it separable.</aside>
+  <aside class="notes">Since the first two are pure sine waves, the frequency-domain graph clearly shows that the whole signal is one frequency. The third one is two sine waves added together, so it has two peaks.
+Then turn the noise up. Noise has no single frequency, so it spreads along the whole axis instead of making a peak. That is what makes it possible to separate it.</aside>
 </section>
 
 <!-- 16 -->
 <section id="w-synth">
   <h2>Fourier transform</h2>
   <div class="iplot wide" data-widget="synth"></div>
-  <aside class="notes">Any repeating signal, however square-edged, is a sum of sine and cosine waves at whole multiples of its own rate — 1 Hz, 2 Hz, 3 Hz and so on for a signal that repeats once a second. The Fourier transform is the arithmetic that finds how much of each, and those amplitudes are exactly what the frequency-domain graph plots. The three panels are the same numbers three ways.
+  <aside class="notes">Any repeating signal is a sum of sine and cosine waves at whole multiples of its own rate: 1 Hz, 2 Hz, 3 Hz and so on for a signal that repeats once a second. The Fourier transform finds how much of each there is, and those amplitudes are what the frequency-domain graph shows.
 
-Start with one harmonic and walk the slider up, or press Build up. The dashed line is the real signal; the solid line is everything the terms kept so far can rebuild. The residual RMS is the gap between them.
+Start with one wave and move the slider up. The dashed line is the real signal; the solid line is what the waves kept so far add up to.
 
-Walking GRF: six to eight harmonics carry almost all of it, which is where the usual 6 Hz low-pass cutoff for walking comes from. Switch to Running GRF and the same slider position no longer reaches — the impact is a shorter event, so its energy sits at higher frequencies, and a cutoff tuned for walking would shave the peak off. That is the whole argument for choosing a cutoff from the signal rather than from habit.
+Walking GRF: the first six to eight waves carry almost all of it. Switch to Running GRF and the same number of waves does not reach the peak: the contact is shorter, so more of the signal sits at higher frequencies. That is why a cut-off is chosen from the signal and not from habit.
 
-Square wave is the animation this slide used to show: odd harmonics only, amplitudes falling as 1/k, and a corner that keeps ringing however many terms you add.
+Square wave: odd multiples only, and the corner keeps ringing however many waves you add.
 
-'sin &amp; cos parts' splits each harmonic into the two waves that make it. Sines alone cannot build a signal that is not odd-symmetric about its own mean, which is why a real GRF needs the cosine terms and the offset as well.</aside>
+'sin &amp; cos parts' splits each wave into the two that make it.</aside>
 </section>
 
 <!-- 17 -->
@@ -277,126 +219,99 @@ Square wave is the animation this slide used to show: odd harmonics only, amplit
   <h2>Fourier transform</h2>
   <p class="subhead">The components, one graph each</p>
   <div class="iplot wide" data-widget="terms"></div>
-  <aside class="notes">The same series as the slide before, laid out flat: the signal and the running sum on top, and underneath one ordinary time-series graph per harmonic — the waves that are being added.
+  <aside class="notes">The same signal as the slide before: the sum on top, and one time graph for each wave underneath.
 
-Read the top panel and the grid together. Pull the slider down to one wave and the red curve is a single sine about the offset; add the second and third and the double hump appears; by six or eight it is sitting on the dashed line. Nothing is hidden in the arithmetic — every wave on the page is drawn on the page.
+Pull the slider down to two waves, then go up one at a time and watch the two peaks appear. By six or eight the red line sits on the dashed one.
 
-The panels share one amplitude scale on purpose, so the harmonics that contribute nothing look like nothing. 'each to fit' rescales every panel to its own box: the shape is then readable, but the fifth harmonic of a walking GRF is a full-size wave carrying an amplitude of 0.00. Worth showing both ways.
-
-'sin &amp; cos' puts the two terms of each harmonic in the same panel, orange and green. The 1 Hz term of a walking GRF is mostly sine, the 3 Hz term mostly cosine — the split is what carries the timing of each component, and it is the part a magnitude spectrum throws away.</aside>
+All the small graphs have the same amplitude scale, so a wave that adds almost nothing is drawn almost flat.</aside>
 </section>
 
 
 <!-- 18 -->
 <section>
   <h2>Fourier transform</h2>
-  <div class="cols top">
-    <div class="fig"><img src="assets/ft-illustration.jpg" alt="A complex wave decomposed into a stack of sine waves"></div>
-    <div class="fig"><img src="assets/ft-3d.jpg" alt="A square wave built out of sine waves, seen in three dimensions"></div>
-  </div>
-  <aside class="notes">Any repeating signal, however square-edged, is a sum of sine waves. The sharper the corner, the more high-frequency terms it takes.</aside>
+  <div class="iplot wide" data-widget="ft3d" data-loop="11"></div>
+  <aside class="notes">The square wave from the front is the time domain. Turn it, and the sine waves that make it up are lined up behind it by their frequency. From the side only their amplitudes are left: that is the frequency domain. The sharper the corner of a signal, the more high-frequency waves it takes.</aside>
 </section>
 
 <!-- 19 -->
 <section>
   <h2>Digital filtering</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Is a way of reducing the frequency content of the signal so that it just
-         obtains the signal you are interested in without the noise.</p>
-      <p class="small">A common use of Fourier transforms is to find the frequency components of a
-         time-domain signal that is mixed with noise.</p>
-      <p class="small">Because noise is often of a different frequency than the intended signal, a
-         filter can be used to remove the noise (ie: parts of the signal that are a certain
-         frequency).</p>
+  <div class="cols tc t7">
+    <div class="box points">
+      <p>Is a way of reducing the frequency content of the signal so that it just obtains the signal you are interested in without the noise.</p>
+      <p>A common use of Fourier transforms is to find the frequency components of a time-domain signal that is mixed with noise.</p>
+      <p>Because noise is often of a different frequency than the intended signal, a filter can be used to remove the noise (ie: parts of the signal that are a certain frequency).</p>
     </div>
-    <div class="fig"><img src="assets/reconstruction.jpg" alt="A noisy signal reconstructed from its strongest frequency components"></div>
+    <div class="iplot" data-widget="rebuild" data-loop="14.8"></div>
   </div>
+  <aside class="notes">The signal is three sine waves (1, 2 and 3 Hz) with noise. Keep the strongest components first: after three of them the signal is back. Every one after that is noise, and with all of them the noisy recording is back.</aside>
 </section>
 
 <!-- 20 -->
 <section>
-  <h2>Digital filtering</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small"><strong>Types:</strong></p>
-      <p class="small">low-pass, high-pass, band-pass, band stop and notch (single or small
-         band-stop filter, useful for AC interference)</p>
-      <p class="small"><strong>Designs:</strong></p>
-      <p class="small">Butterworth, critically-damped, Chebyshev etc. (sharper cutoffs),
-         Generalized Cross-validation (GCV also called Woltring filter, 1986)</p>
-      <p class="small"><strong>Problems:</strong></p>
-      <p class="small">Phase distortion (usually phase-lags occur)</p>
+  <h2>Types of filters</h2>
+  <div class="cols tc t6">
+    <div class="box points">
+      <div class="li"><p><strong class="hd">Types:</strong></p><p><strong class="k1">low-pass, high-pass</strong>, band-pass, band stop and notch (single or small band-stop filter, useful for AC interference)</p></div>
+      <div class="li"><p><strong class="hd">Designs:</strong></p><p><strong class="k1">Butterworth</strong>, critically-damped, Chebyshev etc. (sharper cutoffs), Generalized Cross-validation (GCV also called Woltring filter, 1986)</p></div>
+      <div class="li"><p><strong class="hd">Problems:</strong></p><p>Phase distortion (usually phase-lags occur)</p></div>
     </div>
-    <div class="fig"><img src="assets/after-lowpass.jpg" alt="A noisy signal and the same signal after low-pass filtering"></div>
+    <div class="iplot" data-widget="types"></div>
   </div>
-  <aside class="notes">The phase lag is why biomechanics filters forwards and then backwards — running the same filter twice in opposite directions cancels the delay exactly. The figure on the next slide does that.</aside>
+  <aside class="notes">The shaded part is what each filter lets through. The last graph is the problem: a filter that runs once gives the signal back late. That is why biomechanics filters forwards and then backwards. The second pass takes the delay out again.</aside>
 </section>
 
 <!-- 21 -->
 <section id="w-filterwall">
-  <h2>Digital filtering</h2>
-  <p class="lead">Let’s say that we wanted to isolate different parts of the signal — we could use
-     different filters to do that. A <strong>low pass filter</strong> maintains low frequencies; a
-     <strong>high pass filter</strong> maintains high frequencies.</p>
+  <h2>Low pass and high pass filters</h2>
+  <div class="box topcard"><p>Let’s say that we wanted to isolate different parts of the signal — we could use different filters to do that. A <strong>low pass filter</strong> maintains low frequencies; a <strong>high pass filter</strong> maintains high frequencies.</p></div>
   <div class="iplot wide" data-widget="filterwall" data-cut="10"></div>
-  <aside class="notes">The signal is the lecture's 2 Hz + 30 Hz. Low-pass at 10 Hz keeps the 2 and throws away the 30; high-pass at 10 Hz does the reverse. The spectrum underneath shows what was removed rather than asking anyone to take it on trust.</aside>
+  <aside class="notes">The signal is 2 Hz + 30 Hz. The red line is the filter. Low-pass at 10 Hz keeps the 2 and takes away the 30; high-pass at 10 Hz does the reverse. The band pass is centred on the cut-off: at 10 Hz there is nothing in its band, so almost nothing comes out. Move the slider to 30 and the 30 Hz wave comes through.</aside>
 </section>
 
 <!-- 22 -->
 <section id="w-buried">
-  <h2>Digital filtering</h2>
-  <p class="lead">25 Hz + 50 Hz, buried in random noise <strong>ten times larger</strong> than the
-     sine waves. In the time domain there is nothing left to see. In the
-     <strong>frequency domain</strong> the two spikes are still standing there — which is what lets
-     a filter pull the signal back out.</p>
+  <h2>A signal buried in noise</h2>
+  <div class="box topcard"><p>25 Hz + 50 Hz, buried in random noise <strong>ten times larger</strong> than the sine waves. In the time domain there is nothing left to see. In the <strong>frequency domain</strong> the two spikes are still standing there — which is what lets a filter pull the signal back out.</p></div>
   <div class="iplot wide" data-widget="buried" data-noise="10"></div>
   <aside class="notes">Note that the amplitude of the noise is ten times that of the 25 Hz and 50 Hz sine waves; therefore, when the sine waves are added to the noise, they are completely buried.
-In the time domain there is nothing to see. In the frequency domain the two spikes are still standing there in plain sight, which is the whole reason for going to the frequency domain at all. Then band-pass around them.</aside>
+The two green spikes in the third column are the signal. The last column keeps only what is within 2 Hz of 25 and 50.</aside>
 </section>
 
 <!-- 23 -->
 <section>
-  <h2>Digital filtering</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">The most common source of noise in human motion capture data are small errors
-         in the position of the biomechanical markers during the digitization process.</p>
-      <p class="small">This noise is typically <strong>low amplitude and high frequency</strong>;
-         therefore, a low-pass filter is often used to smooth kinematic data.</p>
-      <div class="callout small">
-        <p style="margin-bottom:0">The aim of filtering is to arrive at the highest
-           <strong>signal : noise</strong> ratio</p>
-      </div>
+  <h2>Noise in motion capture data</h2>
+  <div class="cols tc t6">
+    <div class="box points">
+      <p>The most common source of noise in human motion capture data are small errors in the position of the biomechanical markers during the digitization process.</p>
+      <p>This noise is typically <strong>low amplitude and high frequency</strong>; therefore, a low-pass filter is often used to smooth kinematic data.</p>
+      <p>The aim of filtering is to arrive at the highest <strong>signal : noise</strong> ratio</p>
     </div>
-    <div class="fig"><img src="assets/mocap.jpg" alt="A marker set reconstructed from motion capture"></div>
+    <div class="iplot" data-widget="marker" data-loop="7"></div>
   </div>
+  <aside class="notes">The walking and the heel marker were measured in the UVic lab. The digitizing error of up to 1 mm was added here so that it can be seen.</aside>
 </section>
 
 <!-- 24 -->
 <section id="w-deriv">
-  <h2>Digital filtering</h2>
-  <p class="lead">Noise in motion capture data is <strong>amplified</strong> each time the data are
-     differentiated or integrated.</p>
-  <div class="iplot wide" data-widget="deriv"></div>
+  <h2>Noise grows with every derivative</h2>
+  <div class="box topcard"><p>Noise in motion capture data is <strong>amplified</strong> each time the data are differentiated or integrated.</p></div>
+  <div class="iplot wide" data-widget="deriv" data-loop="2.6"></div>
   <aside class="notes">Low-amplitude noise in a displacement signal can lead to large-amplitude noise in an acceleration signal.
-In the original figure, noise with an amplitude of 0.01% of the signal was added — random numbers of ±0.0001, a signal to noise ratio of 10 000:1. The noise is so small it is not visible at the magnification of the figure, but when the signal is double-differentiated it dominates.
-Then press the low-pass button: this is why kinematic data is filtered before it is differentiated.</aside>
+The heel height was measured in the UVic lab; an error of up to 1 mm was added. It cannot be seen in the height, but after two derivatives it is most of the acceleration.
+Then bring in the filter with the slider. Around 16 to 20 Hz the acceleration is closest to the true one. Go lower and the filter starts to take away the real peaks too, most of all the one at heel strike. This is why kinematic data is filtered before it is differentiated.</aside>
 </section>
 
 <!-- 25 -->
 <section>
-  <h2>Digital filtering</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Filtering, smoothing and fitting can aid in signal
-         <strong>Event Detection</strong>.</p>
-      <p class="small">In many biomechanical analysis, signal processing algorithms are required.</p>
+  <h2>Event detection</h2>
+  <div class="cols tc t5 evt">
+    <div class="box points">
+      <p>Filtering, smoothing and fitting can aid in signal <strong>Event Detection</strong>.</p>
+      <p>In many biomechanical analysis, signal processing algorithms are required.</p>
     </div>
-    <div class="imgrow">
-      <img src="assets/rowing-phases.jpg" alt="Hull acceleration through the rowing drive and recovery">
-      <img src="assets/wavelet-levels.jpg" alt="Five level wavelet decomposition of a hull acceleration signal">
-    </div>
+    <div class="figs two evt"><div class="fg"><img src="assets/rowing-phases.jpg" alt="Hull acceleration through the rowing drive and recovery"></div><div class="fg"><img src="assets/wavelet-levels.jpg" alt="Five level wavelet decomposition of a hull acceleration signal"></div></div>
   </div>
   <aside class="notes">For our next task we had to go to the scientific literature to see what others have done to determine data landmarks in sensor data. Many techniques exist but none have easily automated drive start/end algorithms.
 So we decided to try and develop our own from previous research that we did. We used wavelets as a signal processing technique to see if different decomposition levels had clearer data landmarks.</aside>
@@ -404,21 +319,17 @@ So we decided to try and develop our own from previous research that we did. We 
 
 <!-- 26 -->
 <section id="w-wavelet">
-  <h2>Digital filtering</h2>
-  <p class="subhead">Undecimated wavelets on a hull accelerometer — finding the drive in the noise</p>
+  <h2>Event detection</h2>
+  <p class="subhead">Finding the start and the end of the drive</p>
   <div class="iplot wide" data-widget="wavelet"></div>
-  <p class="muted center" style="margin-top:.3em;font-size:.52em">Geneau, Commandeur, Brodie, Tsai,
-     Jensen &amp; Klimstra, <em>Sensors</em> <strong>24</strong>(18), 6085 (2024).</p>
-  <aside class="notes">Each level of the transform is a smoother version of the same signal, and because the transform is undecimated every level stays the same length — so an event found at a high level still sits at the sample it happened at. Pull the drive-start level down to 1 and the detector chases sensor noise; push it to 9 and the valley has slid away from the catch. The published pair sits in between. Press "rougher water" and watch which level survives it.</aside>
+  <p class="muted center" style="margin-top:.35em;font-size:.56em">Geneau, Commandeur, Brodie, Tsai, Jensen &amp; Klimstra, <em>Sensors</em> <strong>24</strong>(18), 6085 (2024).</p>
+  <aside class="notes">Each level is a smoother version of the same signal, and every level stays the same length, so an event found at a high level is still at the right time. At level 1 the detector finds noise. From level 7 up the valleys have moved away from the start and the end of the drive. In between it works. The hull signal here is modelled on the paper, not measured.</aside>
 </section>
 
 <!-- 27 -->
 <section>
-  <h2>Digital filtering</h2>
-  <div class="cols top">
-    <div class="fig"><img src="assets/wavelet-detect.jpg" alt="Drive start and end detected from wavelet levels against the force curve"></div>
-    <div class="fig"><img src="assets/rowing-figure.jpg" alt="Rowing hull acceleration, force, oar angle and angular velocity"></div>
-  </div>
+  <h2>Event detection in rowing</h2>
+  <div class="figs two tall row"><div class="fg"><img src="assets/wavelet-detect.jpg" alt="Drive start and end detected from wavelet levels against the force curve"></div><div class="fg"><img src="assets/rowing-figure.jpg" alt="Rowing hull acceleration, force, oar angle and angular velocity"></div></div>
   <aside class="notes">Without going into too much detail, we had good results finding data landmarks, but the process required us to compare the landmarks in the accelerometer to force data from a more comprehensive rowing device (Peach). This level of validation is important.
 Force analysis — drive initiation: rising edge of the force curve at 5% of maximum force; drive end: falling edge zero-crossing.
 Accelerometer analysis — drive initiation: negative valley associated with peak negative hull acceleration in the 1st wavelet decomposition from 5 levels; drive end: first peak in the 2nd wavelet decomposition from 9 levels.</aside>
@@ -427,12 +338,12 @@ Accelerometer analysis — drive initiation: negative valley associated with pea
 <!-- 28 -->
 <section>
   <h2>Signals summary</h2>
-  <ul class="small">
-    <li>It is important to know features of the signal we are collecting.</li>
-    <li>Highest natural frequency in signal helps define the <strong>minimum sampling rate</strong>.</li>
-    <li>Data processing can come in the form of <strong>Filtering, smoothing and fitting</strong>.</li>
-    <li>It is important to get rid of noise <strong>before and after</strong> data transformation.</li>
-  </ul>
+  <div class="box points sum">
+      <p>It is important to know features of the signal we are collecting.</p>
+      <p>Highest natural frequency in signal helps define the <strong>minimum sampling rate</strong>.</p>
+      <p>Data processing can come in the form of <strong>Filtering, smoothing and fitting</strong>.</p>
+      <p>It is important to get rid of noise <strong>before and after</strong> data transformation.</p>
+  </div>
 </section>
 
 </div>
@@ -442,8 +353,8 @@ Accelerometer analysis — drive initiation: negative valley associated with pea
 <script src="reveal/plugin/notes/notes.js"></script>
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
-<script src="annotate.js?v=20260930"></script>
-<script src="mobile.js?v=20260930"></script>
+<script src="annotate.js?v=20261225m"></script>
+<script src="mobile.js?v=20261225m"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -465,11 +376,15 @@ Reveal.initialize(Object.assign({
   plugins: [ RevealNotes, RevealSearch, RevealZoom ]
 }, window.DECK_GEOM || {}));
 </script>
-<script src="deck-core.js?v=20260930"></script>
-<script src="signals.js?v=20260930"></script>
-<script src="deck-tools.js?v=20261005"></script>
-<script src="fit.js?v=20260930"></script>
+<script src="deck-core.js?v=20261225m"></script>
+<script src="../../hub/people.js?v=20261227f"></script>
+<script src="signals.js?v=20261227f"></script>
+<script src="deck-tools.js?v=20261225m"></script>
+<script src="skin.js?v=20261226d"></script>
+<script src="fit.js?v=20261225m"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
-<script src="review.js?v=20261028c"></script>
+<script src="review.js?v=20261225m"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
 </body>
 </html>

@@ -221,26 +221,19 @@ corroborated by your own `LABORATORY_1_-_100m_sprint-1.pdf`, whose 20 m table gi
 
 ### The race video
 
-Slide 2 has a video panel. No clip is bundled — pick one once:
+Slide 2 plays the 2009 final in the card, from 313 s (the gun is at about 314 s). YouTube
+only plays inside a page that comes from a website, so when the deck is opened as a file the
+card shows `player.html` from the GitHub Pages site instead. If that page cannot be reached,
+the card opens YouTube at the same moment in a new tab.
 
-1. Click **Search YouTube for it ↗** in the panel (opens a search in a new tab).
-2. Copy the link of the upload you want.
-3. Paste it into the panel's box and press **Load**.
+### The experiment section (slides 52–60), since 25 December 2026
 
-It is then remembered in that browser, and from then on the slide shows a poster with a play
-button; clicking it plays **inside the slide**. **Change video** on the panel resets it. There is
-also an *Open on YouTube ↗* link if you would rather send it to a full tab.
+Slides 53 to 58 use one **made-up squat** whose true movement is an equation (`squatData()` in
+`interactives.js`): a video at 30 frames a second with about 2 mm of error, and an accelerometer
+at 100 readings a second. The phone trial below is now two slides, 59 (video against
+accelerometer) and 60 (the drift). Slide numbers further down are from the older, longer version.
 
-To set a default for everyone (so a fresh browser already has it), add one line near the top of
-`index.html`, above the other scripts:
-
-```html
-<script>window.EPHE341_RACE_VIDEO = 'PASTE_THE_LINK_OR_ID';</script>
-```
-
-The video needs an internet connection — the rest of the deck does not.
-
-### The phone trial (slides 59–62)
+### The phone trial
 
 `data/imu.js` holds the trial exactly as recorded: **729 samples of
 `accelerometerAccelerationY` in G, at ~100 Hz over 7.29 s**, with the sensor's own
@@ -467,3 +460,5 @@ Widget names: `series-reveal`, `golf`, `secant`, `sections`, `tangent`, `tangent
   than three fixed pictures.
 - Slides cross-fade with a soft 18px lift (headings hold still), and every heading sits at the same height
   so nothing jumps as you page through.
+
+2026-12-25: text sits in cards, on the left of the figure or across the top; on a phone the cards stack. The styles are at the end of `theme.css`.

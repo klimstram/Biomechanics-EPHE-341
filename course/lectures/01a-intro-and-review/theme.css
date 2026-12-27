@@ -1365,3 +1365,47 @@ html[data-portrait] .cols.defs6{ grid-auto-flow:row; grid-template-rows:none; }
 .cols.defs6 svg.staticsdyn{ display:block; height:330px; width:auto; max-width:100%; margin:.3em auto 0; align-self:end; }
 html[data-portrait] .cols.defs6 svg.staticsdyn{ height:auto !important; width:100% !important; max-width:600px; }
 .pdf-page .cols.defs6 svg.staticsdyn{ height:370px; }
+
+/* ---- Lecture 1, Marc's round of 22 Dec ---- */
+/* slide 9: one moving example per setting. The still frame stands in on paper
+   and for anyone who has asked their computer for less motion. */
+.applead{ margin-bottom:.5em; }
+.cols.appcards{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:.9em; }
+.appcard{ margin:0; padding:.35em .6em .6em; text-align:center; background:var(--card, #fff);
+  border:1px solid var(--edge, var(--rule)); border-radius:12px; box-shadow:var(--lift, none); }
+.reveal .appcard img{ display:block; width:auto; height:330px; max-width:100%; object-fit:contain; margin:0 auto; border:0; box-shadow:none; background:none; }
+.reveal .appcard img.still{ display:none; }
+.appcard figcaption{ margin-top:.25em; line-height:1.3; }
+.appcard figcaption strong{ display:block; font-size:.8em; color:var(--ink-strong, var(--ink)); }
+.appcard figcaption span{ font-size:.7em; color:var(--muted); }
+.appq{ margin-top:.7em; }
+.reveal .pdf-page .appcard img.moving{ display:none; }
+.reveal .pdf-page .appcard img.still{ display:block; }
+@media (prefers-reduced-motion:reduce){
+  .reveal .appcard img.moving{ display:none; } .reveal .appcard img.still{ display:block; } }
+html[data-portrait] .cols.appcards{ grid-template-columns:1fr; gap:.5em; }
+html[data-portrait] .appcard{ display:grid; grid-template-columns:auto 1fr; align-items:center; text-align:left; gap:0 .8em; padding:.2em .8em; }
+html[data-portrait] .reveal .appcard img{ height:300px; margin:0; }
+
+/* slide 10: the four pictures from the lecture, on white in both themes */
+.techrow{ display:grid; grid-template-columns:repeat(4,1fr); gap:.8em; margin:.8em 0 .7em; }
+.techrow figure{ margin:0; text-align:center; overflow:hidden; background:var(--card, #fff);
+  border:1px solid var(--edge, var(--rule)); border-radius:12px; box-shadow:var(--lift, none); }
+.techrow .pic{ display:flex; align-items:center; justify-content:center; height:290px; background:#fff; }
+.reveal .techrow .pic img{ margin:0; width:auto; height:auto; max-width:88%; max-height:86%; border:0; box-shadow:none; }
+.reveal .techrow .pic.fill img{ width:100%; height:100%; max-width:none; max-height:none; object-fit:cover; }
+.techrow figcaption{ padding:.55em .3em .6em; font-size:.8em; font-weight:650; color:var(--ink-strong, var(--ink)); }
+html[data-portrait] .techrow{ grid-template-columns:1fr 1fr; }
+
+/* the Tutor slides: words on the left, the page itself on the right */
+.cols.tutcols{ grid-template-columns:.78fr 1.22fr; gap:1.1em; }
+html[data-portrait] .cols.tutcols{ grid-template-columns:1fr; }
+.shot{ display:block; border-radius:12px; overflow:hidden; border:1px solid var(--edge, var(--rule)); box-shadow:var(--lift, none); line-height:0; transition:box-shadow .15s; }
+.shot:hover, .shot:focus-visible{ box-shadow:0 0 0 3px var(--brand); }
+.reveal .shot img{ display:block; width:100%; height:auto; max-width:none; max-height:none; margin:0; border:0; box-shadow:none; }
+.reveal a.golink{ display:inline-block; padding:.5em 1em; border-radius:10px; background:var(--brand); color:var(--btn-ink, #fff); font-weight:650; text-decoration:none; }
+.reveal a.golink::after{ content:" \2192"; }
+.reveal a.golink:hover{ filter:brightness(1.15); }
+.gorow{ margin-top:.8em; }
+/* photographs, screenshots and the skeletons keep their own colours in the dark theme */
+html[data-theme="dark"] .reveal .appcard img, html[data-theme="dark"] .reveal .techrow img, html[data-theme="dark"] .reveal .shot img{ filter:none !important; mix-blend-mode:normal; }

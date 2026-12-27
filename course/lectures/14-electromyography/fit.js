@@ -17,8 +17,19 @@ var FIT_LIMIT = 676, FIT_MIN = 0.58;
    layout is being rebuilt, and getting this wrong silently floors the zoom. */
 function fitLimit(sec) {
   var h = (sec && sec.clientHeight) || 720;
-  if (h === 720) return FIT_LIMIT;         /* the 16:9 case, unchanged */
-  return Math.round(h - 70);               /* leave the toolbar its strip */
+  /* the 16:9 case, on screen and on paper. (Asking for exactly 720 never
+     matched: the slide's 4 px of padding makes it 724 on screen, and on paper
+     the section is as tall as its content, so an overfull page thought it had
+     room and lost its last lines.) */
+  if (!window.DECK_PORTRAIT) return FIT_LIMIT;
+  /* On a phone the toolbar floats over the foot of the slide, so leave it the
+     strip it actually covers (in slide pixels), not a guess. */
+  var tb = document.getElementById('deck-tools'), strip = 70;
+  if (tb && tb.offsetHeight) {
+    var b = tb.getBoundingClientRect();
+    strip = Math.max(70, Math.round((window.innerHeight - b.top + 10) / revealScale()));
+  }
+  return Math.round(h - strip);
 }
 
 var fitTimer;
@@ -72,6 +83,51 @@ function clearScale(el) {
   el.style.transformOrigin = '';
   el.style.width = '';
   el.style.height = '';
+  el.style.maxHeight = '';
+}
+
+/* ------------------------------------------------------------
+   PHONES: SCROLL, DO NOT SHRINK
+
+   On a phone held upright a slide that does not fit keeps its size. The part
+   under the heading scrolls instead, and a round arrow above the toolbar says
+   there is more below. Shrinking it, which is what a desktop does, left text
+   of 5 px and sliders of 8 px on the glass.
+   ------------------------------------------------------------ */
+var PHONE_TEXT = 25;                 /* slide px: about 13.5 px on the glass */
+
+function phoneText(root) {
+  /* nothing to read may be smaller than PHONE_TEXT */
+  var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, e;
+  while ((n = w.nextNode())) {
+    e = n.parentElement;
+    if (!n.data.trim() || !e || e.closest('sup,sub,svg,aside,.katex')) continue;
+    if (parseFloat(getComputedStyle(e).fontSize) < PHONE_TEXT - 0.5) e.style.fontSize = PHONE_TEXT + 'px';
+  }
+}
+function phoneMore(sec, body) {
+  var more = sec.querySelector(':scope > .phone-more');
+  if (!more) {
+    more = document.createElement('button');
+    more.type = 'button'; more.className = 'phone-more';
+    more.setAttribute('aria-label', 'Scroll down this slide');
+    more.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+    sec.appendChild(more);
+  }
+  more.style.top = Math.round(body.offsetTop + body.offsetHeight - 92) + 'px';
+  more.onclick = function () { body.scrollBy({ top: body.clientHeight * 0.75, behavior: 'smooth' }); };
+  function mark() {
+    sec.classList.toggle('has-more', body.scrollHeight - body.clientHeight - body.scrollTop > 24);
+  }
+  body.onscroll = mark; mark();
+}
+function fitPhone(sec, body) {
+  phoneText(body);
+  var sr = sec.getBoundingClientRect(), br = body.getBoundingClientRect();
+  var budget = Math.max(300, fitLimit(sec) - (br.top - sr.top) / revealScale());
+  body.style.maxHeight = Math.round(budget) + 'px';
+  phoneMore(sec, body);
 }
 
 function setScale(el, s) {
@@ -234,6 +290,9 @@ function splitHead(sec) {
   if (sec.querySelector(':scope > .title-slide, :scope > .section-slide')) return;
   var kids = Array.prototype.slice.call(sec.children), i = 0;
   while (i < kids.length && /^H[1-4]$/.test(kids[i].tagName)) i++;
+  /* the subhead is the slide's own title, so it belongs with the heading: the
+     same size in the same place on every slide, whatever the body needs */
+  if (i && i < kids.length && kids[i].classList.contains('subhead')) i++;
   if (!i) return;                                   /* no heading — leave it alone */
   var rest = kids.slice(i).filter(function (k) {
     return k.tagName !== 'ASIDE' && !/^ink-/.test(k.className || '');
@@ -271,12 +330,27 @@ function fitSlide(sec) {
 
   sec.style.zoom = '';
   clearScale(body);
+  if (window.DECK_PORTRAIT) { fitPhone(sec, body); return; }
   var sr = sec.getBoundingClientRect(), br = body.getBoundingClientRect();
   var headH = (br.top - sr.top) / scale;
   var bodyH = br.height / scale;
   var budget = fitLimit(sec) - headH;
   if (budget > 60 && bodyH > budget) {
-    setScale(body, Math.max(FIT_MIN, budget / bodyH));
+    var s0 = Math.max(FIT_MIN, budget / bodyH);
+    setScale(body, s0);
+    /* Zooming a body out also makes it wider in its own units: text takes
+       fewer lines, so slides came out smaller than they needed to be, while a
+       figure set to the full width grows, so some still ran over. Measure
+       instead, and keep the largest size that really fits. */
+    if (body.style.zoom && s0 < 0.99) {
+      var lo = FIT_MIN, hi = Math.min(1, s0 * 1.35), k, mid;
+      for (k = 0; k < 7; k++) {
+        mid = (lo + hi) / 2;
+        setScale(body, mid);
+        if (body.getBoundingClientRect().height / scale <= budget) lo = mid; else hi = mid;
+      }
+      setScale(body, lo);
+    }
   }
 }
 
@@ -325,7 +399,8 @@ window.addEventListener('ephe341-layout', function () {
   Array.prototype.forEach.call(document.querySelectorAll('[data-warmed]'), function (e) {
     e.removeAttribute('data-warmed');
   });
-  setTimeout(function () { prewarmAll(); fitAll(); }, 120);
+  /* and again once reveal has rebuilt its pages for the way the phone is held */
+  [120, 700, 1500, 2600].forEach(function (ms) { setTimeout(function () { prewarmAll(); fitAll(); }, ms); });
 });
 /* A slider no longer re-fits the slide: the room it needs is already reserved,
    and re-fitting on every input was itself a source of the jumping. A button

@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20261221a">
+<link rel="stylesheet" href="theme.css?v=20261223b">
+<link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
 (function(){
@@ -303,6 +304,63 @@ The sliders are the point of the figure. An identity you have watched hold for e
 <!-- 13 -->
 <section class="roomy">
   <h2>Basic Math</h2>
+  <p class="subhead">Rearranging an equation from this course</p>
+  <div class="cols a top">
+    <div>
+      <p class="small">The same rule works when the equation is all letters.
+        <strong>Rearrange first, then put the numbers in.</strong></p>
+      <p class="small"><strong>Example:</strong> V<sub>f</sub>&sup2; = V<sub>i</sub>&sup2; + 2ad, find a</p>
+      <p class="eq small">A. subtract V<sub>i</sub>&sup2; from both sides &nbsp; V<sub>f</sub>&sup2; &minus; V<sub>i</sub>&sup2; = 2ad</p>
+      <p class="eq small">B. divide both sides by 2d</p>
+      <p class="eq">a = <span class="frac"><span>V<sub>f</sub>&sup2; &minus; V<sub>i</sub>&sup2;</span><span class="den">2d</span></span></p>
+    </div>
+    <div>
+      <div class="box">
+        <p class="small" style="margin:0 0 .4em">A runner speeds up from 2 m/s to 8 m/s over
+          15 m. What is her acceleration?</p>
+        <p class="eq" style="margin:0 0 .3em">a = <span class="frac"><span>(8 m/s)&sup2; &minus; (2 m/s)&sup2;</span><span class="den">2(15 m)</span></span></p>
+        <p class="eq" style="margin:0">a = <span class="frac"><span>60 m&sup2;/s&sup2;</span><span class="den">30 m</span></span> = <strong>2 m/s&sup2;</strong></p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">This is the algebra the course actually asks for: an equation with four letters, three of them given. Do the letters first. The working is shorter, there is one place to put the numbers in, and the units can be checked before any arithmetic.</aside>
+</section>
+
+<!-- 14 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
+  <p class="subhead">Units</p>
+  <div class="cols a top">
+    <div>
+      <table class="utable">
+        <tr><th>Quantity</th><th>Unit</th></tr>
+        <tr><td>length</td><td>metre, m</td></tr>
+        <tr><td>mass</td><td>kilogram, kg</td></tr>
+        <tr><td>time</td><td>second, s</td></tr>
+        <tr><td>velocity</td><td>m/s</td></tr>
+        <tr><td>acceleration</td><td>m/s&sup2;</td></tr>
+        <tr><td>force</td><td>newton, N = kg&middot;m/s&sup2;</td></tr>
+      </table>
+    </div>
+    <div>
+      <p class="small"><strong>Convert before you calculate.</strong></p>
+      <p class="eq small">65 cm = 0.65 m</p>
+      <p class="eq small">250 g = 0.250 kg</p>
+      <p class="eq small">54 km/h = <span class="frac"><span>54 000 m</span><span class="den">3600 s</span></span> = 15 m/s</p>
+      <div class="callout small">
+        <p style="margin-bottom:.3em"><strong>Carry the units through.</strong> On the last
+          slide, m&sup2;/s&sup2; divided by m leaves m/s&sup2;, which is an acceleration.</p>
+        <p style="margin-bottom:0">If the units come out wrong, the equation was rearranged
+          wrong.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Checking units is the last of the ten problem-solving steps in lecture 1, and it catches a rearranging slip without knowing the answer. The Tutor asks for a unit with every number, so this gets practised every week.</aside>
+</section>
+
+<!-- 15 -->
+<section class="roomy">
+  <h2>Basic Math</h2>
   <p class="subhead">Solving equations for multiple unknowns</p>
   <div class="cols a top">
     <div>
@@ -341,7 +399,7 @@ This is the shape of every statics problem in lecture 19: three equations, three
 The two lines crossing at (1, 2) are drawn on the figure after the quadratic.</aside>
 </section>
 
-<!-- 14 -->
+<!-- 16 -->
 <section>
   <h2>Basic Math</h2>
   <p class="subhead">Solving quadratic equations</p>
@@ -378,7 +436,7 @@ Worth making the projectile connection now rather than in week eight. It explain
 The figure on the next slide works the formula through: a = −2, b = 5, c = −2, so x = (−5 ± 3)/−4, which is 0.5 or 2.</aside>
 </section>
 
-<!-- 15 -->
+<!-- 17 -->
 <section id="w-solver">
   <h2>Basic Math</h2>
   <p class="subhead">Three examples, with the answer drawn</p>
@@ -390,7 +448,23 @@ Work the first two quickly. Then stay on the quadratic and press through the ste
 That agreement is the lesson. Drawing the answer is not decoration; it is the check, and it is step 9 of the problem-solving method — check to see if the answer makes sense. A student who draws their answers catches their own slips the same way.</aside>
 </section>
 
-<!-- 16 -->
+<!-- 18 -->
+<section>
+  <h2>Basic Math</h2>
+  <p class="subhead">Practice questions</p>
+  <div class="trygrid">
+    <div class="tryq"><p>&minus;2(x &minus; 3) = 10. Find x.</p><p class="trya">x = &minus;2 <em>x &minus; 3 = &minus;5</em></p><button type="button" class="tryshow" aria-expanded="false">Show answer</button></div>
+    <div class="tryq"><p>V<sub>f</sub> = V<sub>i</sub> + at. Rearrange for t.</p><p class="trya">t = <span class="frac"><span>V<sub>f</sub> &minus; V<sub>i</sub></span><span class="den">a</span></span></p><button type="button" class="tryshow" aria-expanded="false">Show answer</button></div>
+    <div class="tryq"><p>Simplify 2&sup3; &times; 2<sup>&minus;5</sup>.</p><p class="trya">2<sup>&minus;2</sup> = 1/4 <em>add the exponents</em></p><button type="button" class="tryshow" aria-expanded="false">Show answer</button></div>
+    <div class="tryq"><p>x + y = 10 and x &minus; y = 4. Find x and y.</p><p class="trya">x = 7, y = 3 <em>add the two equations</em></p><button type="button" class="tryshow" aria-expanded="false">Show answer</button></div>
+    <div class="tryq"><p>x&sup2; &minus; 5x + 6 = 0. Find x.</p><p class="trya">x = 2 and x = 3</p><button type="button" class="tryshow" aria-expanded="false">Show answer</button></div>
+    <div class="tryq"><p>A cyclist rides at 36 km/h. What is that in m/s?</p><p class="trya">10 m/s <em>36 000 m in 3600 s</em></p><button type="button" class="tryshow" aria-expanded="false">Show answer</button></div>
+  </div>
+  <div class="trytail"><a class="golink small" href="../../tools/tutor/index.html#/s/basic-math">Basic math problems in the Tutor</a></div>
+  <aside class="notes">Give the room a couple of minutes before opening any of them. Each answer opens on its own, so one can be taken up in class and the rest left as homework. The handout prints the answers.</aside>
+</section>
+
+<!-- 19 -->
 <section class="roomy">
   <h2>Basic Math</h2>
   <p class="subhead">What to take away</p>
@@ -411,8 +485,8 @@ That agreement is the lesson. Drawing the answer is not decoration; it is the ch
 <script src="reveal/plugin/notes/notes.js"></script>
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
-<script src="annotate.js?v=20261221a"></script>
-<script src="mobile.js?v=20261221a"></script>
+<script src="annotate.js?v=20261223b"></script>
+<script src="mobile.js?v=20261225d"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -434,12 +508,15 @@ Reveal.initialize(Object.assign({
   plugins: [ RevealNotes, RevealSearch, RevealZoom ]
 }, window.DECK_GEOM || {}));
 </script>
-<script src="in1adata.js?v=20261221a"></script>
-<script src="deck-core.js?v=20261221a"></script>
-<script src="in1a.js?v=20261221a"></script>
-<script src="deck-tools.js?v=20261221a"></script>
-<script src="fit.js?v=20261221a"></script>
+<script src="in1adata.js?v=20261223b"></script>
+<script src="deck-core.js?v=20261223b"></script>
+<script src="in1a.js?v=20261223b"></script>
+<script src="deck-tools.js?v=20261223b"></script>
+<script src="skin.js?v=20261226d"></script>
+<script src="fit.js?v=20261223b"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
-<script src="review.js?v=20261221a"></script>
+<script src="review.js?v=20261223b"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
 </body>
 </html>

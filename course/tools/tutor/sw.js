@@ -12,7 +12,7 @@
      when it is first opened).
 
    Bump VERSION whenever a file in the app list changes. */
-var VERSION = 'tutor-app-20261219c';
+var VERSION = 'tutor-app-20261223a';
 var APP = [
   './', 'index.html', 'tutor.css?v=20261219b', 'tutor.js?v=20261219b', 'log.js?v=20261219b', 'folder.js?v=20261219b', 'selection.js?v=20261219b', 'calc.js?v=20261219b', 'variants.js?v=20261219b',
   'icons.js?v=20261219b', 'manifest.webmanifest',

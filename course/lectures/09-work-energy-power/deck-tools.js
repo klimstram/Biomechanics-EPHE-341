@@ -186,6 +186,11 @@ function buildEntries() {
     var title = h ? h.textContent.trim() : '(untitled)';
     var note = sub ? sub.textContent.trim()
              : (lead ? lead.textContent.trim().replace(/\s+/g, ' ').slice(0, 78) : '');
+    /* where the slide shows its subhead as the title, list it that way too */
+    var own = sec.querySelector('h2 + .subhead');
+    if (own && document.documentElement.classList.contains('skin')) {
+      note = title; title = own.textContent.trim();
+    }
     entries.push({ i: i, title: title, note: note,
                    hay: (title + ' ' + note + ' ' + (i + 1)).toLowerCase() });
   });

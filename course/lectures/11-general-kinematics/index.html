@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20261005">
+<link rel="stylesheet" href="theme.css?v=20261226b">
+<link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
 (function(){
@@ -52,47 +53,22 @@
 <!-- 2 -->
 <section>
   <h2>General Kinematics</h2>
-  <p class="subhead">By the end of this lecture you should be able to…</p>
-  <ul class="small two">
-    <li><strong>Explain</strong> why the velocity of a segment depends on the frame of reference you measure it from</li>
-    <li><strong>Write</strong> the general kinematics equation V<sub>A/G</sub> = V<sub>A/B</sub> + V<sub>B/G</sub></li>
-    <li><strong>Calculate</strong> the tangential velocity of a segment as V<sub>A/B</sub> = ωr</li>
-    <li><strong>Resolve</strong> each velocity into x and y components and add them component by component</li>
-    <li><strong>Solve</strong> for the magnitude and direction of the resultant velocity</li>
-    <li><strong>Extend</strong> the equation along a chain of joints, and use it on a real stride</li>
-  </ul>
-  <aside class="notes">General kinematics is where the last two lectures meet. Linear kinematics gave us velocities of points. Angular kinematics gave us ωr. This lecture does the one thing neither could do on its own: the velocity of a point on a segment that is rotating about a joint which is itself moving.
-
-That is every segment in the human body. The hand is rotating about a shoulder that is translating; the foot is rotating about a knee that is rotating about a hip that is translating. Nothing in a walking person rotates about a fixed axis.
-
-The whole lecture is one equation with more and more terms added to it.</aside>
+  <p class="lead0">By the end of this lecture you should be able to…</p>
+  <div class="cds six6"><div class="box tD"><p><strong>Explain</strong> why the velocity of a segment depends on the frame of reference you measure it from</p></div><div class="box tD"><p><strong>Write</strong> the general kinematics equation <span class="nb">V<sub>A/G</sub> = V<sub>A/B</sub> + V<sub>B/G</sub></span></p></div><div class="box tD"><p><strong>Calculate</strong> the tangential velocity of a segment as <span class="nb">V<sub>A/B</sub> = ωr</span></p></div><div class="box tV"><p><strong>Resolve</strong> each velocity into x and y components and add them component by component</p></div><div class="box tV"><p><strong>Solve</strong> for the magnitude and direction of the resultant velocity</p></div><div class="box tA"><p><strong>Extend</strong> the equation along a chain of joints, and use it on a real stride</p></div></div>
+  <aside class="notes">General kinematics is where the last two lectures meet. Linear kinematics gave us velocities of points. Angular kinematics gave us ωr. This lecture does the one thing neither could do on its own: the velocity of a point on a segment that is rotating about a joint which is itself moving. That is every segment in the human body. The hand is rotating about a shoulder that is translating; the foot is rotating about a knee that is rotating about a hip that is translating. Nothing in a walking person rotates about a fixed axis. The whole lecture is one equation with more and more terms added to it.</aside>
 </section>
 
 
 <!-- 3 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">A combination of angular and linear motion</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>General kinematics is a <strong>combination of angular and linear motion</strong></li>
-        <li>It combines
-          <ul>
-            <li>angular and linear <strong>displacement</strong></li>
-            <li>angular and linear <strong>velocity</strong></li>
-            <li>angular and linear <strong>acceleration</strong></li>
-          </ul>
-        </li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">This lecture will help you determine the kinematics of a
-           <strong>segment rotating about a joint that is itself moving through space</strong>.</p>
-      </div>
+  <h2>A combination of angular and linear motion</h2>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>General Kinematics is a <strong class="k1">combination of angular and linear motion</strong>.</p>
+      <div class="li"><p>It combines</p><ul><li>angular, linear <strong>displacement</strong></li><li>angular, linear <strong>velocity</strong></li><li>angular, linear <strong>acceleration</strong></li></ul></div>
+      <p>This lecture will help you determine the kinematics of a <strong>segment rotating about a joint that is moving through space</strong></p>
     </div>
-    <div class="fig">
-      <img src="assets/s02_javelin.png" alt="A javelin thrower at the moment of release">
-    </div>
+    <div class="figs one ph jav"><div class="fg"><img src="assets/s02_javelin.png" alt="A javelin thrower at the moment of release"></div></div>
   </div>
   <aside class="notes">Look at the thrower. The javelin leaves the hand at around 28 metres per second. His hand is not moving at 28 metres per second about his shoulder, and he is not running at 28 metres per second either. The release speed is the sum of several things happening at once, and that sum is what we are about to learn to write down.</aside>
 </section>
@@ -100,343 +76,195 @@ The whole lecture is one equation with more and more terms added to it.</aside>
 
 <!-- 4 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Why the frame of reference matters</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>General kinematics demonstrates the importance of <strong>frame of reference</strong>
-            for segmental velocity</li>
-        <li>Angular kinematics taught us how to solve for the velocity of a segment rotating about a
-            joint — but <strong>if the joint is moving</strong>, the velocity of the joint will change
-            the velocity of the segment relative to a reference point</li>
-        <li>Since there is <strong>both translation and angular motion</strong> in a human system,
-            general kinematics is an important tool</li>
-      </ul>
+  <h2>Why the frame of reference matters</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>General Kinematics demonstrates the importance of <strong class="k1">frame of reference</strong> for segmental velocity.</p>
+      <p>Angular kinematics taught us how to solve for the velocity of a segment rotating about a joint, but <strong>if the joint is moving</strong>, the velocity of the joint will change the velocity of the segment (relative to a reference point).</p>
+      <p>Since there is <strong>both translation and angular motion</strong> in a human system General Kinematics is an important tool.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s03_javelin.png" alt="A javelin thrower running in to the throw">
-    </div>
+    <div class="figs one ph jav2"><div class="fg"><img src="assets/s03_javelin.png" alt="The same thrower with the arm drawn as segments"></div></div>
   </div>
-  <aside class="notes">"Relative to what?" is the question that has to be asked before any velocity means anything.
-
-Relative to his own shoulder, the thrower's hand is doing one thing. Relative to the ground — which is what the javelin cares about — it is doing something quite different, because the shoulder is travelling across the runway at the same time.
-
-Neither answer is wrong. They answer different questions. The equation we are about to write is how you convert between them.</aside>
+  <aside class="notes">"Relative to what?" is the question that has to be asked before any velocity means anything. Relative to his own shoulder, the thrower's hand is doing one thing. Relative to the ground — which is what the javelin cares about — it is doing something quite different, because the shoulder is travelling across the runway at the same time. Neither answer is wrong. They answer different questions. The equation we are about to write is how you convert between them.</aside>
 </section>
 
 
 <!-- 5 -->
 <section id="w-frames">
-  <h2>General Kinematics</h2>
-  <p class="subhead">The same segment, seen from two places</p>
-  <div class="iplot wide" data-widget="frames"></div>
-  <aside class="notes">Same arm, same rotation, two cameras. The left panel is bolted to the shoulder, so all it ever sees is a segment going round in a circle. The right panel is bolted to the ground, and sees the looping path the hand actually traces out.
-
-Turn the shoulder speed up and watch the right-hand path stretch out into a cycloid. At the top of each turn the hand is moving fastest, because the two velocities point the same way; at the bottom they oppose and it slows right down.
-
-The reading at the bottom is the whole lecture in two numbers: the hand's speed about the shoulder never changes, and its speed over the ground never stops changing.</aside>
+  <h2>The same segment, seen from two places</h2>
+  <div class="iplot wide" data-widget="frames" data-loop="6"></div>
+  <aside class="notes">One throw, two cameras. The left camera moves with the shoulder: all it sees is an arm that turns, so the hand is on a circle and its speed is always the same, ωr. The right camera stands on the ground: the hand makes a long flat path, and its speed changes all the time. It is highest when the arm points straight up, because then both velocities point the same way. The numbers are the ones of the pitcher problem later on. Played about six times slower than real.</aside>
 </section>
 
 
 <!-- 6 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">What we already know, and what is missing</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>From angular kinematics we learned how to determine the velocity of
-            <strong>A relative to B</strong> in both angular and linear terms</li>
-        <li>But what if the <strong>whole system was moving</strong>?</li>
-        <li>That is, if A is moving relative to B, and B were moving relative to
-            <strong>some other joint or the ground</strong></li>
-        <li>How would we determine the <strong>velocity of A relative to the ground</strong>?</li>
-      </ul>
+  <h2>What we already know, and what is missing</h2>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>From Angular Kinematics we learned how to determine the velocity of <strong>A relative to B</strong> in both angular and linear terms.</p>
+      <p>But what if the <strong class="k1">whole system was moving</strong>?</p>
+      <p>That is, if A is moving relative to B and B were moving relative to some other joint or the ground</p>
+      <p><strong>How would we determine the velocity of A relative to the ground?</strong></p>
     </div>
-    <div class="fig">
-      <img src="assets/s04_fan.png" alt="Segment A rotating through an angle theta about joint B">
-    </div>
+    <div class="iplot" data-widget="seg" data-q="ask" data-loop="10.8"></div>
   </div>
-  <aside class="notes">This is the figure from angular kinematics, and until now B has been nailed down. Everything we did with ωr assumed the axis stayed put.
-
-Ask the room where that assumption holds in a human being. Pretty much nowhere — the only joint that is genuinely fixed is the one you are standing on, and only while you are standing still.</aside>
+  <aside class="notes">First the figure from angular kinematics: B stands still. Then B moves too, and the path of A changes completely. This is the figure from angular kinematics, and until now B has been nailed down. Everything we did with ωr assumed the axis stayed put. Ask the room where that assumption holds in a human being. Pretty much nowhere — the only joint that is genuinely fixed is the one you are standing on, and only while you are standing still.</aside>
 </section>
 
 
 <!-- 7 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">The general kinematics equation</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">The velocity of a segment relative to the ground (V<sub>A/G</sub>) is the
-         <strong>vector sum</strong> of the segment's velocity relative to the joint
-         (V<sub>A/B</sub>) and the velocity of that joint relative to the ground
-         (V<sub>B/G</sub>).</p>
-      <p class="small">Written in equation form:</p>
-      <div class="box accent workblock" style="max-width:26em">
-        <p class="eq big" style="margin-bottom:0">V<sub>A/G</sub> = V<sub>A/B</sub> + V<sub>B/G</sub></p>
-      </div>
+  <h2>The general kinematics equation</h2>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>The velocity of a segment relative to the ground (<span class="vR">V<sub>A/G</sub></span>) is the <strong>vector sum</strong> of the segment’s velocity relative to the joint (<span class="vB">V<sub>A/B</sub></span>) and the velocity of that joint relative to the ground (<span class="vG">V<sub>B/G</sub></span>).</p>
+      <p>Written in equation form:</p>
+      <p class="eq bigq"><span class="vR">V<sub>A/G</sub></span> = <span class="vB">V<sub>A/B</sub></span> + <span class="vG">V<sub>B/G</sub></span></p>
+      <p>Read the small letters: the two <strong>B</strong> in the middle cancel, and A and G are left.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s05_fan.png" alt="Segment A rotating about joint B, with B itself translating">
-    </div>
+    <div class="iplot" data-widget="seg" data-q="add" data-loop="5.4"></div>
   </div>
-  <aside class="notes">Read the subscripts out loud: "A with respect to G equals A with respect to B, plus B with respect to G."
-
-The pattern is worth pointing at explicitly. On the right the inner subscripts — B and B — cancel, and the outer ones, A and G, are what you are left with. That cancellation rule is how you will check every equation you write for the rest of the lecture, and it is how you will know where to put the terms when the chain gets longer.</aside>
+  <aside class="notes">Read the subscripts out loud: "A with respect to G equals A with respect to B, plus B with respect to G." The pattern is worth pointing at explicitly. On the right the inner subscripts — B and B — cancel, and the outer ones, A and G, are what you are left with. That cancellation rule is how you will check every equation you write for the rest of the lecture, and it is how you will know where to put the terms when the chain gets longer.</aside>
 </section>
 
 
 <!-- 8 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Where…</p>
-  <div class="textstrip three">
-    <div class="firstcol">
-      <p class="eq">V<sub>A/G</sub></p>
-      <p class="small">is the <strong>linear</strong> velocity of A with respect to the ground</p>
-    </div>
-    <div>
-      <p class="eq">V<sub>A/B</sub></p>
-      <p class="small">is the <strong>tangential</strong> velocity of A with respect to B</p>
-    </div>
-    <div>
-      <p class="eq">V<sub>B/G</sub></p>
-      <p class="small">is the <strong>linear</strong> velocity of B with respect to the ground</p>
-    </div>
-  </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">Only the middle one is <strong>tangential</strong> — it is the term
-       that comes from rotation, and it is always perpendicular to the segment.
-       The other two are ordinary linear velocities.</p>
-  </div>
-  <aside class="notes">The middle term is the one students lose marks on. It is tangential, which means two things: its size is ωr, and its direction is at right angles to the segment, not along it.
-
-If you ever find yourself drawing V A-on-B pointing down the length of the segment, you have made an error — a rigid segment cannot get longer, so there is nothing to move along it.</aside>
+  <h2>Where…</h2>
+  <div class="cds sum w3"><div class="box tR3"><p class="eq big3"><span class="vR">V<sub>A/G</sub></span></p><p>is the <strong>linear</strong> velocity of A with respect to the <strong>ground</strong></p></div><div class="box tB3"><p class="eq big3"><span class="vB">V<sub>A/B</sub></span></p><p>is the <strong>tangential</strong> velocity of A with respect to <strong>B</strong></p></div><div class="box tG3"><p class="eq big3"><span class="vG">V<sub>B/G</sub></span></p><p>is the <strong>linear</strong> velocity of B with respect to the <strong>ground</strong></p></div></div>
+  <div class="box topcard concl2"><p>Only the middle one comes from the rotation. It is always <strong>perpendicular to the segment</strong>.</p></div>
+  <aside class="notes">The middle term is the one students lose marks on. It is tangential, which means two things: its size is ωr, and its direction is at right angles to the segment, not along it. If you ever find yourself drawing V A-on-B pointing down the length of the segment, you have made an error — a rigid segment cannot get longer, so there is nothing to move along it.</aside>
 </section>
 
 
 <!-- 9 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">The tangential term is the one we have to build</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">The equation requires the addition of <strong>linear velocity vectors</strong>:</p>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq" style="margin-bottom:0">V<sub>A/G</sub> = V<sub>A/B</sub> + V<sub>B/G</sub></p>
-      </div>
-      <p class="small">Assuming that we know V<sub>B/G</sub> and the angular velocity of A about B,
-         then we need to determine V<sub>A/B</sub>, which is the tangential velocity of A about B:</p>
-      <div class="box accent workblock" style="max-width:18em">
-        <p class="eq big" style="margin-bottom:0">V<sub>A/B</sub> = ωr</p>
-      </div>
-      <p class="small">where <strong>ω</strong> is the angular velocity of A about B and
-         <strong>r</strong> is the radial length from B to A.</p>
+  <h2>The tangential term is the one we have to build</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The equation requires the addition of <strong>linear velocity vectors</strong></p>
+      <p class="eq bigq"><span class="vR">V<sub>A/G</sub></span> = <span class="vB">V<sub>A/B</sub></span> + <span class="vG">V<sub>B/G</sub></span></p>
+      <p>Assuming that we know <span class="vG">V<sub>B/G</sub></span> and the angular velocity of A about B, then we need to determine <span class="vB">V<sub>A/B</sub></span>, which is the <strong>tangential velocity</strong> of A about B</p>
+      <p class="eq bigq"><span class="vB">V<sub>A/B</sub></span> = ωr</p>
+      <p>ω is the angular velocity of A about B, and r is the radial length from B to A</p>
+      <p><strong>However</strong> before we simply add the vectors we need to break them apart into x and y components</p>
     </div>
-    <div class="fig">
-      <img src="assets/s06_boxes.png" alt="Two diagrams: the tangential velocity of A about B, and the velocity of B relative to the ground">
-    </div>
+    <div class="iplot" data-widget="seg" data-q="tan" data-loop="5.4"></div>
   </div>
-  <aside class="notes">ωr is the bridge back to last week. Nothing new in it at all — it is the same v equals r omega we used for the wheelchair wheel, and the same one we will use for the bicycle in a few slides.
-
-What is new is that it is now only one of two terms, and that it has a direction we have to respect when we add it to the other one.
-
-However, before we simply add the vectors, we need to break them apart into x and y components.</aside>
+  <aside class="notes">ωr is the bridge back to last week. Nothing new in it at all — it is the same v equals r omega we used for the wheelchair wheel, and the same one we will use for the bicycle in a few slides. What is new is that it is now only one of two terms, and that it has a direction we have to respect when we add it to the other one. However, before we simply add the vectors, we need to break them apart into x and y components.</aside>
 </section>
 
 
 <!-- 10 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">One equation for each directional component</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">This means that we need an equation for <strong>each directional
-         component</strong>:</p>
-      <div class="box accent workblock" style="max-width:26em">
-        <p class="eq" style="margin-bottom:.15em">V<sub>A/Gx</sub> = V<sub>A/Bx</sub> + V<sub>B/Gx</sub></p>
-        <p class="eq" style="margin-bottom:0">V<sub>A/Gy</sub> = V<sub>A/By</sub> + V<sub>B/Gy</sub></p>
-      </div>
-      <p class="small">Then we need to use <strong>trigonometry</strong> to break up V<sub>A/B</sub>
-         and V<sub>B/G</sub> into x and y components, and solve for the resultant velocity
-         V<sub>A/G</sub>:</p>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq" style="margin-bottom:0">V<sub>A/G</sub><sup>2</sup> = V<sub>A/Gx</sub><sup>2</sup> + V<sub>A/Gy</sub><sup>2</sup></p>
-      </div>
+  <h2>One equation for each directional component</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>This means that we need an equation for <strong class="k1">each directional component</strong></p>
+      <div class="wk4"><p class="eq">V<sub>A/Gx</sub> = V<sub>A/Bx</sub> + V<sub>B/Gx</sub></p><p class="eq">V<sub>A/Gy</sub> = V<sub>A/By</sub> + V<sub>B/Gy</sub></p></div>
+      <p>Then we need to use <strong>trigonometry</strong> to break up <span class="vB">V<sub>A/B</sub></span> and <span class="vG">V<sub>B/G</sub></span> into x and y components and solve for the resultant velocity <span class="vR">V<sub>A/G</sub></span></p>
+      <div class="wk4"><p class="eq">V<sub>A/G</sub>² = V<sub>A/Gx</sub>² + V<sub>A/Gy</sub>²</p></div>
     </div>
-    <div class="fig">
-      <img src="assets/s07_boxes.png" alt="The same two diagrams with each velocity broken into blue x and y components">
-    </div>
+    <div class="iplot" data-widget="seg" data-q="xy" data-loop="5.4"></div>
   </div>
-  <aside class="notes">This is the part that is not new either — it is vector addition from lecture 4, applied to velocities instead of forces.
-
-The rule is the same as it always was: you may only add components to components. You cannot add a 0.68 and a 10 unless they point the same way. In the bicycle problem coming up they happen to, which is why that problem is the easy one; in the pitcher problem they do not, and that is why it takes six slides.</aside>
+  <aside class="notes">This is the part that is not new either — it is vector addition from lecture 4, applied to velocities instead of forces. The rule is the same as it always was: you may only add components to components. You cannot add a 0.68 and a 10 unless they point the same way. In the bicycle problem coming up they happen to, which is why that problem is the easy one; in the pitcher problem they do not, and that is why it takes six slides.</aside>
 </section>
 
 
 <!-- 11 -->
 <section id="w-vsum">
-  <h2>General Kinematics</h2>
-  <p class="subhead">Adding the two vectors</p>
-  <div class="iplot wide" data-widget="vsum"></div>
-  <aside class="notes">Build the sum by hand. The blue arrow is the tangential term and it stays perpendicular to the segment no matter where you put the segment — drag θ around and watch it stay at right angles.
-
-The green arrow is the joint's own velocity and it does not care about the segment at all.
-
-Put them tip to tail and the red arrow closes the triangle. Two things are worth pausing on. Set θ so the two arrows line up and the resultant is simply the sum of the two numbers. Set them opposite and it is the difference — and if ωr equals V B-on-G the point is momentarily stationary over the ground, which is exactly what the bottom of a rolling wheel does.</aside>
+  <h2>Adding the two vectors</h2>
+  <div class="iplot wide" data-widget="vsum" data-loop="9"></div>
+  <aside class="notes">The blue arrow is always perpendicular to the segment. The green arrow does not care about the segment at all. Put them tip to tail and the red arrow closes the triangle. Stop at 90°: both point the same way, and the numbers simply add. At every other angle the sum is smaller than that. Set the velocity of B to zero and you are back in angular kinematics.</aside>
 </section>
 
 
 <!-- 12 -->
 <section id="w-comps">
-  <h2>General Kinematics</h2>
-  <p class="subhead">Breaking each vector into x and y</p>
-  <div class="iplot wide" data-widget="comps"></div>
-  <aside class="notes">Same two vectors, now resolved. The left panel does the trigonometry; the right one stacks the components and adds them.
-
-The arithmetic to narrate: x components add to x components, y to y, and only then do you go back to Pythagoras for the resultant. Students who try to add the magnitudes directly get a number that is too big, every time, unless the vectors happen to be parallel.
-
-Note the angle readout at the bottom. The direction of the resultant is an answer in its own right — in the pitcher problem the marker is as interested in the 23 degrees as in the 3.99.</aside>
+  <h2>Breaking each vector into x and y</h2>
+  <div class="iplot wide" data-widget="comps" data-loop="9"></div>
+  <aside class="notes">The same two vectors, now in components. The x components add to x, the y components add to y, and only then Pythagoras gives the resultant. If you add the magnitudes directly you get a number that is too big, unless the two vectors point the same way. The figure starts at 40°, the angle of the pitcher problem: 3.67 and 1.57 give 3.99 m/s at 23.1°.</aside>
 </section>
 
 
 <!-- 13 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Example Problem</p>
-  <div class="cols a top">
-    <div>
-      <div class="box accent workblock">
-        <p class="small" style="margin-bottom:0">What is the linear velocity of a point on the
-           <strong>top of a bicycle wheel</strong> (radius = 34 cm) if the wheel has an angular
-           velocity of <strong>2 rad/s</strong> and the bicycle has a velocity of
-           <strong>10 m/s</strong>?</p>
-      </div>
+  <h2>Example Problem: the bicycle wheel</h2>
+  <div class="cols tc half roomy2 ask">
+    <div class="box points">
+      <p><strong>What is the linear velocity of a point on the top of a bicycle wheel (radius = 34 cm) if the wheel has an angular velocity of 2 rad/s and the bicycle has a velocity of 10 m/s?</strong></p>
+      <p class="giv"><span>r = 0.34 m</span> <span>ω = 2 rad/s</span> <span>v = 10 m/s</span></p>
     </div>
-    <div class="fig">
-      <img src="assets/s09_wheel.svg" alt="A bicycle wheel with its angular velocity marked and the bicycle's velocity as a green arrow">
-    </div>
+    <div class="iplot" data-widget="roll" data-q="ask"></div>
   </div>
-  <aside class="notes">Set it up before solving it. A is the point on the top of the tyre, B is the hub. The hub is the moving joint; the point on the rim is the thing rotating about it.
-
-Worth saying out loud that these two numbers are given independently — this wheel is not necessarily rolling without slipping. Treat ω and the bicycle's speed as two separate pieces of information, which is how the problem is written.</aside>
+  <aside class="notes">Set it up before solving it. A is the point on the top of the tyre, B is the hub. The hub is the moving joint; the point on the rim is the thing rotating about it. Worth saying out loud that these two numbers are given independently — this wheel is not necessarily rolling without slipping. Treat ω and the bicycle's speed as two separate pieces of information, which is how the problem is written.</aside>
 </section>
 
 
 <!-- 14 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Solution</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">First make an equation for the velocity of A with respect to the ground:</p>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq" style="margin-bottom:0">V<sub>A/G</sub> = V<sub>A/B</sub> + V<sub>B/G</sub></p>
-      </div>
-      <p class="small">Then solve for V<sub>A/B</sub>:</p>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq" style="margin-bottom:.1em">V<sub>A/B</sub> = rω</p>
-        <p class="eq" style="margin-bottom:.1em">V<sub>A/B</sub> = (0.34 m)(2 rad/s)</p>
-        <p class="eq" style="margin-bottom:0">V<sub>A/B</sub> = <strong>0.68 m/s</strong></p>
-      </div>
+  <h2>Solution</h2>
+  <div class="cols tc half pr">
+    <div class="box points">
+      <p>First make an equation for the velocity of A with respect to the ground</p>
+      <div class="wk4"><p class="eq"><span class="vR">V<sub>A/G</sub></span> = <span class="vB">V<sub>A/B</sub></span> + <span class="vG">V<sub>B/G</sub></span></p></div>
+      <p>Then solve for <span class="vB">V<sub>A/B</sub></span></p>
+      <div class="wk4"><p class="eq">V<sub>A/B</sub> = rω</p><p class="eq">V<sub>A/B</sub> = (0.34 m)(2 rad/s)</p><p class="eq">V<sub>A/B</sub> = <strong>0.68 m/s</strong></p></div>
     </div>
-    <div class="fig">
-      <img src="assets/s10_wheel.svg" alt="The wheel with A at the top, B at the hub and the 0.34 m radius marked">
-    </div>
+    <div class="iplot" data-widget="roll" data-q="tan"></div>
   </div>
-  <aside class="notes">Radians are dimensionless, so rad/s times metres gives metres per second and the units come out right without any conversion.
-
-0.68 m/s is the speed of that point about the hub. Not over the ground — about the hub. That distinction is the whole reason the next slide exists.</aside>
+  <aside class="notes">Radians are dimensionless, so rad/s times metres gives metres per second and the units come out right without any conversion. 0.68 m/s is the speed of that point about the hub. Not over the ground — about the hub. That distinction is the whole reason the next slide exists.</aside>
 </section>
 
 
 <!-- 15 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Solution (continued)</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">Then add the velocities to solve for V<sub>A/G</sub>:</p>
-      <div class="box accent workblock" style="max-width:26em">
-        <p class="eq" style="margin-bottom:.1em">V<sub>A/G</sub> = V<sub>A/B</sub> + V<sub>B/G</sub></p>
-        <p class="eq" style="margin-bottom:.1em">V<sub>A/G</sub> = 0.68 m/s + 10 m/s</p>
-        <p class="eq big" style="margin-bottom:0">V<sub>A/G</sub> = <strong>10.68 m/s</strong></p>
-      </div>
-      <div class="callout small">
-        <p style="margin-bottom:0">At the <strong>top</strong> of the wheel the tangential velocity
-           points <strong>forward</strong>, the same way the bicycle is going — so the two simply
-           add. No trigonometry is needed because both vectors lie along x.</p>
-      </div>
+  <h2>Solution (continued)</h2>
+  <div class="cols tc half pr">
+    <div class="box points">
+      <p>Then add the velocities to solve for <span class="vR">V<sub>A/G</sub></span></p>
+      <div class="wk4"><p class="eq"><span class="vR">V<sub>A/G</sub></span> = <span class="vB">V<sub>A/B</sub></span> + <span class="vG">V<sub>B/G</sub></span></p><p class="eq">V<sub>A/G</sub> = 0.68 m/s + 10 m/s</p><p class="eq">V<sub>A/G</sub> = <strong>10.68 m/s</strong></p></div>
+      <p>At the <strong>top</strong> of the wheel both velocities point forward, so the two simply add. No trigonometry is needed.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s10_wheel.svg" alt="The wheel with A at the top, B at the hub and the 0.34 m radius marked">
-    </div>
+    <div class="iplot" data-widget="roll" data-q="sum"></div>
   </div>
-  <aside class="notes">This is the easy case and it is easy for one reason only: both vectors are horizontal, so the vector addition collapses into ordinary arithmetic.
-
-Ask the room what the answer would be for the point at the bottom of the wheel before moving on. 10 minus 0.68 is 9.32. Then ask about the point at the front, where the tangential velocity is straight down — now you genuinely do need Pythagoras, and the next slide lets you check it.</aside>
+  <aside class="notes">This is the easy case and it is easy for one reason only: both vectors are horizontal, so the vector addition collapses into ordinary arithmetic. Ask the room what the answer would be for the point at the bottom of the wheel before moving on. 10 minus 0.68 is 9.32. Then ask about the point at the front, where the tangential velocity is straight down — now you genuinely do need Pythagoras, and the next slide lets you check it.</aside>
 </section>
 
 
 <!-- 16 -->
 <section id="w-wheel">
-  <h2>General Kinematics</h2>
-  <p class="subhead">Every point on the wheel at once</p>
-  <div class="iplot wide" data-widget="wheel"></div>
-  <aside class="notes">Drag the point round the rim. At the top you get his 10.68. At the bottom, 9.32. At the front and back the tangential velocity is vertical and the resultant is 10.02 at a small angle — the arithmetic he set up, now answered everywhere at once.
-
-Then press roll. Rolling without slipping ties ω to the speed: omega equals v over r, which for 10 m/s and a 0.34 m wheel is 29.4 rad/s, not 2. Now the bottom of the wheel is exactly stationary and the top is doing twice the bike's speed. That is why the spokes blur at the top of a moving wheel and look sharp at the bottom, and it is worth getting the class to look at a photograph of a cyclist to see it.
-
-Say clearly that his problem does not assume rolling — the two numbers are given separately and 2 rad/s is a slipping wheel. Both are legitimate; they are different questions.</aside>
+  <h2>Every point on the wheel at once</h2>
+  <div class="iplot wide" data-widget="wheel" data-loop="7.5"></div>
+  <aside class="notes">With the numbers of the example the top goes 10.68 m/s, the bottom 9.32 m/s, and the front and the back 10.02 m/s. Then choose rolling without slipping. The speed and the rotation belong together now: ω = v/r = 29.4 rad/s. The top goes at twice the speed of the bicycle, and the point on the ground stands still for a moment. That is why the lower spokes are sharp in a photo and the upper ones are not.</aside>
 </section>
 
 
 <!-- 17 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Example Problem</p>
-  <div class="cols a top">
-    <div>
-      <div class="box accent workblock">
-        <p class="small" style="margin-bottom:0">A baseball pitcher's shoulder is translating forward
-           as his arm rotates about the shoulder. The objective of the motion is to deliver the
-           required velocity (magnitude and direction) to the ball before it leaves his hand.
-           Assume that the radial distance of the hand from the shoulder (r) is
-           <strong>0.58 m</strong>, θ is <strong>50 degrees</strong> and ω is
-           <strong>4.2 rad/s</strong>. Assume also that the shoulder has a velocity of
-           <strong>1.8 m/s</strong> acting horizontally with respect to the ground. What is the
-           velocity of the hand with respect to the ground (i.e. V<sub>H/G</sub>)?</p>
-      </div>
+  <h2>Example Problem: the pitcher</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>A baseball pitcher’s shoulder is <strong>translating forward</strong> as his arm <strong>rotates about the shoulder</strong>. The objective of the motion is to deliver the required velocity (magnitude and direction) to the ball before it leaves his hand.</p>
+      <p>Assume that the radial distance of the hand from the shoulder (r) is <strong>0.58 m</strong> and θ is <strong>50 degrees</strong> and ω is <strong>4.2 rad/s</strong>. Assume also that the shoulder has a velocity of <strong>1.8 m/s</strong> acting horizontally with respect to the ground.</p>
+      <p><strong>What is the velocity of the hand with respect to the ground (ie. V<sub>H/G</sub>)?</strong></p>
     </div>
-    <div class="fig">
-      <img src="assets/s12_photo.png" alt="A baseball pitcher at the point of release">
-    </div>
+    <div class="phw pcr"><div class="fg"><img src="assets/s12_photo.png" alt="A young baseball pitcher in the stride of a pitch"></div><div class="iplot" data-widget="pitch" data-loop="4.6"></div></div>
   </div>
-  <aside class="notes">Same equation, harder geometry. Here the two vectors are not parallel, so this is the one that teaches the method.
-
-Note the letters change — H for hand, S for shoulder — but the structure does not. H with respect to G equals H with respect to S plus S with respect to G. Inner subscripts cancel.</aside>
+  <aside class="notes">Same equation, harder geometry. Here the two vectors are not parallel, so this is the one that teaches the method. Note the letters change — H for hand, S for shoulder — but the structure does not. H with respect to G equals H with respect to S plus S with respect to G. Inner subscripts cancel. The figure is a throw with exactly these numbers, four times slower than real. The arm is kept straight, as in the problem.</aside>
 </section>
 
 
 <!-- 18 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Draw a diagram</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">For simplicity, let us draw another diagram with all of the variables labelled
-         on a <strong>rigid segment representing the arm</strong>.</p>
-      <div class="callout small">
-        <p style="margin-bottom:0">The arm becomes one straight segment from shoulder to hand. The
-           shoulder is the moving joint B; the hand is the rotating point A.</p>
-      </div>
+  <h2>Draw a diagram</h2>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>For simplicity, let us draw another diagram with all of the variables labeled on a <strong class="k1">rigid segment representing the arm</strong>.</p>
+      <p>The arm becomes one straight segment. The <strong class="vG">shoulder</strong> is the moving joint, and the <strong class="vB">hand</strong> is the point that turns about it.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s12_diagram.png" alt="The pitcher drawn as a line diagram, with the hand, r, theta and the shoulder's velocity marked">
-    </div>
+    <div class="iplot" data-widget="arm" data-q="fade" data-loop="9"></div>
   </div>
   <aside class="notes">Drawing the free-body-style diagram is not an optional tidying-up step. Every piece of trigonometry later in this problem is read off this picture, and if θ is put in the wrong corner the answer is wrong in a way that no amount of careful arithmetic will catch.</aside>
 </section>
@@ -444,22 +272,14 @@ Note the letters change — H for hand, S for shoulder — but the structure doe
 
 <!-- 19 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Develop an equation to describe the motion of the arm</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">The velocity is measured relative to the ground and is the vector sum of the
-         ball's velocity relative to the shoulder and the shoulder relative to the ground.</p>
-      <p class="small">The velocity of the Hand with respect to the ground (V<sub>H/G</sub>) is equal
-         to the velocity of the Hand with respect to the Shoulder (V<sub>H/S</sub>) plus the velocity
-         of the Shoulder with respect to the Ground (V<sub>S/G</sub>).</p>
-      <div class="box accent workblock" style="max-width:24em">
-        <p class="eq big" style="margin-bottom:0">V<sub>H/G</sub> = V<sub>H/S</sub> + V<sub>S/G</sub></p>
-      </div>
+  <h2>Develop an equation to describe the motion of the arm</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>The velocity is measured relative to the ground and is the <strong>vector sum</strong> of the ball’s velocity relative to the shoulder and the shoulder relative to the ground.</p>
+      <p>The velocity of the <strong>Hand</strong> with respect to the <strong>ground</strong> (<span class="vR">V<sub>H/G</sub></span>) is equal to the velocity of the <strong>Hand</strong> with respect to the <strong>Shoulder</strong> (<span class="vB">V<sub>H/S</sub></span>) plus the velocity of the <strong>Shoulder</strong> with respect to the <strong>Ground</strong> (<span class="vG">V<sub>S/G</sub></span>).</p>
+      <p class="eq bigq"><span class="vR">V<sub>H/G</sub></span> = <span class="vB">V<sub>H/S</sub></span> + <span class="vG">V<sub>S/G</sub></span></p>
     </div>
-    <div class="fig">
-      <img src="assets/s13_arm.png" alt="The arm as a rigid segment: hand, omega 4.2 rad/s, r 0.58 m, theta 50 degrees, shoulder, V S/G 1.8 m/s">
-    </div>
+    <div class="iplot" data-widget="arm" data-q="sum" data-loop="8.8"></div>
   </div>
   <aside class="notes">Everything needed is now on one picture: r, θ, ω and the shoulder's velocity. Four numbers, and the rest is method.</aside>
 </section>
@@ -467,23 +287,15 @@ Note the letters change — H for hand, S for shoulder — but the structure doe
 
 <!-- 20 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Separate the equation into vertical (y) and horizontal (x) components</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">We also know that V<sub>H/G</sub> is equal to</p>
-      <div class="box accent workblock" style="max-width:22em">
-        <p class="eq" style="margin-bottom:0">V<sub>H/G</sub> = V<sub>H/S</sub> + V<sub>S/G</sub></p>
-      </div>
-      <p class="small">Therefore it follows that</p>
-      <div class="box accent workblock" style="max-width:26em">
-        <p class="eq" style="margin-bottom:.15em">V<sub>H/Gx</sub> = V<sub>H/Sx</sub> + V<sub>S/Gx</sub></p>
-        <p class="eq" style="margin-bottom:0">V<sub>H/Gy</sub> = V<sub>H/Sy</sub> + V<sub>S/Gy</sub></p>
-      </div>
+  <h2>Separate the equation into vertical (y) and horizontal (x) components</h2>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>We also know that <span class="vR">V<sub>H/G</sub></span> is equal to</p>
+      <div class="wk4"><p class="eq"><span class="vR">V<sub>H/G</sub></span> = <span class="vB">V<sub>H/S</sub></span> + <span class="vG">V<sub>S/G</sub></span></p></div>
+      <p>Therefore it follows that</p>
+      <div class="wk4"><p class="eq">V<sub>H/Gx</sub> = V<sub>H/Sx</sub> + V<sub>S/Gx</sub></p><p class="eq">V<sub>H/Gy</sub> = V<sub>H/Sy</sub> + V<sub>S/Gy</sub></p></div>
     </div>
-    <div class="fig">
-      <img src="assets/s13_arm.png" alt="The arm as a rigid segment with all variables labelled">
-    </div>
+    <div class="iplot" data-widget="arm" data-q="xy"></div>
   </div>
   <aside class="notes">One vector equation becomes two scalar equations. That is always the move, and it is always legal, because the x and y directions are independent of each other.</aside>
 </section>
@@ -491,194 +303,110 @@ Note the letters change — H for hand, S for shoulder — but the structure doe
 
 <!-- 21 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Separate the equation into vertical (y) and horizontal (x) components</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>As you can see V<sub>S/G</sub> <strong>only has an x-component</strong></li>
-        <li>V<sub>H/S</sub> has <strong>both x and y components</strong></li>
-        <li>To determine the angle to use, draw a <strong>dotted horizontal line through the
-            hand</strong>. It should now be obvious that the angle of V<sub>H/S</sub> with respect
-            to the horizontal is <strong>40°</strong> because of the z-pattern (trig)</li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">θ = 50° is the angle of the <em>segment</em>.
-           V<sub>H/S</sub> is perpendicular to the segment, so its angle to the horizontal is
-           90° − 50° = <strong>40°</strong>.</p>
-      </div>
+  <h2>Which angle do we need?</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>As you can see <span class="vG">V<sub>S/G</sub></span> <strong>only has an x-component</strong></p>
+      <p><span class="vB">V<sub>H/S</sub></span> has <strong>both x and y components</strong>. To determine the angle to use to find the components draw a <strong>dotted horizontal line through the hand</strong>.</p>
+      <p>It should now be obvious that the angle of <span class="vB">V<sub>H/S</sub></span> with respect to the horizontal is <strong class="vB">40°</strong> because of the z-pattern (trig).</p>
+      <p class="eq bigq">90° − 50° = 40°</p>
     </div>
-    <div class="fig">
-      <img src="assets/s16_zpat.png" alt="The z-pattern: a dotted horizontal through the hand showing V H/S at 40 degrees while the segment sits at 50 degrees">
-    </div>
+    <div class="iplot" data-widget="arm" data-q="z"></div>
   </div>
-  <aside class="notes">This is the single most error-prone step in the lecture and it is worth slowing right down.
-
-The segment is at 50 degrees. The velocity is at right angles to the segment. So the velocity is at 40 degrees to the horizontal, not 50. Draw the dotted line, point at the two angles, and name the z-pattern — alternate angles between parallel lines.
-
-Every year a good number of people use 50 and get 2.34 and 2.87 instead of 3.67 and 1.57. The answer still looks plausible, which is what makes it dangerous.</aside>
+  <aside class="notes">This is the step where most mistakes happen, so go slowly. The arm is at 50° to the horizontal. The velocity is perpendicular to the arm, so it is at 40° to the horizontal, not at 50°. Draw the dotted line, point at the two angles and name the z-pattern: alternate angles between two parallel lines. With 50° the answer is 3.85 m/s at 29.0° in place of 3.99 m/s at 23.1°. It still looks possible, and that makes it dangerous.</aside>
 </section>
 
 
 <!-- 22 -->
 <section id="w-zpat">
-  <h2>General Kinematics</h2>
-  <p class="subhead">Why 40° and not 50°</p>
-  <div class="iplot wide" data-widget="zpat"></div>
-  <aside class="notes">Turn the segment and watch both angles move together, always ninety degrees apart. The tangential velocity is locked at right angles to the segment because the segment cannot stretch.
-
-The two answers are side by side so the cost of the mistake is visible: with 40 degrees the x-component is 3.67, with 50 it would be 3.28 and the resultant lands in the wrong place. Leave it on the slide for a moment.</aside>
+  <h2>Why 40° and not 50°</h2>
+  <div class="iplot wide" data-widget="zpat" data-loop="9"></div>
+  <aside class="notes">Turn the arm and both angles change together. They always add up to 90°, because the velocity is always perpendicular to the arm. On the right the same sum with the right angle and with the wrong one. At 45° both give the same answer. Everywhere else they do not.</aside>
 </section>
 
 
 <!-- 23 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Sub in known values and solve for component velocities</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">Now use the equations for the x and y components of V<sub>H/G</sub>:</p>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.1em"><strong>X component:</strong> V<sub>H/Gx</sub> = V<sub>H/Sx</sub> + V<sub>S/Gx</sub></p>
-        <p class="eq" style="margin-bottom:.1em">= rω cos 40° + 1.8</p>
-        <p class="eq" style="margin-bottom:.5em">= <strong>3.67 m/s</strong></p>
-        <p class="eq" style="margin-bottom:.1em"><strong>Y component:</strong> V<sub>H/Gy</sub> = V<sub>H/Sy</sub> + V<sub>S/Gy</sub></p>
-        <p class="eq" style="margin-bottom:.1em">= rω sin 40° + 0</p>
-        <p class="eq" style="margin-bottom:0">= <strong>1.566 m/s</strong></p>
-      </div>
+  <h2>Sub in known values and solve for component velocities</h2>
+  <div class="cols tc half pr">
+    <div class="box points">
+      <p>Now use the equations for the x and y components of <span class="vR">V<sub>H/G</sub></span></p>
+      <div class="wk4"><p class="eq"><b>X:</b> V<sub>H/Gx</sub> = V<sub>H/Sx</sub> + V<sub>S/Gx</sub></p><p class="eq">= rω cos 40° + 1.8</p><p class="eq">= <strong>3.67 m/s</strong></p></div>
+      <div class="wk4"><p class="eq"><b>Y:</b> V<sub>H/Gy</sub> = V<sub>H/Sy</sub> + V<sub>S/Gy</sub></p><p class="eq">= rω sin 40° + 0</p><p class="eq">= <strong>1.566 m/s</strong></p></div>
     </div>
-    <div class="fig">
-      <img src="assets/s13_arm.png" alt="The arm as a rigid segment with all variables labelled">
-    </div>
+    <div class="iplot" data-widget="arm" data-q="num"></div>
   </div>
-  <aside class="notes">rω is 0.58 times 4.2, which is 2.436 metres per second. That is the whole tangential velocity before it is split up.
-
-Times cos 40 gives 1.866, plus the shoulder's 1.8, gives 3.67 in x. Times sin 40 gives 1.566, plus nothing, gives 1.566 in y.
-
-The zero in the y equation is worth pointing at. The shoulder is moving horizontally, so it contributes nothing vertical — but write the term down anyway, because in the next problem it will not be zero.</aside>
+  <aside class="notes">rω is 0.58 times 4.2, which is 2.436 metres per second. That is the whole tangential velocity before it is split up. Times cos 40 gives 1.866, plus the shoulder's 1.8, gives 3.67 in x. Times sin 40 gives 1.566, plus nothing, gives 1.566 in y. The zero in the y equation is worth pointing at. The shoulder is moving horizontally, so it contributes nothing vertical — but write the term down anyway, because in the next problem it will not be zero.</aside>
 </section>
 
 
 <!-- 24 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Solve for the resultant velocity</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">Now we need to solve for the <strong>magnitude and direction</strong> of
-         V<sub>H/G</sub>.</p>
-      <div class="box accent workblock">
-        <p class="eq" style="margin-bottom:.1em"><strong>Magnitude:</strong></p>
-        <p class="eq" style="margin-bottom:.1em">V<sub>H/G</sub><sup>2</sup> = V<sub>H/Gx</sub><sup>2</sup> + V<sub>H/Gy</sub><sup>2</sup></p>
-        <p class="eq big" style="margin-bottom:.5em">V<sub>H/G</sub> = <strong>3.99 m/s</strong></p>
-        <p class="eq" style="margin-bottom:.1em"><strong>Direction:</strong></p>
-        <p class="eq" style="margin-bottom:0">tan<sup>−1</sup>(1.566 / 3.67) = <strong>23.1°</strong></p>
-      </div>
+  <h2>Solve for the resultant velocity</h2>
+  <div class="cols tc half pr">
+    <div class="box points">
+      <p>Now we need to solve for the <strong>magnitude and direction</strong> of <span class="vR">V<sub>H/G</sub></span></p>
+      <p>Magnitude</p>
+      <div class="wk4"><p class="eq">V<sub>H/G</sub>² = V<sub>H/Gx</sub>² + V<sub>H/Gy</sub>²</p><p class="eq">V<sub>H/G</sub> = <strong>3.99 m/s</strong></p></div>
+      <p>Direction</p>
+      <div class="wk4"><p class="eq">tan<sup>−1</sup>(1.566 / 3.67) = <strong>23.1°</strong></p></div>
     </div>
-    <div class="fig">
-      <img src="assets/s13_arm.png" alt="The arm as a rigid segment with all variables labelled">
-    </div>
+    <div class="iplot" data-widget="arm" data-q="res"></div>
   </div>
-  <aside class="notes">3.99 metres per second at 23 degrees above the horizontal.
-
-Two sanity checks worth doing out loud. First, the answer is bigger than either piece on its own — 2.44 and 1.8 — but smaller than their sum of 4.24, which is what has to happen when two vectors are neither parallel nor opposed. Second, the direction has come out shallower than the 40 degrees of the tangential velocity, pulled down by the shoulder's purely horizontal contribution. Both are the kind of check you can do in your head in an exam.</aside>
+  <aside class="notes">3.99 metres per second at 23 degrees above the horizontal. Two sanity checks worth doing out loud. First, the answer is bigger than either piece on its own — 2.44 and 1.8 — but smaller than their sum of 4.24, which is what has to happen when two vectors are neither parallel nor opposed. Second, the direction has come out shallower than the 40 degrees of the tangential velocity, pulled down by the shoulder's purely horizontal contribution. Both are the kind of check you can do in your head in an exam.</aside>
 </section>
 
 
 <!-- 25 -->
 <section id="w-pitcher">
-  <h2>General Kinematics</h2>
-  <p class="subhead">The whole problem, live</p>
-  <div class="iplot wide" data-widget="pitcher"></div>
-  <aside class="notes">His four numbers are the starting position, and the readout reproduces his 3.67, 1.566, 3.99 and 23.1 exactly.
-
-Now use it to ask the questions the static slide cannot. Take the shoulder's velocity to zero and you are back in angular kinematics — 2.44 at 40 degrees. Take ω to zero and the hand simply travels with the shoulder at 1.8 horizontally.
-
-Then the coaching question: with r and ω fixed, which θ gives the greatest release speed? Drag it and find out. The answer is zero degrees — arm horizontal, tangential velocity straight forward — and that is of course an unreachable position for a real shoulder, which is a good way into why pitching mechanics are a compromise.</aside>
+  <h2>The whole problem, live</h2>
+  <div class="iplot wide" data-widget="pitcher" data-loop="6"></div>
+  <aside class="notes">The figure starts with the numbers of the problem. The dot on the curve is the arm now, and at 50° it reads 3.99 m/s. The curve is highest at 90°, with the arm straight up: both velocities are horizontal then and simply add, 2.44 + 1.8 = 4.24 m/s. Set the shoulder to zero and the curve is a flat line, which is angular kinematics. Set ω to zero and the hand only travels with the shoulder. Ask what a pitcher should change to throw faster, and which of the two helps more.</aside>
 </section>
 
 
 <!-- 26 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">… but what if we found that B was connected to another joint?</p>
-  <div class="cols a top">
-    <div>
-      <p class="small">If we found that B was rotating about <strong>another joint centre (C)</strong>
-         we would have to expand our equation to account for the tangential velocity of B about C,
-         and no longer require the velocity of B relative to the ground:</p>
-      <div class="box accent workblock" style="max-width:30em">
-        <p class="eq big" style="margin-bottom:0">V<sub>A/G</sub> = V<sub>A/B</sub> + V<sub>B/C</sub> + V<sub>C/G</sub></p>
-      </div>
+  <h2>… but what if we found that B was connected to another joint?</h2>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>If we found that B was rotating about <strong class="k1">another joint centre (C)</strong> we would have to expand our equation to account for the tangential velocity of B about C and no longer require the velocity of B relative to the ground</p>
+      <p class="eq bigq"><span class="vR">V<sub>A/G</sub></span> = <span class="vB">V<sub>A/B</sub></span> + <span class="vV">V<sub>B/C</sub></span> + <span class="vG">V<sub>C/G</sub></span></p>
+      <p>B and C cancel in the middle. A and G are left.</p>
     </div>
-    <div class="fig">
-      <img src="assets/s19_chain.png" alt="A three-segment chain: A rotating about B, B rotating about C, and C moving over the ground">
-    </div>
+    <div class="iplot" data-widget="two" data-loop="5"></div>
   </div>
-  <aside class="notes">The subscript rule does all the work. A-to-B, B-to-C, C-to-G. Inner subscripts cancel in pairs and you are left with A-to-G.
-
-That is the general form, and it is why this lecture is called general kinematics. You can chain as many segments as you have joints, and the pattern never changes.</aside>
+  <aside class="notes">The subscript rule does all the work. A-to-B, B-to-C, C-to-G. Inner subscripts cancel in pairs and you are left with A-to-G. That is the general form, and it is why this lecture is called general kinematics. You can chain as many segments as you have joints, and the pattern never changes.</aside>
 </section>
 
 
 <!-- 27 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Where…</p>
-  <div class="textstrip">
-    <div class="firstcol">
-      <p class="small"><strong>V<sub>C/G</sub></strong> is the linear velocity of C with respect to the ground</p>
-      <p class="small"><strong>V<sub>B/C</sub></strong> is the tangential velocity of B rotating about C</p>
-    </div>
-    <div>
-      <p class="small"><strong>V<sub>A/G</sub></strong> is the linear velocity of A with respect to the ground</p>
-      <p class="small"><strong>V<sub>A/B</sub></strong> is the tangential velocity of A rotating about B</p>
-    </div>
-  </div>
-  <div class="callout small">
-    <p style="margin-bottom:0">Two of the four are <strong>tangential</strong> — one per rotating
-       segment — and each is ωr for <em>its own</em> segment, with its own ω and its own r.
-       Only the last term, the one touching the ground, is a plain linear velocity.</p>
-  </div>
+  <h2>Where… (two joints)</h2>
+  <div class="cds sum w4"><div class="box tG3"><p class="eq big3"><span class="vG">V<sub>C/G</sub></span></p><p>is the <strong>linear</strong> velocity of C with respect to the ground</p></div><div class="box tV3"><p class="eq big3"><span class="vV">V<sub>B/C</sub></span></p><p>is the <strong>tangential</strong> velocity of B rotating about C</p></div><div class="box tB3"><p class="eq big3"><span class="vB">V<sub>A/B</sub></span></p><p>is the <strong>tangential</strong> velocity of A rotating about B</p></div><div class="box tR3"><p class="eq big3"><span class="vR">V<sub>A/G</sub></span></p><p>is the <strong>linear</strong> velocity of A with respect to the ground</p></div></div>
+  <div class="box topcard concl2"><p>Every segment that turns adds its own <strong>ωr</strong>, with its own ω and its own r</p></div>
   <aside class="notes">Count the terms against the joints. Two rotating segments give two tangential terms; one translating base gives one linear term. A three-segment leg would give three tangential terms and the same single base.</aside>
 </section>
 
 
 <!-- 28 -->
 <section id="w-chain">
-  <h2>General Kinematics</h2>
-  <p class="subhead">Two segments, one chain</p>
-  <div class="iplot wide" data-widget="chain"></div>
-  <aside class="notes">Now the terms are stacked tip to tail: the base velocity first, then B about C, then A about B, and the red arrow from start to finish is the answer.
-
-The point to make is how quickly the end of the chain outruns the base. With both segments turning, the tip can easily be going three or four times the speed of the base — and that is before you add a third segment. This is the whole mechanical story of throwing and kicking, and it is why coaches talk about sequencing: each joint adds its ωr on top of whatever the one before it has already built up.
-
-Set the two angular velocities opposite in sign and watch the tip slow down instead. Timing is everything.</aside>
+  <h2>Two segments, one chain</h2>
+  <div class="iplot wide" data-widget="chain" data-loop="5.4"></div>
+  <aside class="notes">A kick, played about eight times slower than real. C is the hip, B the knee and A the ankle. The thigh starts first, and then the shank catches up. The three arrows at the ankle are the three terms, tip to tail, and the red arrow is their sum. Look at the graph: the knee is fastest first and slows down, and the ankle has its highest speed a little later. That is the order of every throw and every kick. The movement is modelled, not measured.</aside>
 </section>
 
 
 <!-- 29 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Why this matters</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Understanding general kinematics is important in many scenarios related to
-            <strong>human locomotion</strong></li>
-        <li>We are often wanting to track the movement of the <strong>whole body</strong> and the
-            <strong>segments' velocity and displacement</strong></li>
-      </ul>
-      <div class="callout small">
-        <p style="margin-bottom:0">Walking, running, wheeling, throwing — in every one of them the
-           joint you are rotating about is itself on the move.</p>
-      </div>
+  <h2>Why this matters</h2>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>Understanding General Kinematics is important in many scenarios related to <strong class="k1">human locomotion</strong>.</p>
+      <p>We are often wanting to track the movement of the <strong>whole body</strong> and the <strong>segments’ velocity and displacement</strong>.</p>
+      <p>Walking, running, throwing, wheeling: in all of them the joint that you rotate about is <strong>moving</strong>.</p>
     </div>
-    <div class="fig lawstack">
-      <img src="assets/s20_walk.png" alt="A person walking">
-      <img src="assets/s20_runners.png" alt="A group of runners">
-      <img src="assets/s20_handcycle.png" alt="A hand-cycle racer">
-    </div>
+    <div class="phw wch"><div class="fg"><img src="assets/wheelchair.jpg" alt="A wheelchair racer on a track"></div><div class="iplot" data-widget="trio" data-loop="16"></div></div>
   </div>
   <aside class="notes">Nothing in this picture is rotating about a fixed axis. Every hip is travelling forward at something near the runner's speed while every thigh rotates about it.</aside>
 </section>
@@ -686,69 +414,32 @@ Set the two angular velocities opposite in sign and watch the tip slow down inst
 
 <!-- 30 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">Feet, and what their velocity tells us</p>
-  <div class="cols a top">
-    <div>
-      <ul class="small">
-        <li>Understanding the velocity and displacement of the <strong>feet during walking</strong>
-            in relation to the whole body can give us insight into differences in walking gait
-            related to
-            <ul>
-              <li>injury</li>
-              <li>aging</li>
-              <li>sex differences</li>
-            </ul></li>
-      </ul>
-      <div class="box accent workblock">
-        <p class="small" style="margin-bottom:0">We could use one IMU on each of the pelvis, thigh and
-           shank … <strong>how could we get foot velocity?</strong></p>
-      </div>
-      <img src="assets/s21_imu.png" alt="An inertial sensor and a walking figure"
-           style="display:block;max-width:100%;height:auto;margin-top:.5em">
+  <h2>Feet, and what their velocity tells us</h2>
+  <div class="cols tc half ft">
+    <div class="box points">
+      <p>Understanding the velocity and displacement of the <strong class="k1">feet during walking</strong> in relation to the whole body can give us insight into differences in walking gait related to</p>
+      <div class="li"><ul><li>Injury</li><li>Aging</li><li>Sex differences</li></ul></div>
+      <div class="qbox"><p>We could use one IMU on each of the <strong>pelvis, thigh and shank</strong> … <strong>how could we get foot velocity?</strong></p></div>
     </div>
-    <div class="fig">
-      <img src="assets/s21_plots.png" alt="Measured angular velocity of the pelvis, thigh and shank over several strides">
-    </div>
+    <div class="iplot" data-widget="feet" data-loop="3.2"></div>
   </div>
-  <aside class="notes">This is the exam question in disguise, and the answer is the equation we have just spent the lecture building.
-
-An IMU gives you angular velocity directly — that is what a gyroscope measures. So the thigh IMU gives you ω for the thigh and the shank IMU gives you ω for the shank. Multiply each by its own segment length and you have the two tangential terms. Add the pelvis velocity and you have the foot.
-
-V foot over ground equals V foot about knee, plus V knee about hip, plus V hip over ground. Three terms, three sensors.</aside>
+  <aside class="notes">The graphs are one measured stride, repeated three times. Relative to the ground a foot is either still or going at about three times the walking speed. Relative to the pelvis the same foot goes back and forth. This is the exam question in disguise, and the answer is the equation we have just spent the lecture building. An IMU gives you angular velocity directly — that is what a gyroscope measures. So the thigh IMU gives you ω for the thigh and the shank IMU gives you ω for the shank. Multiply each by its own segment length and you have the two tangential terms. Add the pelvis velocity and you have the foot. V foot over ground equals V foot about knee, plus V knee about hip, plus V hip over ground. Three terms, three sensors.</aside>
 </section>
 
 
 <!-- 31 -->
 <section id="w-gait">
-  <h2>General Kinematics</h2>
-  <p class="subhead">One real stride, built from the chain</p>
-  <div class="iplot wide" data-widget="gait"></div>
-  <aside class="notes">This is a measured stride — motion capture at 90 Hz, one participant walking at 1.35 metres per second, 111 steps a minute.
-
-The three coloured arrows are the three terms. Scrub through the stride and watch them trade off. Through stance the thigh and shank terms very nearly cancel the hip's forward motion, and the foot sits almost still on the ground — that is what the dark blue trace flattening to near zero means, and it is the thing a foot has to do if it is not to drag.
-
-Then swing. Both segments swing forward together, the terms line up with the pelvis instead of opposing it, and the foot reaches just over four metres per second — three times the speed of the body it belongs to.
-
-The honest line at the bottom: adding the three terms reproduces the directly measured foot velocity to within about three per cent of the peak. The small residual is the rigid-segment assumption — the markers say the thigh changes length by about a centimetre over the stride, and a rigid segment cannot do that.</aside>
+  <h2>One real stride, built from the chain</h2>
+  <div class="iplot wide" data-widget="gait" data-loop="9.5"></div>
+  <aside class="notes">This is the answer to the question on the last slide, on a measured stride at 1.3 m/s. The hip gives the green arrow, the thigh turns the knee about the hip, and the shank turns the foot about the knee. In stance the three arrows nearly cancel: the foot stands still on the ground. In swing they all point forward, and the foot reaches 4 m/s, three times the walking speed.</aside>
 </section>
 
 
 <!-- 32 -->
 <section>
-  <h2>General Kinematics</h2>
-  <p class="subhead">What to take away</p>
-  <ul class="small two">
-    <li><strong>Velocity is always relative to something.</strong> Name the frame before you give a number</li>
-    <li><strong>V<sub>A/G</sub> = V<sub>A/B</sub> + V<sub>B/G</sub></strong> — inner subscripts cancel, outer ones survive</li>
-    <li>The rotating term is <strong>tangential</strong>: size ωr, direction perpendicular to the segment</li>
-    <li><strong>Resolve, add, then recombine.</strong> Components add; magnitudes do not</li>
-    <li>The angle of V<sub>A/B</sub> to the horizontal is <strong>90° − θ</strong>, not θ</li>
-    <li><strong>Chain it</strong> for as many joints as you have — each rotating segment adds its own ωr</li>
-  </ul>
-  <aside class="notes">If one line survives the week, make it the second one. Writing the subscripts down and checking that the inner ones cancel catches most of the mistakes before any arithmetic happens.
-
-And the fifth line catches most of the rest.</aside>
+  <h2>What to take away</h2>
+    <div class="cds six6"><div class="box tD"><p><strong>Velocity is always relative to something.</strong> Name the frame before you give a number</p></div><div class="box tA"><p><strong>V<sub>A/G</sub> = V<sub>A/B</sub> + V<sub>B/G</sub></strong><br>The inner letters cancel, the outer ones are left</p></div><div class="box tB3"><p>The rotating term is <strong>tangential</strong>: its size is ωr and it is perpendicular to the segment</p></div><div class="box tV"><p><strong>Resolve, add, then recombine.</strong> Components add, magnitudes do not</p></div><div class="box tR"><p>The angle of V<sub>A/B</sub> to the horizontal is <strong>90° − θ</strong>, not θ</p></div><div class="box tT"><p><strong>Chain it</strong> for as many joints as you have: each rotating segment adds its own ωr</p></div></div>
+  <aside class="notes">If one line survives the week, make it the second one. Writing the subscripts down and checking that the inner ones cancel catches most of the mistakes before any arithmetic happens. And the fifth line catches most of the rest.</aside>
 </section>
 
 
@@ -759,6 +450,7 @@ And the fifth line catches most of the rest.</aside>
     <h1>General kinematics</h1>
     <div class="rule"></div>
     <p class="sub">Next up: muscle mechanics · Further reading: McGinnis Chpt 7</p>
+    <p class="srcs">Walking and running: measured, SUSU youth motion dataset, University of Victoria, <a href="https://doi.org/10.5281/zenodo.20504820">doi:10.5281/zenodo.20504820</a>, CC BY 4.0. The throw and the kick are modelled. Body: MakeHuman, CC0.</p>
   </div>
 </section>
 
@@ -769,8 +461,8 @@ And the fifth line catches most of the rest.</aside>
 <script src="reveal/plugin/notes/notes.js"></script>
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
-<script src="annotate.js?v=20261005"></script>
-<script src="mobile.js?v=20261005"></script>
+<script src="annotate.js?v=20261226b"></script>
+<script src="mobile.js?v=20261226b"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -792,11 +484,15 @@ Reveal.initialize(Object.assign({
   plugins: [ RevealNotes, RevealSearch, RevealZoom ]
 }, window.DECK_GEOM || {}));
 </script>
-<script src="deck-core.js?v=20261005"></script>
-<script src="general.js?v=20261005"></script>
-<script src="deck-tools.js?v=20261005"></script>
-<script src="fit.js?v=20261005"></script>
+<script src="deck-core.js?v=20261226b"></script>
+<script src="../../hub/people.js?v=20261227f"></script>
+<script src="general.js?v=20261227a"></script>
+<script src="deck-tools.js?v=20261226b"></script>
+<script src="skin.js?v=20261226d"></script>
+<script src="fit.js?v=20261226b"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
-<script src="review.js?v=20261028c"></script>
+<script src="review.js?v=20261226b"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
 </body>
 </html>

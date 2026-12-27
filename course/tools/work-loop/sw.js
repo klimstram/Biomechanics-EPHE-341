@@ -3,7 +3,7 @@
    Everything this page needs is in its own folder and none of it is large,
    so the whole app is cached when the worker installs and served from there
    afterwards. Bump VERSION whenever a file in APP changes. */
-var VERSION = 'work-loop-20261107a';
+var VERSION = 'work-loop-20261223a';
 var APP = [
   './', 'index.html',
   'base.css?v=20261107a', 'work-loop.css?v=20261107a',

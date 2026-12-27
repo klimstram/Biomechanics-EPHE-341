@@ -1,15 +1,7 @@
-/* ======================================================================
-   EPHE 341 — Angular Kinetics 2: Centre of Gravity (lecture 17)
-
-   The lecture's whole subject is one sum, Σ(m·r)/Σm, and where the
-   numbers that go into it come from.  So nothing here is drawn to look
-   right: every figure runs that sum on numbers that are either his own
-   worked examples or Winter's anthropometry table applied to a measured
-   standing pose, and the two subjects' whole-body centres of gravity come
-   out at 55.1% and 55.4% of their own stature, which is the claim his
-   slide 3 makes.  parts/selftest.js checks the arithmetic against values
-   worked out independently in Python (scratchpad/mkcofg17.py).
-   ====================================================================== */
+/* ============================================================
+   EPHE 341: Angular kinetics 2, centre of gravity
+   Interactive figures. Needs deck-core.js and ../../hub/people.js.
+   ============================================================ */
 (function () {
 'use strict';
 
@@ -17,8 +9,9 @@ var D = window.DECK;
 var Axes = D.Axes, el = D.el, slider = D.slider, playBtn = D.playBtn,
     readout = D.readout, build = D.build, axisTicks = D.axisTicks;
 function C() { return D.colors(); }
+var G = 9.81;
 
-/* ---------------- shared UI, same vocabulary as the other decks --------- */
+/* ---------------- shared UI ---------------- */
 function seg(host, items, current, onPick) {
   var s = el('div', 'iseg');
   items.forEach(function (it) {
@@ -45,2088 +38,504 @@ function chips(host, items, current, onPick) {
   });
   host.appendChild(row); return row;
 }
-/* fit.js's prewarm presses every .iseg-b and .icalc-chip it is not told to
-   leave alone. A control that chooses WHAT IS SHOWN has to opt out or the
-   handout page is whatever the sweep happened to press last. */
+function ctlRow(host) { var r = el('div', 'ictl-row'); host.appendChild(r); return r; }
+function fmt(v, n) { n = n == null ? 2 : n; return v.toFixed(n); }
+function minus(s) { return String(s).replace(/-/g, '−'); }
+function num(v, n) { return minus(fmt(v, n)); }
+function label(c, s, x, y, o) {
+  o = o || {};
+  c.save();
+  c.font = (o.weight || '700') + ' ' + (o.size || 13) + 'px ui-sans-serif,system-ui,sans-serif';
+  c.textAlign = o.align || 'left'; c.textBaseline = o.base || 'middle';
+  if (o.plate) {
+    var w = c.measureText(s).width, p = 4;
+    var ox = o.align === 'right' ? -w - p : (o.align === 'center' ? -w / 2 - p : -p);
+    c.fillStyle = C().PLATE; c.globalAlpha = 0.86;
+    c.fillRect(x + ox, y - (o.size || 13) * 0.75, w + p * 2, (o.size || 13) * 1.5);
+    c.globalAlpha = 1;
+  }
+  c.fillStyle = o.color || C().INK;
+  c.fillText(s, x, y); c.restore();
+}
+/* fill the region between a curve and a horizontal line */
+function fillTo(ax, pts, base, col) {
+  var c = ax.c;
+  if (pts.length < 2) return;
+  c.save(); c.fillStyle = col; c.beginPath();
+  c.moveTo(ax.X(pts[0][0]), ax.Y(base));
+  pts.forEach(function (p) { c.lineTo(ax.X(p[0]), ax.Y(p[1])); });
+  c.lineTo(ax.X(pts[pts.length - 1][0]), ax.Y(base));
+  c.closePath(); c.fill(); c.restore();
+}
+
+
+/* fit.js's prewarm sweep selects `.iseg-b:not([data-unsafe])` — the BUTTONS,
+   not the container — and restores only ONE "on" control per figure. Mark the
+   buttons themselves, or a second segmented control is left wherever the sweep
+   finished and that frame becomes the printed handout page. */
 function keepOut(row) {
   Array.prototype.forEach.call(row.querySelectorAll('.iseg-b, .icalc-chip'),
     function (b) { b.setAttribute('data-unsafe', '1'); });
   return row;
 }
-function ctlRow(host) { var r = el('div', 'ictl-row'); host.appendChild(r); return r; }
-function fmt(v, n) { n = n == null ? 2 : n; return v.toFixed(n); }
-function minus(s) { return String(s).replace(/-/g, '−'); }
-function num(v, n) { return minus(fmt(v, n)); }
 
-function label(c, s, x, y, o) {
-  o = o || {};
-  c.save();
-  c.font = (o.weight || 600) + ' ' + (o.size || 13) + 'px ui-sans-serif,system-ui,sans-serif';
-  c.textAlign = o.align || 'center';
-  c.textBaseline = o.baseline || 'middle';
-  if (o.plate) {
-    var w = c.measureText(s).width, h = (o.size || 13) * 1.25;
-    var x0 = o.align === 'left' ? x - 3 : o.align === 'right' ? x - w - 3 : x - w / 2 - 3;
-    c.fillStyle = C().PLATE; c.globalAlpha = o.plateAlpha == null ? .86 : o.plateAlpha;
-    c.fillRect(x0, y - h / 2, w + 6, h);
-    c.globalAlpha = 1;
-  }
-  c.fillStyle = o.color || C().INK;
-  /* A safety net, not a layout tool: condense rather than let a caption run
-     off the canvas.  Canvas clips silently at the edge, which on a phone
-     chopped the ends off several footer lines.  Anything that overruns badly
-     should still be wrapped with wrapLabel. */
-  if (o.fit === false) {
-    c.fillText(s, x, y);
-  } else {
-    var al = o.align || 'center';
-    /* the context is scaled by the device pixel ratio, so recover the width
-       in drawing units from the current transform */
-    var k = (c.getTransform ? c.getTransform().a : 1) || 1;
-    var CW = c.canvas.width / k;
-    var room = al === 'left' ? CW - x - 4
-             : al === 'right' ? x - 4
-             : 2 * Math.min(x, CW - x) - 6;
-    if (room > 20) c.fillText(s, x, y, room); else c.fillText(s, x, y);
-  }
-  c.restore();
+
+function light() { return document.documentElement.getAttribute('data-theme') === 'light'; }
+function still() { return /print-pdf/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+/* a figure that lays itself out: w × h on a screen, pw × ph on a phone.
+   ctl: false for a figure without controls, 'read' for one with a line of text */
+function fig(node, w, h, pw, ph, ctl) {
+  var u = build(node), port = D.portrait();
+  var ax = new Axes(u.cv, { w: port ? pw : w, h: port ? ph : h, padl: 0, padr: 0, padt: 0, padb: 0, xmin: 0, xmax: 1, ymin: 0, ymax: 1, fluid: false });
+  if (port) u.cv.style.maxWidth = '680px';
+  if (ctl === false) u.ctl.parentNode.removeChild(u.ctl);
+  return { ax: ax, port: port, ctl: u.ctl, W: ax.W, H: ax.H, cv: u.cv, out: ctl === 'read' ? readout(u.ctl) : null };
 }
-function arrow(c, x1, y1, x2, y2, o) {
-  o = o || {};
-  var dx = x2 - x1, dy = y2 - y1, m = Math.hypot(dx, dy);
-  if (m < 0.6) return;
-  var head = Math.min(o.head || 10, m * 0.55);
-  var ux = dx / m, uy = dy / m;
-  c.save();
-  c.strokeStyle = o.color || C().INK; c.fillStyle = o.color || C().INK;
-  c.lineWidth = o.width || 2.2; c.lineCap = 'round';
-  if (o.dash) c.setLineDash(o.dash);
-  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - ux * head * 0.82, y2 - uy * head * 0.82); c.stroke();
-  c.setLineDash([]);
-  c.beginPath();
-  c.moveTo(x2, y2);
-  c.lineTo(x2 - ux * head - uy * head * 0.42, y2 - uy * head + ux * head * 0.42);
-  c.lineTo(x2 - ux * head + uy * head * 0.42, y2 - uy * head - ux * head * 0.42);
-  c.closePath(); c.fill();
-  c.restore();
+/* use one part of the canvas for a graph */
+function part(ax, x0, y0, x1, y1, a, b, lo, hi) { ax.pl = x0; ax.pt = y0; ax.pr = ax.W - x1; ax.pb = ax.H - y1; ax.setRange(a, b, lo, hi); }
+/* a figure that plays by itself and starts over; step(seconds). Standing still
+   (on paper, or with reduced motion) it shows step(rest) */
+function plays(node, step, rest) {
+  var raf = null, t0 = 0, now = rest;
+  function loop(ts) { if (!t0) t0 = ts; now = (ts - t0) / 1000; step(now); raf = requestAnimationFrame(loop); }
+  node._start = function () { cancelAnimationFrame(raf); if (still()) return; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { cancelAnimationFrame(raf); now = rest; step(rest); };
+  node._draw = function () { step(now); };
+  step(rest);
 }
-function key(c, x, y, rows, o) {
-  o = o || {};
-  var size = o.size || 11.5, lh = size * 1.55, pad = 7;
-  c.save();
-  c.font = '600 ' + size + 'px ui-sans-serif,system-ui,sans-serif';
-  var w = 0;
-  rows.forEach(function (r) { w = Math.max(w, c.measureText(r[1]).width); });
-  w += 26 + pad * 2;
-  var h = rows.length * lh + pad * 2;
-  c.fillStyle = C().PLATE; c.globalAlpha = .92; c.fillRect(x, y, w, h);
-  c.globalAlpha = 1; c.strokeStyle = C().GRID; c.lineWidth = 1;
-  c.strokeRect(x + .5, y + .5, w - 1, h - 1);
-  rows.forEach(function (r, i) {
-    var yy = y + pad + lh * i + lh / 2;
-    c.strokeStyle = r[0]; c.lineWidth = 3; c.beginPath();
-    c.moveTo(x + pad, yy); c.lineTo(x + pad + 17, yy); c.stroke();
-    c.fillStyle = C().INK; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.fillText(r[1], x + pad + 24, yy);
-  });
-  c.restore();
-  return { w: w, h: h };
+/* a slider that is moved by the figure until somebody takes hold of it.
+   at(seconds) gives the value, 0 to max */
+function selfslide(node, host, name, max, rest, show, set, at) {
+  var on = false, raf, t0 = 0, v = rest;
+  var s = slider(host, name, 0, max, 1, rest, show, function (x) { if (!on) { v = x; set(v, 9); } });
+  function loop(ts) { if (!on) return; if (!t0) t0 = ts; var q = (ts - t0) / 1000; v = at(q); s.quiet(Math.round(v)); set(v, q); raf = requestAnimationFrame(loop); }
+  function stop() { on = false; cancelAnimationFrame(raf); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { s.input.addEventListener(e, stop, { passive: true }); });
+  node._start = function () { stop(); if (still()) return; on = true; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { stop(); v = rest; s.quiet(rest); set(rest, 0); };
+  return s;
 }
-
-/* ======================================================================
-   Shared geometry.
-
-   Scene: a plain world-to-pixel map with y pointing UP, so a free body
-   diagram can be written in the units of the problem (metres, centimetres)
-   and nothing in a widget has to think about canvas y running downwards.
-
-   The moment helpers are the heart of the lecture and are used by every
-   figure that quotes a number.  perp() returns the SIGNED perpendicular
-   distance from a point to a line of action, positive when the line passes
-   on the counter-clockwise side, so moment = F * perp with no further
-   bookkeeping.
-   ====================================================================== */
-
-function Scene(ctx, box) {
-  this.c = ctx;
-  this.bx = box;                 /* {x, y, w, h} in pixels */
-  this.k = 1; this.ox = 0; this.oy = 0;
+function arrow(c, x0, y0, x1, y1, o) {
+  var L = Math.hypot(x1 - x0, y1 - y0), w = o.width || 3, h = Math.min(L, 5 + w * 2.6), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+  if (!(L > 1)) return;
+  c.save(); c.strokeStyle = c.fillStyle = o.color; c.lineWidth = w; c.lineCap = 'butt';
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - ux * h * .8, y1 - uy * h * .8); c.stroke();
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - ux * h - uy * h * .5, y1 - uy * h + ux * h * .5); c.lineTo(x1 - ux * h + uy * h * .5, y1 - uy * h - ux * h * .5); c.closePath(); c.fill(); c.restore();
 }
-/* fit a world rectangle into the pixel box, preserving aspect */
-Scene.prototype.fit = function (x0, y0, x1, y1, pad) {
-  pad = pad == null ? 8 : pad;
-  var b = this.bx;
-  var kx = (b.w - 2 * pad) / (x1 - x0), ky = (b.h - 2 * pad) / (y1 - y0);
-  this.k = Math.min(kx, ky);
-  this.ox = b.x + b.w / 2 - (x0 + x1) / 2 * this.k;
-  this.oy = b.y + b.h / 2 + (y0 + y1) / 2 * this.k;
-  return this;
-};
-Scene.prototype.X = function (v) { return this.ox + v * this.k; };
-Scene.prototype.Y = function (v) { return this.oy - v * this.k; };
-Scene.prototype.L = function (v) { return v * this.k; };          /* world length -> px */
-
-/* signed perpendicular distance from point p to the line through a with
-   direction u (need not be a unit vector).  Positive = p is clockwise of
-   the line, i.e. the force about p turns counter-clockwise. */
-function perp(px, py, ax, ay, ux, uy) {
-  var m = Math.hypot(ux, uy);
-  if (m < 1e-12) return 0;
-  return ((ax - px) * uy - (ay - py) * ux) / m;
+function line(c, a, col, w, dash) { c.save(); c.strokeStyle = col; c.lineWidth = w || 1.5; if (dash) c.setLineDash(dash); c.beginPath(); a.forEach(function (p, i) { i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); c.restore(); }
+function ease(q) { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }
+function d0(v) { return minus(v.toFixed(0)); }
+function wtext(c, s, size) { c.save(); c.font = '700 ' + size + 'px ui-sans-serif,system-ui,sans-serif'; var w = c.measureText(s).width; c.restore(); return w; }
+/* text with a small letter under the line: sub(c, ['ΣF', 'x', ' = 0 N'], …) */
+function sub(c, parts, x, y, o) { parts.forEach(function (p, i) { var s = i % 2 ? o.size * .75 : o.size; label(c, p, x, i % 2 ? y + o.size * .3 : y, { color: o.color, size: s }); x += wtext(c, p, s) + 1; }); return x; }
+function shade(col, k) { var n = parseInt(col.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
+/* a ball with light on it */
+var BA = '#2f66a8', BB = '#d97a1e';
+function sphere(c, x, y, r, col, txt, al) {
+  c.save(); if (al != null) c.globalAlpha = al; var g = c.createRadialGradient(x - r * .38, y - r * .42, r * .06, x, y, r * 1.04); g.addColorStop(0, shade(col, .72)); g.addColorStop(.35, shade(col, .16)); g.addColorStop(1, shade(col, -.38));
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (txt) label(c, txt, x, y + 1, { color: '#fff', size: Math.max(14, r * .72), align: 'center' }); c.restore();
 }
-/* moment of force (fx, fy) applied at (ax, ay) about the point (px, py) */
-function moment(px, py, ax, ay, fx, fy) {
-  return (ax - px) * fy - (ay - py) * fx;
+function shadow(c, x, y, w) { c.save(); c.globalAlpha = light() ? .16 : .4; c.fillStyle = '#0b1b30'; c.beginPath(); c.ellipse(x, y, w, Math.max(2, w * .16), 0, 0, 7); c.fill(); c.restore(); }
+
+/* ---------------- people: a measured body drawn with simple limbs ----------------
+   J(name) gives a joint on the canvas as [x, y, depth]; S is pixels in a metre */
+
+
+
+/* text with small letters, at the left, the right or the middle */
+function subw(c, parts, size) { var w = 0; parts.forEach(function (p, i) { w += wtext(c, p, i % 2 ? size * .75 : size) + 1; }); return w; }
+function subt(c, parts, x, y, o) { var w = subw(c, parts, o.size); x = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x; if (o.plate) { c.save(); c.fillStyle = C().PLATE; c.globalAlpha = .88; c.fillRect(x - 4, y - o.size * .7, w + 8, o.size * 1.5); c.restore(); } return sub(c, parts, x, y, o); }
+function dot(c, x, y, r, col) { c.save(); c.fillStyle = '#fff'; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.restore(); }
+function tint(col, a) { var n = parseInt(col.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function flat(col) { return light() ? { g: '#e4e8e2', f: '#dfe9d8' }[col] : { g: '#24364f', f: '#21402f' }[col]; }
+/* a measuring line with arrows at both ends */
+function span(c, x0, y0, x1, y1, col) { var mx = (x0 + x1) / 2, my = (y0 + y1) / 2; arrow(c, mx, my, x0, y0, { color: col, width: 2.4 }); arrow(c, mx, my, x1, y1, { color: col, width: 2.4 }); }
+function ground(c, x0, x1, y, K, kind) { c.save(); c.fillStyle = flat(kind || 'g'); c.fillRect(x0, y, x1 - x0, 12); c.restore(); line(c, [[x0, y], [x1, y]], K.INK, 2.4); }
+
+
+/* ---------------- the people -----------------------------------------------
+   Drawn live in 3D by ../../hub/people.js (MakeHuman body, CC0). Walking, running,
+   the squat and the jumps are measured; the other movements are solved from the
+   positions of the hands and the feet. Where 3D cannot be drawn a simple body of
+   round limbs takes its place. */
+window.CAST = {"s16": "mei"};
+var PON = false, PALL = /print-pdf/i.test(location.search);
+function pnear() { var all = window.Reveal && Reveal.getSlides ? Reveal.getSlides() : [], i = all.indexOf(window.Reveal && Reveal.getCurrentSlide ? Reveal.getCurrentSlide() : null), q = PALL || i < 0 ? all : all.slice(Math.max(0, i - 1), i + 3), o = []; q.forEach(function (s) { Array.prototype.push.apply(o, s.querySelectorAll('.iplot')); }); return o; }
+function pdraw() { pnear().forEach(function (n) { if (n._draw) { try { n._draw(); } catch (e) {} } }); }
+function pslide() { PON = true; pdraw(); }
+if (window.Reveal) { Reveal.on('ready', pslide); Reveal.on('slidechanged', pslide); if (Reveal.isReady && Reveal.isReady()) setTimeout(pslide, 0); } window.addEventListener('load', function () { setTimeout(pslide, 60); });
+document.addEventListener('people-ready', function () { setTimeout(pdraw, 30); });
+/* the body without 3D */
+function plain(c, B, S) {
+  var J = B.j, q = function (k) { return [J[k][0] * S, -J[k][1] * S]; }, L = function (a, b, w, col) { a = q(a); b = q(b); c.strokeStyle = col; c.lineWidth = w * S; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }, sk = '#a9714b', sh = '#334155', st = '#1f8a8f'; c.save(); c.lineCap = 'round';
+  L('shL', 'elL', .085, sk); L('elL', 'wrL', .07, sk); L('wrL', 'tipL', .06, sk); L('hipL', 'kneeL', .14, sh); L('kneeL', 'ankL', .10, sk); L('heelL', 'toeL', .07, '#475569'); L('neck', 'top', .11, sk); var h = q('head'); c.fillStyle = sk; c.beginPath(); c.arc(h[0], h[1], .10 * S, 0, 7); c.fill(); L('neck', 'hips', .26, st); L('hipR', 'kneeR', .15, sh); L('kneeR', 'ankR', .11, sk); L('heelR', 'toeR', .075, '#475569'); L('shR', 'elR', .09, sk); L('elR', 'wrR', .075, sk); L('wrR', 'tipR', .06, sk); c.restore();
 }
-
-/* draw a line of action as a long dashed line through a point */
-function loa(c, s, ax, ay, ux, uy, o) {
-  o = o || {};
-  var m = Math.hypot(ux, uy); if (m < 1e-9) return;
-  var ex = ux / m, ey = uy / m, R = o.len || 400;
-  c.save();
-  c.strokeStyle = o.color || C().MUT;
-  c.lineWidth = o.width || 1.3;
-  c.setLineDash(o.dash || [6, 5]);
-  c.globalAlpha = o.alpha == null ? .78 : o.alpha;
-  c.beginPath();
-  c.moveTo(s.X(ax) - ex * R, s.Y(ay) + ey * R);
-  c.lineTo(s.X(ax) + ex * R, s.Y(ay) - ey * R);
-  c.stroke();
-  c.restore();
+/* draw a person: u is the part of the cycle or of the clip, x and gy the place of the origin, S pixels per metre.
+   o: flip, alpha, who, add (turned joints), az (seen from another side), tl, floor (y of the ground, for a shadow), rot and about (the whole picture turned about a point).
+   Gives back a function: name of a joint -> [x, y]; .com is the centre of gravity and .B the whole body */
+function guy(c, name, u, x, gy, S, o) {
+  o = o || {}; var none = function () { return [x, gy]; }, B, f = o.flip ? -1 : 1, k, x0 = 9, x1 = -9, z0 = 9, z1 = -9, rot = o.rot || 0, ab = o.about || [0, 0]; none.com = [x, gy]; none.B = null; if (!window.P3 || !P3.body) return none; if (o.az != null || o.tl) { var v = viewOf(name, o); o.ri = v[0]; o.up = v[1]; }
+  B = P3.body(name, u, o); if (!B) return none; for (k in B.j) { x0 = Math.min(x0, B.j[k][0]); x1 = Math.max(x1, B.j[k][0]); z0 = Math.min(z0, B.j[k][1]); z1 = Math.max(z1, B.j[k][1]); } x0 -= .24; x1 += .24; z0 -= .16; z1 += .18;
+  if (o.floor != null) { var q = Math.max(0, Math.min(1, 1 - (o.floor - gy + z0 * S * -1 - S * .1) / S / 3)); c.save(); c.fillStyle = light() ? '#0f172a' : '#000'; c.globalAlpha = (light() ? .10 : .35) * q * (o.alpha || 1); c.beginPath(); c.ellipse(x + f * B.com[0] * S, o.floor + .012 * S, .30 * S * (o.wide || 1), .035 * S, 0, 0, 7); c.fill(); c.restore(); }
+  c.save(); c.imageSmoothingQuality = 'high'; if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(x, gy); c.scale(f, 1); if (rot) { c.translate(ab[0] * S, -ab[1] * S); c.rotate(-rot); c.translate(-ab[0] * S, ab[1] * S); }
+  if (PON && !P3.wait && !P3.blit(c, name, u, x0 * S, -z1 * S, (x1 - x0) * S, (z1 - z0) * S, x0, z1, S, o)) plain(c, B, S); c.restore();
+  var at = function (p) { var X = p[0] - ab[0], Y = p[1] - ab[1], C_ = Math.cos(rot), S_ = Math.sin(rot); return [x + f * S * (ab[0] + X * C_ - Y * S_), gy - S * (ab[1] + X * S_ + Y * C_)]; }, P = function (n) { return B.j[n] ? at(B.j[n]) : [x, gy]; }; P.com = at(B.com); P.B = B; P.at = at; return P;
 }
+/* the picture plane of a clip turned by az about the vertical and tilted by tl */
+function viewOf(name, o) { var q = P3.clip(name), m = q && (q.m || q.f), r = m ? m.v[0] : [1, 0, 0], a = o.az || 0, t = o.tl || 0, R = [r[0] * Math.cos(a) - r[1] * Math.sin(a), r[0] * Math.sin(a) + r[1] * Math.cos(a), 0], l = Math.hypot(R[0], R[1]) || 1; R = [R[0] / l, R[1] / l, 0]; var E = [R[1], -R[0], 0]; return [R, [-E[0] * Math.sin(t), -E[1] * Math.sin(t), Math.cos(t)]]; }
+/* a body that sways about its ankles by the angle a (forwards is positive), the feet stay on the ground */
+function sway(c, name, x, gy, S, a, o) { o = o || {}; var ad = [{ b: 'pelvis', ax: [0, 1, 0], a: a }, { b: 'foot_l', ax: [0, 1, 0], a: -a }, { b: 'foot_r', ax: [0, 1, 0], a: -a }], A, B; o.add = ad.concat(o.more || []); if (!window.P3 || !P3.body || !(A = P3.body(name, 0, { who: o.who }))) return guy(c, name, 0, x, gy, S, o); B = P3.body(name, 0, o); var k = B.j.ankR, q = A.j.ankR; return guy(c, name, 0, x + (q[0] - k[0]) * S * (o.flip ? -1 : 1), gy + (k[1] - q[1]) * S, S, o); }
 
-/* the perpendicular from a point onto a line, with a right-angle tick and a
-   label.  Returns the signed distance it drew. */
-function dropPerp(c, s, px, py, ax, ay, ux, uy, o) {
-  o = o || {};
-  var m = Math.hypot(ux, uy); if (m < 1e-9) return 0;
-  var ex = ux / m, ey = uy / m;
-  var t = (px - ax) * ex + (py - ay) * ey;        /* projection along the line */
-  var fx = ax + ex * t, fy = ay + ey * t;         /* foot of the perpendicular */
-  var d = Math.hypot(px - fx, py - fy);
-  c.save();
-  c.strokeStyle = o.color || C().ORG;
-  c.lineWidth = o.width || 2.2;
-  if (o.dash) c.setLineDash(o.dash);
-  c.beginPath(); c.moveTo(s.X(px), s.Y(py)); c.lineTo(s.X(fx), s.Y(fy)); c.stroke();
-  c.setLineDash([]);
-  /* right-angle tick at the foot */
-  if (d * s.k > 16) {
-    var g = 9 / s.k;
-    var nx = (px - fx) / (d || 1), ny = (py - fy) / (d || 1);
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.moveTo(s.X(fx + nx * g), s.Y(fy + ny * g));
-    c.lineTo(s.X(fx + nx * g - ex * g), s.Y(fy + ny * g - ey * g));
-    c.lineTo(s.X(fx - ex * g), s.Y(fy - ey * g));
-    c.stroke();
-  }
-  c.restore();
-  if (o.label && d * s.k > 14) {
-    label(c, o.label, (s.X(px) + s.X(fx)) / 2, (s.Y(py) + s.Y(fy)) / 2,
-          { color: o.color || C().ORG, size: o.size || 13, plate: true });
-  }
-  return d;
+/* ---------------- small tools of this lecture ---------------------------- */
+var DEG = Math.PI / 180, TAU = 2 * Math.PI;
+/* a part of a circle, angles counterclockwise in radians; head: a point at the end */
+function bow(c, x, y, r, a0, a1, col, w, head) {
+  if (Math.abs(a1 - a0) < .004) return; var h = head ? Math.min(Math.abs(a1 - a0) * r * .6, 6 + w * 2.4) / r * (a1 > a0 ? 1 : -1) : 0, e = a1 - h * .8; c.save(); c.strokeStyle = c.fillStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, -a0, -e, a1 > a0); c.stroke();
+  if (head) { var b = a1 - h, k = 4 + w * 1.25; c.beginPath(); c.moveTo(x + r * Math.cos(a1), y - r * Math.sin(a1)); c.lineTo(x + (r + k) * Math.cos(b), y - (r + k) * Math.sin(b)); c.lineTo(x + (r - k) * Math.cos(b), y - (r - k) * Math.sin(b)); c.closePath(); c.fill(); } c.restore();
 }
-
-/* a curved arrow showing the sense of a moment, centred on (x, y) in pixels */
-function spin(c, x, y, r, ccw, o) {
-  o = o || {};
-  var a0 = ccw ? -0.55 : 0.55, a1 = ccw ? -2.5 : 2.5;
-  c.save();
-  c.strokeStyle = o.color || C().ACC; c.fillStyle = o.color || C().ACC;
-  c.lineWidth = o.width || 2.4; c.lineCap = 'round';
-  c.beginPath(); c.arc(x, y, r, a0, a1, !ccw); c.stroke();
-  var ax = x + r * Math.cos(a1), ay = y + r * Math.sin(a1);
-  var tx = (ccw ? 1 : -1) * Math.sin(a1), ty = (ccw ? -1 : 1) * Math.cos(a1);
-  var h = o.head || 8;
-  c.beginPath();
-  c.moveTo(ax + tx * h, ay + ty * h);
-  c.lineTo(ax - tx * h * 0.35 - Math.cos(a1) * h * 0.9, ay - ty * h * 0.35 - Math.sin(a1) * h * 0.9);
-  c.lineTo(ax - tx * h * 0.35 + Math.cos(a1) * h * 0.9, ay - ty * h * 0.35 + Math.sin(a1) * h * 0.9);
-  c.closePath(); c.fill();
-  c.restore();
+function on(x, y, r, a) { return [x + r * Math.cos(a), y - r * Math.sin(a)]; }
+function ring(c, x, y, r, col, w, dash) { c.save(); c.strokeStyle = col; c.lineWidth = w || 1.5; if (dash) c.setLineDash(dash); c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.restore(); }
+/* a picture turned about one of its own points: px pz in metres of the picture, th counterclockwise */
+function turned(c, name, i, px, pz, x, y, S, th, al) {
+  var m = PM[name], k = S / m.s; c.save(); c.imageSmoothingQuality = 'high'; if (al != null) c.globalAlpha *= al; c.translate(x, y); c.rotate(-th); pblit(c, name, PCYC[name] ? i / m.n : m.n > 1 ? i / (m.n - 1) : 0, (m.x0 - px) * S, (pz - m.z1) * S, m.w * k, m.h * k); c.restore();
 }
-
-/* a joint marker */
-function pin(c, x, y, r, o) {
-  o = o || {};
-  c.save();
-  c.fillStyle = o.fill || C().PLATE; c.strokeStyle = o.color || C().INK;
-  c.lineWidth = o.width || 2;
-  c.beginPath(); c.arc(x, y, r || 5, 0, 7); c.fill(); c.stroke();
-  c.restore();
+/* somebody seen from above who turns about the point x, y with a bat or with a hammer */
+var HAND = .42;
+function above(c, x, y, S, th, R, bat, o) {
+  o = o || {}; var g = on(x, y, HAND * S, th), e = on(x, y, R * S, th); c.save(); c.fillStyle = light() ? 'rgba(15,23,42,.10)' : 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(x + 6, y + 9, .33 * S, .33 * S, 0, 0, 7); c.fill(); c.restore();
+  if (bat) { c.save(); c.translate(x, y); c.rotate(-th); var a = (HAND - .06) * S, b = R * S, q = c.createLinearGradient(0, -.035 * S, 0, .035 * S); q.addColorStop(0, '#e2b77c'); q.addColorStop(.5, '#c8924f'); q.addColorStop(1, '#8a5c2c'); c.fillStyle = q; c.beginPath(); c.moveTo(a, -.022 * S); c.lineTo(a + .03 * S, -.012 * S); c.lineTo(a + .30 * S, -.014 * S); c.quadraticCurveTo(a + .5 * S, -.034 * S, b - .05 * S, -.036 * S); c.quadraticCurveTo(b, -.036 * S, b, 0); c.quadraticCurveTo(b, .036 * S, b - .05 * S, .036 * S); c.quadraticCurveTo(a + .5 * S, .034 * S, a + .30 * S, .014 * S); c.lineTo(a + .03 * S, .012 * S); c.lineTo(a, .022 * S); c.closePath(); c.fill(); c.restore(); }
+  else if (!o.free) line(c, [g, e], light() ? '#475569' : '#cbd5e1', 2.4); turned(c, 'top', 0, 0, 0, x, y, S, th); if (!bat && !o.free) sphere(c, e[0], e[1], Math.max(8, .062 * S), '#59626f'); return { g: g, e: e };
 }
+function deg(v) { return d0(Math.round(v) || 0) + '°'; }
 
-/* A second set of plot axes sharing one canvas.  Constructing another Axes
-   on the same element resets cv.width, which blanks everything already
-   drawn and re-scales the context -- so build a view that borrows the
-   context instead of taking the canvas over. */
-function sub(ax, pl, pt, pr, pb) {
-  var v = Object.create(Axes.prototype);
-  v.cv = ax.cv; v.c = ax.c; v.o = {};
-  v.W = ax.W; v.H = ax.H; v.portrait = ax.portrait;
-  v.pl = pl; v.pt = pt; v.pr = pr; v.pb = pb;
-  v.setRange(0, 1, 0, 1);
-  return v;
+/* ============================================================
+   THE MUSCLE MODEL: one place for every curve of the lecture
+   ============================================================ */
+function MC() { var K = C(); return { l: K.BLUE, v: K.ACC, t: K.GRN, a: K.ORG, p: K.VIO, m: light() ? '#a63d33' : '#d9695d' }; }
+function curve(ax, f, a, b, o) { var L = [], i; for (i = 0; i <= 120; i++) { var x = a + (b - a) * i / 120; L.push([x, f(x)]); } ax.poly(L, o); }
+function txt(c, s, x, y, w, o) { var a = s.split(' '), l = '', n = 0; a.forEach(function (q) { if (l && wtext(c, l + ' ' + q, o.size) > w) { label(c, l, x, y + n * o.size * 1.35, o); l = q; n++; } else l = l ? l + ' ' + q : q; }); label(c, l, x, y + n * o.size * 1.35, o); return n + 1; }
+
+/* ---------------- pictures: a sarcomere, a muscle belly, the arm ---------- */
+/* a muscle belly between two points, with tendons. w is the half width at rest, L0 the rest length: it gets thicker when it gets shorter */
+function belly(c, a, b, w, o) {
+  o = o || {}; var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), t0 = o.t0 == null ? .10 : o.t0, t1 = o.t1 == null ? .22 : o.t1, l = L * (1 - t0 - t1), W = w * Math.sqrt(Math.max(.4, (o.rest || l) / l)), Q = MC(), i; c.save(); if (o.alpha != null) c.globalAlpha = o.alpha; c.translate(a[0], a[1]); c.rotate(Math.atan2(dy, dx)); c.strokeStyle = light() ? '#e9e2d2' : '#d8d2c4'; c.lineCap = 'round'; c.lineWidth = o.tw || 7; c.beginPath(); c.moveTo(0, 0); c.lineTo(L * t0 + 6, 0); c.moveTo(L * (1 - t1) - 6, 0); c.lineTo(L, 0); c.stroke(); c.strokeStyle = 'rgba(90,80,60,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, (o.tw || 7) / 2); c.lineTo(L * t0, (o.tw || 7) / 2); c.moveTo(L * (1 - t1), (o.tw || 7) / 2); c.lineTo(L, (o.tw || 7) / 2); c.stroke();
+  var g = c.createLinearGradient(0, -W, 0, W); g.addColorStop(0, shade('#b5483c', .18)); g.addColorStop(.4, '#b5483c'); g.addColorStop(1, shade('#b5483c', -.35)); var x0 = L * t0, x1 = L * (1 - t1), path = function (k) { c.beginPath(); c.moveTo(x0, 0); c.bezierCurveTo(x0 + l * .22, -W * 1.33 * k, x1 - l * .22, -W * 1.33 * k, x1, 0); c.bezierCurveTo(x1 - l * .22, W * 1.33 * k, x0 + l * .22, W * 1.33 * k, x0, 0); }; c.fillStyle = g; path(1); c.fill(); c.strokeStyle = 'rgba(255,235,225,' + (W < 18 ? .22 : .35) + ')'; c.lineWidth = Math.min(1.4, Math.max(.6, W * .04)); for (i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(x0, 0); c.bezierCurveTo(x0 + l * .22, W * 1.33 * i / 5, x1 - l * .22, W * 1.33 * i / 5, x1, 0); c.stroke(); } c.restore();
 }
+/* the arm: f is the bend of the elbow in degrees (0 straight). Gives the points and the geometry of the muscle, in metres and in pixels */
 
-/* A centred caption that wraps to the canvas width instead of running off
-   both edges, which is what every long footer line did in portrait.  Draws
-   upwards from `y` so the last line sits where a single line would have,
-   and returns the y of the topmost line it drew. */
-function wrapLabel(c, txt, x, y, maxW, o) {
-  o = o || {};
-  var size = o.size || 11, lh = o.lh || size * 1.45;
-  c.save();
-  c.font = (o.weight || 600) + ' ' + size + 'px ui-sans-serif,system-ui,sans-serif';
-  var words = String(txt).split(' '), lines = [], cur = '';
-  for (var i = 0; i < words.length; i++) {
-    var t = cur ? cur + ' ' + words[i] : words[i];
-    if (c.measureText(t).width > maxW && cur) { lines.push(cur); cur = words[i]; }
-    else cur = t;
-  }
-  if (cur) lines.push(cur);
-  c.restore();
-  var y0 = y - (lines.length - 1) * lh;
-  lines.forEach(function (ln, k) {
-    label(c, ln, x, y0 + k * lh, { size: size, color: o.color, weight: o.weight || 600,
-                                   align: o.align || 'center', plate: o.plate });
-  });
-  return y0;
+
+/* force red, moment arm orange, moment violet, the other force blue, internal (muscles) green */
+function QT() { var K = C(); return { f: K.ACC, d: K.ORG, t: K.VIO, l: K.BLUE, m: K.GRN }; }
+function ink3() { return light() ? '#5b6675' : '#9fb0c6'; }
+function steel(c, x, y, w, h, r) { c.save(); var g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, light() ? '#9fb0c2' : '#7f92ab'); g.addColorStop(.35, light() ? '#d5dee8' : '#a9bacf'); g.addColorStop(1, light() ? '#76879a' : '#566a84'); c.fillStyle = g; c.beginPath(); c.roundRect(x, y, w, h, r == null ? 5 : r); c.fill(); c.restore(); }
+function pinD(c, x, y, r) { var K = C(); c.save(); c.fillStyle = K.INK; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = light() ? '#fff' : '#0f1a2c'; c.beginPath(); c.arc(x, y, r * .42, 0, 7); c.fill(); c.restore(); }
+/* the foot of the perpendicular from p onto the line through a with direction u (a unit vector) */
+function footOf(p, a, u) { var t = (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]; return [a[0] + u[0] * t, a[1] + u[1] * t]; }
+function rightA(c, f, p, u, s, col) { var d = [p[0] - f[0], p[1] - f[1]], L = Math.hypot(d[0], d[1]); if (L < s * 1.6) return; d = [d[0] / L * s, d[1] / L * s]; line(c, [[f[0] + d[0], f[1] + d[1]], [f[0] + d[0] + u[0] * s, f[1] + d[1] + u[1] * s], [f[0] + u[0] * s, f[1] + u[1] * s]], col, 1.8); }
+/* a turning arrow about x, y: sg +1 counterclockwise, -1 clockwise; a0 is where its middle is */
+function curl2(c, x, y, r, sg, col, w, mid) { mid = mid == null ? Math.PI / 2 : mid; var h = 1.05; bow(c, x, y, r, mid - sg * h, mid + sg * h, col, w, true); }
+
+
+function pills(c, names, i, x0, x1, y, h, sz) { var K = C(), n = names.length, w = (x1 - x0) / n; names.forEach(function (q, k) { c.save(); c.fillStyle = k === i ? K.ACC : tint(ink3(), .16); c.beginPath(); c.roundRect(x0 + k * w + 3, y, w - 6, h, h / 2); c.fill(); c.restore(); label(c, q, x0 + (k + .5) * w, y + h / 2 + 1, { size: sz, align: 'center', color: k === i ? '#fff' : K.INK }); }); }
+function cgm(c, x, y, r) { var K = C(), i; c.save(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = '#0f172a'; for (i = 0; i < 2; i++) { c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, i * Math.PI, i * Math.PI + Math.PI / 2); c.closePath(); c.fill(); } c.strokeStyle = K.INK; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.restore(); }
+function turnable(node, b, V, x0, y0, x1, y1, redraw) {
+  var cv = b.cv, a0 = V.az, t0 = V.tl, hold = null, inside = function (e) { var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * b.W, y = (e.clientY - r.top) / r.height * b.H; return x >= x0 && x <= x1 && y >= y0 && y <= y1; };
+  cv.style.touchAction = 'pan-y'; cv.setAttribute('data-prevent-swipe', ''); cv.tabIndex = 0; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'A figure in space that turns: drag it, or use the arrow keys');
+  cv.addEventListener('pointerdown', function (e) { if (!inside(e)) return; hold = [e.clientX, e.clientY, V.az, V.tl]; V.hand = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} cv.style.cursor = 'grabbing'; e.stopPropagation(); if (e.pointerType === 'mouse') e.preventDefault(); });
+  cv.addEventListener('pointermove', function (e) { if (!hold) { cv.style.cursor = inside(e) ? 'grab' : ''; return; } var w = cv.getBoundingClientRect().width / b.W; V.az = hold[2] - (e.clientX - hold[0]) / w * .009; if (e.pointerType === 'mouse') V.tl = Math.max(.05, Math.min(1.45, hold[3] + (e.clientY - hold[1]) / w * .007)); redraw(); e.stopPropagation(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { cv.addEventListener(t, function () { hold = null; cv.style.cursor = ''; }); });
+  cv.addEventListener('keydown', function (e) { var k = { ArrowLeft: [.1, 0], ArrowRight: [-.1, 0], ArrowUp: [0, -.08], ArrowDown: [0, .08] }[e.key]; if (!k) return; V.hand = true; V.az += k[0]; V.tl = Math.max(.05, Math.min(1.45, V.tl + k[1])); redraw(); e.preventDefault(); e.stopPropagation(); });
+  V.home = function () { V.hand = false; V.az = a0; V.tl = t0; };
 }
-/* ================= the anthropometry table, and bodies ================= */
-var CD = window.COFG17 || null;
-
-/* Winter's table rows by key, so nothing carries a second copy of a number
-   that is printed on slide 15. */
-var WT = {};
-if (CD) CD.winter.forEach(function (r) { WT[r[0]] = {
-  key: r[0], name: r[1], def: r[2], m: r[3],
-  cmP: r[4], cmD: r[5], kCg: r[6], kP: r[7], kD: r[8], dens: r[9] }; });
-
-function nsub() { return CD ? CD.subs.length : 0; }
-/* NOT `seg` -- that name belongs to the segmented control in _head.js, and
-   shadowing it here would break every widget's controls silently. */
-function segRow(k) { return WT[k]; }
-
-/* The sixteen segments that make a whole body. The limbs are counted on
-   both sides, and the fractions sum to 1.000 -- the self-test checks it. */
-var LIMB = [['thigh', 'hip', 'knee'], ['leg', 'knee', 'ank'], ['foot', 'ank', 'toe'],
-            ['upperarm', 'sh', 'el'], ['forearm', 'el', 'wr']];
-
-/* A pose is a flat dictionary of joint names to [x, y, z] in centimetres,
-   x forward, y up from the floor, z to the subject's right. `bodyParts`
-   puts the table on a pose and returns one entry per segment; `bodyCoM`
-   reduces those to the whole-body centre of gravity. Both take the pose
-   rather than a subject, so a posed figure and a measured one go through
-   exactly the same arithmetic. */
-function lerp3(a, b, t) {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+function sole(c, x, y, L, side, a, col, al) { c.save(); c.translate(x, y); c.rotate(side * a * DEG); c.scale(L, L * side); c.beginPath(); c.moveTo(.0, 0); c.bezierCurveTo(-.02, -.13, .12, -.15, .25, -.125); c.bezierCurveTo(.42, -.09, .5, -.10, .62, -.155); c.bezierCurveTo(.78, -.20, .93, -.16, .985, -.05); c.bezierCurveTo(1.02, .04, .9, .14, .74, .165); c.bezierCurveTo(.55, .185, .42, .13, .28, .135); c.bezierCurveTo(.1, .14, .01, .10, 0, 0); c.closePath(); c.globalAlpha = al == null ? .30 : al; c.fillStyle = col; c.fill(); c.globalAlpha = 1; c.lineWidth = 2.2 / L; c.strokeStyle = col; c.stroke(); c.restore(); }
+function barEx(c, x, y, k, th, F, o) {
+  var K = C(), Q = QT(), p = o.p, sz = o.sz, L = 3 * k, top = [x, y - L], d = [Math.cos(th), Math.sin(th)], A = F / 75 * (p ? 92 : 124); steel(c, x - (p ? 8 : 11), y - L - 8, p ? 16 : 22, L + 16, 7); c.save(); line(c, [[top[0] - d[0] * (A + 20), top[1] - d[1] * (A + 20)], [top[0] + d[0] * L * 1.0, top[1] + d[1] * L * 1.0]], K.MUT, 1.8, [7, 6]); line(c, [[top[0] - A * 1.1, top[1]], [top[0], top[1]]], K.MUT, 1.4, [4, 5]); c.restore();
+  var arcL = function () { if (th < .10) return; bow(c, top[0], top[1], p ? 46 : 62, Math.PI, Math.PI - th, K.INK, 2, false); var r = th < .33 ? (p ? 108 : 146) : (p ? 66 : 88); label(c, deg(th / DEG), top[0] - r * Math.cos(th / 2), top[1] - r * Math.sin(th / 2), { size: sz - 1, align: 'center' }); };
+  if (o.dist) { var f = footOf([x, y], top, d); line(c, [[x, y], f], Q.d, p ? 5 : 7); rightA(c, f, [x, y], d, p ? 11 : 15, Q.d); subt(c, ['d', '⊥', o.dv || ''], (x + f[0]) / 2 + 18, (y + f[1]) / 2 + 14, { size: sz + 3, color: Q.d, plate: true }); }
+  if (o.comp) { arrow(c, top[0] - A * Math.cos(th), top[1], top[0] - (p ? 8 : 11), top[1], { color: Q.m, width: p ? 6 : 9 }); if (Math.abs(Math.sin(th)) > .08) arrow(c, top[0] - A * Math.cos(th), top[1] - A * Math.sin(th), top[0] - A * Math.cos(th), top[1], { color: ink3(), width: p ? 5 : 7 }); subt(c, ['F', '⊥'], top[0] - A * Math.cos(th) * .5 - (p ? 6 : 8), top[1] + (p ? 20 : 26), { size: sz + 3, align: 'center', color: Q.m }); subt(c, ['F', '∥'], top[0] - A * Math.cos(th) - (p ? 30 : 38), top[1] - A * Math.sin(th) / 2, { size: sz + 1, color: ink3() }); }
+  arrow(c, top[0] - d[0] * A, top[1] - d[1] * A, top[0], top[1], { color: Q.f, width: p ? 6 : 9 }); label(c, d0(F) + ' N', top[0] - d[0] * A - (p ? 4 : 6), top[1] - d[1] * A - (p ? 16 : 20), { size: sz + 2, align: 'center', color: Q.f }); if (o.len !== false) { var xx = x + (p ? 26 : 36) * (o.side || -1); span(c, xx, y, xx, y - L, K.INK); label(c, '3 m', xx + 12 * (o.side || -1), y - L * .45, { size: sz + 1, align: (o.side || -1) < 0 ? 'right' : 'left', plate: true }); } arcL(); pinD(c, x, y, p ? 8 : 11); label(c, 'O', x + (p ? 16 : 22), y + (p ? 14 : 18), { size: sz + 2 }); return top;
 }
-function bodyParts(J) {
-  var out = [];
-  ['R', 'L'].forEach(function (sd) {
-    LIMB.forEach(function (q) {
-      var s = WT[q[0]];
-      out.push({ n: s.name + ' ' + sd, k: q[0], m: s.m,
-                 a: J[q[1] + sd], b: J[q[2] + sd],
-                 p: lerp3(J[q[1] + sd], J[q[2] + sd], s.cmP) });
-    });
-    out.push({ n: 'Hand ' + sd, k: 'hand', m: WT.hand.m,
-               a: J['wr' + sd], b: J['hand' + sd], p: J['hand' + sd] });
-  });
-  out.push({ n: 'Trunk', k: 'trunk', m: WT.trunk.m, a: J.pelvis, b: J.shoulder,
-             p: lerp3(J.pelvis, J.shoulder, WT.trunk.cmP) });
-  out.push({ n: 'Head + neck', k: 'headneck', m: WT.headneck.m, a: J.neck, b: J.ear,
-             p: lerp3(J.neck, J.ear, WT.headneck.cmP) });
-  return out;
-}
-function bodyCoM(parts, upto) {
-  var n = (upto == null) ? parts.length : upto;
-  var m = 0, x = 0, y = 0, z = 0;
-  for (var i = 0; i < n; i++) {
-    var q = parts[i];
-    m += q.m; x += q.m * q.p[0]; y += q.m * q.p[1]; z += q.m * q.p[2];
-  }
-  return m > 0 ? { m: m, p: [x / m, y / m, z / m] } : { m: 0, p: [0, 0, 0] };
-}
+/* ---------------- for the bodies in space ------------------------------- */
+/* a value that goes from one to the next: K is [[seconds, value], …], still in between when two values are the same */
+function keyE(s, K) { if (s <= K[0][0]) return K[0][1]; for (var i = 1; i < K.length; i++) if (s <= K[i][0]) return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * ease((s - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; }
+/* the round floor under somebody who can be turned */
+function disc(c, x, y, r, tl) { c.save(); c.fillStyle = flat('g'); c.strokeStyle = C().GRID; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y, r, Math.max(4, r * Math.sin(tl)), 0, 0, 7); c.fill(); c.stroke(); c.restore(); }
+/* the sign for something that can be turned by hand */
+function handSign(c, x, y, r) { var K = C(); c.save(); c.globalAlpha = .75; c.strokeStyle = K.MUT; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, r, r * .36, 0, .5, Math.PI * 2 - .9); c.stroke(); var a = Math.PI * 2 - .9, px = x + r * Math.cos(a), py = y + r * .36 * Math.sin(a); c.fillStyle = K.MUT; c.beginPath(); c.moveTo(px + 7, py + 5); c.lineTo(px - 7, py - 3); c.lineTo(px + 4, py - 9); c.fill(); c.restore(); }
+/* rows of numbers: [[text, text, …], …], xs the right edges (the first column is at the left edge) */
+function rows(c, R, xs, y, h, o) { var K = C(); R.forEach(function (r, i) { var Y = y + i * h; if (o.hl === i) { c.save(); c.fillStyle = tint(o.col || K.ACC, light() ? .14 : .26); c.beginPath(); c.roundRect(xs[0] - 8, Y - h / 2 + 1, xs[xs.length - 1] - xs[0] + 18, h - 2, 6); c.fill(); c.restore(); } r.forEach(function (t, j) { label(c, t, xs[j], Y, { size: o.size, align: j ? 'right' : 'left', color: i === 0 && o.head ? K.MUT : o.cols && o.cols[j] && i ? o.cols[j] : K.INK, weight: i === 0 && o.head || j === 0 || o.hl === i ? '700' : '600' }); }); if (i === 0 && o.head) line(c, [[xs[0], Y + h / 2], [xs[xs.length - 1], Y + h / 2]], K.GRID, 1.6); }); }
+function mark(c, P, r) { cgm(c, P.com[0], P.com[1], r); }
 
-/* a deep copy of a measured pose, so a widget can bend it without
-   disturbing the data everything else reads */
-function clonePose(J) {
-  var o = {};
-  for (var k in J) if (J.hasOwnProperty(k)) o[k] = J[k].slice();
-  return o;
-}
-
-/* rotate `names` about `pivot` in the plane `pl` ('sag' = x–y, 'front' =
-   z–y, 'top' = x–z), by `a` radians */
-function rotAbout(J, pivot, names, a, pl) {
-  var o = J[pivot], ca = Math.cos(a), sa = Math.sin(a);
-  var i = pl === 'front' ? 2 : 0, j = pl === 'top' ? 2 : 1;
-  names.forEach(function (n) {
-    var p = J[n], u = p[i] - o[i], v = p[j] - o[j];
-    p[i] = o[i] + u * ca - v * sa;
-    p[j] = o[j] + u * sa + v * ca;
-  });
-}
-
-/* every joint distal to a given one, for the limb chains */
-var DISTAL = {
-  shR: ['elR', 'wrR', 'handR'], elR: ['wrR', 'handR'], wrR: ['handR'],
-  shL: ['elL', 'wrL', 'handL'], elL: ['wrL', 'handL'], wrL: ['handL'],
-  hipR: ['kneeR', 'ankR', 'toeR', 'heelR'], kneeR: ['ankR', 'toeR', 'heelR'],
-  hipL: ['kneeL', 'ankL', 'toeL', 'heelL'], kneeL: ['ankL', 'toeL', 'heelL']
-};
-
-/* the stick body, in whichever plane */
-var BONES = [['hipR', 'kneeR'], ['kneeR', 'ankR'], ['ankR', 'heelR'], ['heelR', 'toeR'],
-             ['ankR', 'toeR'],
-             ['hipL', 'kneeL'], ['kneeL', 'ankL'], ['ankL', 'heelL'], ['heelL', 'toeL'],
-             ['ankL', 'toeL'],
-             ['hipR', 'hipL'], ['pelvis', 'shoulder'], ['shR', 'shL'],
-             ['shR', 'elR'], ['elR', 'wrR'], ['wrR', 'handR'],
-             ['shL', 'elL'], ['elL', 'wrL'], ['wrL', 'handL'],
-             ['shoulder', 'neck'], ['neck', 'ear']];
-
-/* the inverse of Axes.X / Axes.Y, for turning a pointer position back into
-   the units of the problem */
-function invX(a, px) {
-  return a.xmin + (px - a.pl) / (a.W - a.pl - a.pr) * (a.xmax - a.xmin);
-}
-function invY(a, py) {
-  return a.ymin + (a.H - a.pb - py) / (a.H - a.pt - a.pb) * (a.ymax - a.ymin);
-}
-
-function pr2(q, plane) { return plane === 'front' ? [q[2], q[1]] : [q[0], q[1]]; }
-
-function drawBody(c, J, sc, plane, o) {
-  o = o || {};
-  c.save();
-  c.strokeStyle = o.color || C().INK; c.lineWidth = o.width || 4;
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  if (o.dash) c.setLineDash(o.dash);
-  BONES.forEach(function (e) {
-    if (!J[e[0]] || !J[e[1]]) return;
-    var a = pr2(J[e[0]], plane), b = pr2(J[e[1]], plane);
-    c.beginPath(); c.moveTo(sc.X(a[0]), sc.Y(a[1]));
-    c.lineTo(sc.X(b[0]), sc.Y(b[1])); c.stroke();
-  });
-  /* the head, as a circle on the neck-to-ear line */
-  var n = pr2(J.neck, plane), e2 = pr2(J.ear, plane);
-  var hr = Math.hypot(e2[0] - n[0], e2[1] - n[1]) * 0.62;
-  c.beginPath();
-  c.arc(sc.X(e2[0]), sc.Y(e2[1] + hr * 0.35), Math.max(3, sc.L(hr)), 0, 7);
-  c.stroke();
-  c.restore();
-}
-
-/* ======================================================================
-   1. COFG1D — the weighted average, and why it is the balance point
-
-   His slides 4, 6, 7 and 8.  One figure does all four, because they are
-   one idea told twice: Σ(m·r)/Σm locates the centre of gravity, and the
-   reason that formula is the right one is that the net torque about the
-   answer is zero.  The figure computes both, so the second is a result
-   rather than an assertion.
-
-   Drag the masses.  His two presets are the three equal masses from slide
-   4 (which come out at 3 m whether they are spread out or stacked) and the
-   thigh-leg-foot limb from slide 8 (0.39 m) -- whose masses, 10, 4.65 and
-   1.45 kg, are Winter's fractions for a 100 kg person, which is the
-   connection the deck makes explicit on the table slide.
-   ====================================================================== */
-D.register('cofg1d', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var PRE = {
-    three: { n: 'Three equal masses',
-             m: [{ m: 1, r: 1 }, { m: 1, r: 3 }, { m: 1, r: 5 }],
-             lo: 0, hi: 6, unit: 'm', lab: ['A', 'B', 'C'] },
-    stack: { n: 'All three together',
-             m: [{ m: 1, r: 3 }, { m: 1, r: 3 }, { m: 1, r: 3 }],
-             lo: 0, hi: 6, unit: 'm', lab: ['A', 'B', 'C'] },
-    limb:  { n: 'Thigh, leg, foot',
-             m: [{ m: 10, r: 0.50 }, { m: 4.65, r: 0.25 }, { m: 1.45, r: 0.10 }],
-             lo: 0, hi: 0.6, unit: 'm', lab: ['thigh', 'leg', 'foot'] }
-  };
-  var S = { pre: 'three', torque: 0, drag: -1 };
-  var M = PRE.three.m.map(function (q) { return { m: q.m, r: q.r }; });
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1040, h: port ? 440 : 330,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  function cfg() { return PRE[S.pre]; }
-  function cofg() {
-    var sm = 0, sr = 0;
-    M.forEach(function (q) { sm += q.m; sr += q.m * q.r; });
-    return { m: sm, r: sm > 0 ? sr / sm : 0 };
-  }
-  /* the net torque of the weights about a point: Σ m g (r − p), signed so
-     that a mass to the right of the point turns the bar one way and a mass
-     to the left the other */
-  function netT(p) {
-    var t = 0;
-    M.forEach(function (q) { t += q.m * 9.81 * (q.r - p); });
-    return t;
-  }
-
-  var geo = null;
-  function draw() {
-    var K = C(), P = cfg(), g = cofg();
-    ax.clear();
-    var barY = port ? 150 : 132;
-    var x0 = 70, x1 = ax.W - 70, w = x1 - x0;
-    var X = function (r) { return x0 + (r - P.lo) / (P.hi - P.lo) * w; };
-    geo = { X: X, barY: barY, x0: x0, x1: x1 };
-
-    /* the bar */
-    c.save(); c.strokeStyle = K.INK; c.lineWidth = 5; c.lineCap = 'butt';
-    c.beginPath(); c.moveTo(x0 - 18, barY); c.lineTo(x1 + 18, barY); c.stroke();
-    c.restore();
-    /* a scale along it */
-    var step = (P.hi - P.lo) > 2 ? 1 : 0.1;
-    for (var t = P.lo; t <= P.hi + 1e-9; t += step) {
-      c.save(); c.strokeStyle = K.GRID; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(X(t), barY + 3); c.lineTo(X(t), barY + 10); c.stroke();
-      c.restore();
-      label(c, fmt(t, step < 1 ? 1 : 0), X(t), barY + 22, { size: 10.5, color: K.MUT });
-    }
-    label(c, 'distance from the left-hand end (' + P.unit + ')',
-          (x0 + x1) / 2, barY + 42, { size: 11.5, color: K.MUT });
-
-    /* the masses, as blocks standing on the bar */
-    var mx = Math.max.apply(null, M.map(function (q) { return q.m; }));
-    M.forEach(function (q, i) {
-      var bw = port ? 26 : 34, bh = 12 + 30 * (q.m / mx);
-      var cx = X(q.r);
-      c.save();
-      c.fillStyle = (S.drag === i) ? K.ACC : K.ACCFILL;
-      c.strokeStyle = K.ACC; c.lineWidth = 1.6;
-      c.fillRect(cx - bw / 2, barY - 3 - bh, bw, bh);
-      c.strokeRect(cx - bw / 2, barY - 3 - bh, bw, bh);
-      c.restore();
-      label(c, fmt(q.m, q.m < 2 ? 2 : (q.m % 1 ? 2 : 0)) + ' kg', cx, barY - 10 - bh,
-            { size: 11, color: K.ACC, weight: 700 });
-      label(c, P.lab[i], cx, barY - 26 - bh, { size: 10.5, color: K.MUT });
-      /* its weight, and its moment arm about the answer */
-      if (S.torque) {
-        c.save(); c.strokeStyle = K.VIO; c.lineWidth = 1.4; c.setLineDash([4, 3]);
-        c.beginPath(); c.moveTo(cx, barY); c.lineTo(X(g.r), barY); c.stroke();
-        c.restore();
-      }
-    });
-
-    /* the answer */
-    var gx = X(g.r);
-    c.save(); c.strokeStyle = K.GRN; c.lineWidth = 2; c.setLineDash([5, 4]);
-    c.beginPath(); c.moveTo(gx, barY - 86); c.lineTo(gx, barY + 34); c.stroke();
-    c.restore();
-    c.save(); c.fillStyle = K.GRN;
-    c.beginPath();
-    c.moveTo(gx, barY + 6); c.lineTo(gx - 13, barY + 30); c.lineTo(gx + 13, barY + 30);
-    c.closePath(); c.fill(); c.restore();
-    label(c, 'centre of gravity  ' + fmt(g.r, P.hi > 2 ? 2 : 3) + ' ' + P.unit,
-          gx, barY - 96, { size: 13, color: K.GRN, weight: 700, plate: true });
-
-    /* the arithmetic, written out the way his slide writes it */
-    var ty = barY + 76;
-    var num = M.map(function (q) {
-      return '(' + fmt(q.m, q.m % 1 ? 2 : 0) + ')(' + fmt(q.r, P.hi > 2 ? 0 : 2) + ')';
-    }).join(' + ');
-    var den = M.map(function (q) { return fmt(q.m, q.m % 1 ? 2 : 0); }).join(' + ');
-    if (!S.torque) {
-      label(c, 'CofG  =  Σ(m · r) ÷ Σm', ax.W / 2, ty,
-            { size: 13.5, weight: 700, color: K.INK });
-      label(c, '=  ( ' + num + ' )  ÷  ( ' + den + ' )', ax.W / 2, ty + 22,
-            { size: 12.5, color: K.MUT });
-      label(c, '=  ' + fmt(g.r, P.hi > 2 ? 2 : 3) + ' ' + P.unit,
-            ax.W / 2, ty + 44, { size: 13.5, weight: 700, color: K.GRN });
-    } else {
-      var tt = netT(g.r);
-      var terms = M.map(function (q) {
-        return '(' + fmt(q.m, q.m % 1 ? 2 : 0) + ')(−9.81)(' +
-               minus(fmt(q.r - g.r, 2)) + ')';
-      }).join(' + ');
-      label(c, 'Σ torque about the centre of gravity  =  Σ m g (r − r_cofg)',
-            ax.W / 2, ty, { size: 13, weight: 700, color: K.INK });
-      label(c, '=  ' + terms, ax.W / 2, ty + 21, { size: 11.5, color: K.MUT });
-      label(c, '=  ' + fmt(Math.abs(tt) < 5e-3 ? 0 : tt, 2) + ' N·m',
-            ax.W / 2, ty + 43, { size: 13.5, weight: 700,
-                                 color: Math.abs(tt) < 5e-3 ? K.GRN : K.ACC });
-    }
-
-    label(c, S.torque
-          ? 'the torques balance here and nowhere else — that is what makes it the balance point'
-          : 'drag a block along the bar · the answer is the mean position weighted by mass',
-          ax.W / 2, ax.H - 12, { size: 11.5, color: K.MUT });
-  }
-
-  /* --- dragging ------------------------------------------------------- */
-  function hit(ev) {
-    var r = u.cv.getBoundingClientRect();
-    var px = (ev.clientX - r.left) / r.width * ax.W;
-    var py = (ev.clientY - r.top) / r.height * ax.H;
-    if (!geo || Math.abs(py - geo.barY) > 80) return -1;
-    var best = -1, bd = 36;
-    M.forEach(function (q, i) {
-      var d = Math.abs(geo.X(q.r) - px);
-      if (d < bd) { bd = d; best = i; }
-    });
-    return best;
-  }
-  function move(ev) {
-    if (S.drag < 0) return;
-    var P = cfg(), r = u.cv.getBoundingClientRect();
-    var px = (ev.clientX - r.left) / r.width * ax.W;
-    var v = P.lo + (px - geo.x0) / (geo.x1 - geo.x0) * (P.hi - P.lo);
-    M[S.drag].r = Math.max(P.lo, Math.min(P.hi, Math.round(v * 100) / 100));
-    draw();
-  }
-  u.cv.setAttribute('data-prevent-swipe', '1');
-  u.cv.style.touchAction = 'none';
-  u.cv.addEventListener('pointerdown', function (ev) {
-    var i = hit(ev);
-    if (i < 0) return;
-    S.drag = i; u.cv.setPointerCapture(ev.pointerId); ev.preventDefault(); draw();
-  });
-  u.cv.addEventListener('pointermove', move);
-  ['pointerup', 'pointercancel'].forEach(function (e) {
-    u.cv.addEventListener(e, function () { S.drag = -1; draw(); });
-  });
-
-  u.ctl.className = 'ictls g2';
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['three', 'Three equal masses'], ['stack', 'Stacked'],
-                     ['limb', 'Thigh, leg, foot']], S.pre, function (v) {
-    S.pre = v;
-    M = PRE[v].m.map(function (q) { return { m: q.m, r: q.r }; });
-    draw();
-  }));
-  keepOut(seg(ctlRow(u.ctl), [[0, 'The formula'], [1, 'The torques about it']],
-               S.torque, function (v) { S.torque = +v; draw(); }));
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'The centre of gravity is the <b>mean position of the mass</b>. Spread the ' +
-    'three equal masses out or stack them in one place and the answer is the same 3 m, which ' +
-    'is the clue that only the <em>weighted mean</em> matters. Then press <b>The torques ' +
-    'about it</b>: the turning effects of the three weights cancel at that point and nowhere ' +
-    'else. That is why it is the balance point.';
-  node._draw = draw;
-  draw();
+/* ============================================================
+   THREE POSES, ONE POINT
+   ============================================================ */
+D.register('poses', function (node) {
+  var b = fig(node, 660, 560, 430, 470, false), ax = b.ax, V = { az: 0, tl: .05 }, now = 1;
+  plays(node, function (s) {
+    now = s; var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, t = still() ? 4 : s % 10.6, u = keyE(t, [[0, 0], [1.8, 0], [3.3, .5], [5.2, .5], [6.7, 1], [8.8, 1], [10.4, 0]]), S = p ? 178 : 220, gy = H - (p ? 30 : 34), x = W * .46, P; ax.clear(); disc(c, x, gy, S * .95, V.tl); P = guy(c, 'poses', u, x, gy, S, { az: V.az, tl: V.tl, floor: gy });
+    line(c, [[P.com[0], P.com[1]], [P.com[0], gy]], Q.f, 2, [7, 6]); arrow(c, P.com[0], P.com[1], P.com[0], P.com[1] + (p ? 74 : 92), { color: Q.f, width: p ? 6 : 8 }); label(c, 'mg', P.com[0] + (p ? 10 : 14), P.com[1] + (p ? 72 : 90), { size: sz, color: Q.f, plate: true }); mark(c, P, p ? 11 : 14);
+    var tx = W - (p ? 8 : 14), ty = p ? 20 : 30; label(c, 'centre of gravity', tx, ty, { size: sz, align: 'right' }); line(c, [[tx - (p ? 74 : 92), ty + (p ? 12 : 15)], [P.com[0] + (p ? 13 : 17), P.com[1] - (p ? 7 : 9)]], K.INK, 1.6); handSign(c, p ? 30 : 38, H - (p ? 24 : 30), p ? 18 : 22);
+  }, 1);
+  turnable(node, b, V, 0, 0, b.W, b.H, function () { node._draw(); });
 });
-
-
-/* ======================================================================
-   2. COFG2D — the same sum, twice
-
-   His slide 9.  Two dimensions is not a new idea, it is the one-dimensional
-   calculation run once for x and once for y, and the figure says so by
-   drawing both sums beside the axes they belong to.
-
-   The numbers are his: thigh 10 kg at (15, 46), leg 4.65 kg at (19, 25),
-   foot 1.45 kg at (27, 5), in centimetres.  His slide stops at the formula;
-   the answer is (17.2, 36.2).
-   ====================================================================== */
-D.register('cofg2d', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var P0 = [{ n: 'thigh', m: 10,   x: 15, y: 46 },
-            { n: 'leg',   m: 4.65, x: 19, y: 25 },
-            { n: 'foot',  m: 1.45, x: 27, y: 5 }];
-  var M = P0.map(function (q) { return { n: q.n, m: q.m, x: q.x, y: q.y }; });
-  var S = { drag: -1, show: 'both' };
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1000, h: port ? 520 : 380,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  function cofg() {
-    var sm = 0, sx = 0, sy = 0;
-    M.forEach(function (q) { sm += q.m; sx += q.m * q.x; sy += q.m * q.y; });
-    return { m: sm, x: sx / sm, y: sy / sm };
-  }
-
-  var geo = null;
-  function draw() {
-    var K = C(), g = cofg();
-    ax.clear();
-    var pw = port ? ax.W - 20 : ax.W * 0.52;
-    var a2 = sub(ax, 54, 26, ax.W - pw + 14, port ? ax.H * 0.46 : 76);
-    a2.setRange(0, 44, 0, 56);
-    a2.frame({ grid: true, xticks: [0, 10, 20, 30, 40], yticks: [0, 10, 20, 30, 40, 50],
-               yfmt: function (v) { return v.toFixed(0); } });
-    geo = a2;
-
-    /* the limb, joint to joint, through the three segment centres */
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 2; c.setLineDash([4, 3]);
-    c.beginPath();
-    M.forEach(function (q, i) {
-      var fn = i ? 'lineTo' : 'moveTo';
-      c[fn](a2.X(q.x), a2.Y(q.y));
-    });
-    c.stroke(); c.restore();
-
-    M.forEach(function (q, i) {
-      var r = 5 + 7 * (q.m / 10);
-      c.save();
-      c.fillStyle = S.drag === i ? K.ACC : K.ACCFILL;
-      c.strokeStyle = K.ACC; c.lineWidth = 1.8;
-      c.beginPath(); c.arc(a2.X(q.x), a2.Y(q.y), r, 0, 7); c.fill(); c.stroke();
-      c.restore();
-      label(c, q.n + '  ' + fmt(q.m, q.m % 1 ? 2 : 0) + ' kg',
-            a2.X(q.x) + r + 6, a2.Y(q.y) - 2,
-            { size: 11, align: 'left', color: K.INK, plate: true });
-      if (S.show !== 'y') {
-        c.save(); c.strokeStyle = K.BLUE; c.lineWidth = 1; c.setLineDash([3, 3]);
-        c.beginPath(); c.moveTo(a2.X(q.x), a2.Y(q.y)); c.lineTo(a2.X(q.x), a2.Y(0));
-        c.stroke(); c.restore();
-      }
-      if (S.show !== 'x') {
-        c.save(); c.strokeStyle = K.VIO; c.lineWidth = 1; c.setLineDash([3, 3]);
-        c.beginPath(); c.moveTo(a2.X(q.x), a2.Y(q.y)); c.lineTo(a2.X(0), a2.Y(q.y));
-        c.stroke(); c.restore();
-      }
-    });
-
-    /* the answer, and its two components on the axes */
-    c.save(); c.strokeStyle = K.GRN; c.lineWidth = 1.6; c.setLineDash([5, 4]);
-    c.beginPath(); c.moveTo(a2.X(g.x), a2.Y(0)); c.lineTo(a2.X(g.x), a2.Y(g.y));
-    c.lineTo(a2.X(0), a2.Y(g.y)); c.stroke(); c.restore();
-    c.save(); c.fillStyle = K.GRN; c.strokeStyle = K.PLATE; c.lineWidth = 2;
-    c.beginPath(); c.arc(a2.X(g.x), a2.Y(g.y), 8, 0, 7); c.fill(); c.stroke();
-    c.restore();
-    label(c, 'CofG', a2.X(g.x) + 12, a2.Y(g.y) - 12,
-          { size: 12.5, align: 'left', color: K.GRN, weight: 700, plate: true });
-    label(c, fmt(g.x, 1), a2.X(g.x), a2.Y(0) + 15,
-          { size: 11.5, color: K.BLUE, weight: 700, plate: true });
-    label(c, fmt(g.y, 1), a2.X(0) - 18, a2.Y(g.y),
-          { size: 11.5, color: K.VIO, weight: 700, align: 'right', plate: true });
-    label(c, 'x (cm)', (a2.pl + ax.W - a2.pr) / 2, ax.H - a2.pb + 28,
-          { size: 12, weight: 700, color: K.INK });
-
-    /* the two sums, side by side */
-    var bx = port ? 14 : ax.W - pw + 26, by = port ? ax.H * 0.52 : 44;
-    var bw = port ? ax.W - 28 : pw - 40;
-    function sum(title, key, col, y) {
-      label(c, title, bx, y, { size: 13, align: 'left', weight: 700, color: col });
-      var num = M.map(function (q) {
-        return '(' + fmt(q.m, q.m % 1 ? 2 : 0) + ')(' + fmt(q[key], 0) + ')';
-      }).join(' + ');
-      var den = M.map(function (q) { return fmt(q.m, q.m % 1 ? 2 : 0); }).join(' + ');
-      label(c, num, bx, y + 21, { size: 11, align: 'left', color: K.MUT });
-      c.save(); c.strokeStyle = K.MUT; c.lineWidth = 1;
-      c.beginPath(); c.moveTo(bx, y + 30); c.lineTo(bx + Math.min(bw, 250), y + 30);
-      c.stroke(); c.restore();
-      label(c, den, bx, y + 41, { size: 11, align: 'left', color: K.MUT });
-      label(c, '=  ' + fmt(key === 'x' ? g.x : g.y, 1) + ' cm',
-            bx, y + 62, { size: 13.5, align: 'left', weight: 700, color: col });
-    }
-    sum('CofGₓ  =  Σ(m·x) ÷ Σm', 'x', K.BLUE, by);
-    sum('CofGᵧ  =  Σ(m·y) ÷ Σm', 'y', K.VIO, by + 92);
-    label(c, 'one calculation, run once per axis — there is no two-dimensional formula',
-          bx, by + 186, { size: 11.5, align: 'left', color: K.MUT });
-
-    label(c, 'Measured · the masses are Winter’s fractions for a 100 kg person: ' +
-             'thigh 0.100, leg 0.0465, foot 0.0145',
-          ax.W / 2, ax.H - 10, { size: 11, color: K.MUT });
-  }
-
-  function hit(ev) {
-    if (!geo) return -1;
-    var r = u.cv.getBoundingClientRect();
-    var px = (ev.clientX - r.left) / r.width * ax.W;
-    var py = (ev.clientY - r.top) / r.height * ax.H;
-    var best = -1, bd = 26;
-    M.forEach(function (q, i) {
-      var d = Math.hypot(geo.X(q.x) - px, geo.Y(q.y) - py);
-      if (d < bd) { bd = d; best = i; }
-    });
-    return best;
-  }
-  u.cv.setAttribute('data-prevent-swipe', '1');
-  u.cv.style.touchAction = 'none';
-  u.cv.addEventListener('pointerdown', function (ev) {
-    var i = hit(ev);
-    if (i < 0) return;
-    S.drag = i; u.cv.setPointerCapture(ev.pointerId); ev.preventDefault(); draw();
-  });
-  u.cv.addEventListener('pointermove', function (ev) {
-    if (S.drag < 0 || !geo) return;
-    var r = u.cv.getBoundingClientRect();
-    var px = (ev.clientX - r.left) / r.width * ax.W;
-    var py = (ev.clientY - r.top) / r.height * ax.H;
-    M[S.drag].x = Math.max(0, Math.min(44, Math.round(invX(geo, px))));
-    M[S.drag].y = Math.max(0, Math.min(56, Math.round(invY(geo, py))));
-    draw();
-  });
-  ['pointerup', 'pointercancel'].forEach(function (e) {
-    u.cv.addEventListener(e, function () { S.drag = -1; draw(); });
-  });
-
-  u.ctl.className = 'ictls g2';
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['both', 'Both axes'], ['x', 'x only'], ['y', 'y only']], S.show,
-               function (v) { S.show = v; draw(); }));
-  var rs = el('button', 'icalc-chip'); rs.textContent = 'Reset to his numbers';
-  rs.setAttribute('data-unsafe', '1');
-  rs.addEventListener('click', function () {
-    M = P0.map(function (q) { return { n: q.n, m: q.m, x: q.x, y: q.y }; }); draw();
-  });
-  row.appendChild(rs);
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Drag a segment. The x sum and the y sum are the <b>same calculation</b> run ' +
-    'on different coordinates, and neither one knows about the other — which is why the ' +
-    'centre of gravity of a limb can sit outside the limb entirely. Bend it far enough and ' +
-    'watch the green dot leave the leg.';
-  node._draw = draw;
-  draw();
-});
-
-/* ======================================================================
-   3. SEGTABLE — the anthropometry table, used rather than displayed
-
-   His slide 15 is a wall of numbers.  Every one of them is a fraction
-   waiting for a body, so this figure supplies the body: give it a mass and
-   a stature and it turns the row into the four numbers a problem actually
-   asks for -- the segment's mass, where along it the centre of gravity
-   sits measured from either end, and the moment of inertia about three
-   different axes.
-
-   It also closes the loop on his own limb example.  Set the body mass to
-   100 kg and the thigh, leg and foot masses come out at 10, 4.65 and
-   1.45 kg: the numbers on slide 8 are this table, and the figure says so.
-   ====================================================================== */
-D.register('segtable', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!CD) return;
-  var S = { k: 'thigh', M: 100, H: 170 };
-
-  /* segment lengths as a fraction of stature (Winter, Table 4.1's
-     segment-length proportions) -- the table gives the centre of mass as a
-     fraction of segment LENGTH, so a length is needed before any of it
-     becomes a distance */
-  var LEN = { hand: 0.108, forearm: 0.146, upperarm: 0.186, forearmhand: 0.254,
-              totalarm: 0.440, foot: 0.152, leg: 0.246, thigh: 0.245,
-              footleg: 0.285, totalleg: 0.530, headneck: 0.182, trunk: 0.288,
-              trunkheadneck: 0.470, hat: 0.470, hatmidrib: 0.470,
-              thorax: 0.129, abdomen: 0.097, pelvis: 0.095,
-              thorabd: 0.226, abdpelvis: 0.192, shouldermass: 0.129 };
-  var PICK = ['thigh', 'leg', 'foot', 'totalleg', 'upperarm', 'forearm', 'hand',
-              'totalarm', 'trunk', 'headneck', 'hat'];
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1020, h: port ? 560 : 360,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  function draw() {
-    var K = C(), r = WT[S.k], L = LEN[S.k] * S.H / 100;   /* metres */
-    ax.clear();
-    var m = r.m * S.M;
-
-    /* ---- the segment, drawn to scale, with the centre of gravity on it -- */
-    var bx = port ? 20 : 24, bw = port ? ax.W - 40 : ax.W * 0.46;
-    var by = port ? 52 : 70;
-    var x0 = bx + 56, x1 = bx + bw - 56;
-    c.save(); c.strokeStyle = K.INK; c.lineWidth = 7; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(x0, by + 26); c.lineTo(x1, by + 26); c.stroke();
-    c.restore();
-    [[x0, 'proximal'], [x1, 'distal']].forEach(function (q) {
-      pin(c, q[0], by + 26, 7);
-      label(c, q[1], q[0], by + 50, { size: 11, color: K.MUT });
-    });
-    var gx = x0 + (x1 - x0) * r.cmP;
-    c.save(); c.fillStyle = K.GRN; c.strokeStyle = K.PLATE; c.lineWidth = 2;
-    c.beginPath(); c.arc(gx, by + 26, 9, 0, 7); c.fill(); c.stroke(); c.restore();
-    label(c, 'centre of gravity', gx, by + 2, { size: 11.5, color: K.GRN, weight: 700 });
-    /* the two distances, from each end */
-    [[x0, gx, r.cmP, K.BLUE, by - 20, 'from the proximal end'],
-     [gx, x1, r.cmD, K.VIO, by + 68, 'from the distal end']].forEach(function (q) {
-      if (q[2] == null) return;
-      c.save(); c.strokeStyle = q[3]; c.lineWidth = 1.5;
-      c.beginPath(); c.moveTo(q[0], q[4]); c.lineTo(q[1], q[4]); c.stroke();
-      [q[0], q[1]].forEach(function (xx) {
-        c.beginPath(); c.moveTo(xx, q[4] - 5); c.lineTo(xx, q[4] + 5); c.stroke();
-      });
-      c.restore();
-      label(c, fmt(q[2], 3) + ' L  =  ' + fmt(q[2] * L * 100, 1) + ' cm',
-            (q[0] + q[1]) / 2, q[4] + (q[4] < by ? -12 : 14),
-            { size: 11.5, color: q[3], weight: 650, plate: true });
-    });
-    label(c, r.name + '  ·  ' + r.def, bx + bw / 2, by - 44,
-          { size: 12, color: K.MUT });
-    label(c, 'segment length ' + fmt(L * 100, 1) + ' cm',
-          bx + bw / 2, by + 96, { size: 11.5, color: K.MUT });
-
-    /* ------------------------- the four numbers --------------------- */
-    var px = port ? 20 : bx + bw + 24, pw = port ? ax.W - 40 : ax.W - bx - bw - 48;
-    var py = port ? by + 140 : 44;
-    function row(y, lab, val, col, note) {
-      label(c, lab, px, y, { size: 12, align: 'left', color: K.MUT });
-      label(c, val, px + pw, y, { size: 14, align: 'right', weight: 700, color: col });
-      if (note) label(c, note, px, y + 16, { size: 10.5, align: 'left', color: K.MUT });
-    }
-    row(py, 'segment mass  =  ' + fmt(r.m, 4) + ' × body mass',
-        fmt(m, m < 10 ? 2 : 1) + ' kg', K.ACC);
-    var kcg = r.kCg, kp = r.kP, kd = r.kD;
-    if (kcg != null) {
-      row(py + 44, 'I about its own centre of gravity  =  m (k L)²',
-          fmt(m * Math.pow(kcg * L, 2), 3) + ' kg·m²', K.GRN,
-          'k = ' + fmt(kcg, 3) + ' of segment length');
-      row(py + 92, 'I about the proximal end',
-          fmt(m * Math.pow(kp * L, 2), 3) + ' kg·m²', K.BLUE,
-          'k = ' + fmt(kp, 3) + '  — the parallel axis theorem, already done');
-      if (kd != null) {
-        row(py + 140, 'I about the distal end',
-            fmt(m * Math.pow(kd * L, 2), 3) + ' kg·m²', K.VIO,
-            'k = ' + fmt(kd, 3));
-      }
-    } else {
-      label(c, 'his table prints a dash for the radii of gyration of this row —',
-            px, py + 50, { size: 11.5, align: 'left', color: K.MUT });
-      label(c, 'the moment of inertia of a trunk segment is not a segment-length',
-            px, py + 68, { size: 11.5, align: 'left', color: K.MUT });
-      label(c, 'fraction, because the trunk is not a rod.',
-            px, py + 86, { size: 11.5, align: 'left', color: K.MUT });
-    }
-    if (r.dens != null) {
-      label(c, 'density ' + fmt(r.dens, 2) + ' × 10³ kg/m³' +
-               (r.dens < 1 ? '  — the thorax floats' : ''),
-            px, py + (kcg != null ? 190 : 116),
-            { size: 11, align: 'left', color: K.MUT });
-    }
-
-    /* the connection to his own worked example */
-    if (Math.abs(S.M - 100) < 0.5 && (S.k === 'thigh' || S.k === 'leg' || S.k === 'foot')) {
-      label(c, 'at 100 kg this is the ' + r.name.toLowerCase() + ' mass on his slide 8',
-            ax.W / 2, ax.H - 28, { size: 12, color: K.GRN, weight: 650 });
-    }
-    label(c, 'Winter, Table 4.1, after Dempster — the table on his slide 15, ' +
-             'with a body put into it',
-          ax.W / 2, ax.H - 10, { size: 11, color: K.MUT });
-  }
-
-  u.ctl.className = 'ictls g2';
-  var s1 = slider(u.ctl, 'Body mass', 30, 120, 1, S.M,
-                  function (v) { return fmt(v, 0) + ' kg'; },
-                  function (v) { S.M = v; draw(); });
-  var s2 = slider(u.ctl, 'Stature', 140, 200, 1, S.H,
-                  function (v) { return fmt(v, 0) + ' cm'; },
-                  function (v) { S.H = v; draw(); });
-  s1.quiet(S.M); s2.quiet(S.H);
-  var row1 = ctlRow(u.ctl);
-  keepOut(seg(row1, PICK.slice(0, 6).map(function (k) { return [k, WT[k].name]; }),
-              S.k, function (v) { S.k = v; draw(); }));
-  var row2 = ctlRow(u.ctl);
-  keepOut(seg(row2, PICK.slice(6).map(function (k) { return [k, WT[k].name]; }),
-              S.k, function (v) { S.k = v; draw(); }));
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Every number in his table is a <b>fraction waiting for a body</b>. Put one ' +
-    'in and the row becomes the four numbers a problem asks for. Leave the mass at 100 kg and ' +
-    'press thigh, leg and foot in turn: 10, 4.65 and 1.45 kg — the masses in his own ' +
-    'worked example are this table.';
-  node._draw = draw;
-  draw();
-});
-
-
-/* ======================================================================
-   4. BOARD — the reaction board
-
-   His slide 11.  One scale reading and one equation give the centre of
-   gravity of a whole person, which is the oldest measurement in the
-   lecture and still the one a student can do in an afternoon.
-
-   A warning the deck repeats out loud: his slide writes the moment
-   equation as Wp*L1 + Wb*0.5L2 + S*L2 = 0, with all three terms added.
-   Three positive terms cannot sum to zero.  The scale pushes UP while the
-   two weights pull DOWN, so one sign has to change, and the figure draws
-   the arrows so the signs are visible rather than remembered.
-   ====================================================================== */
-D.register('board', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!CD) return;
-  var S = { sub: 0, L2: 2.0, Mb: 8, arms: 0 };
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1040, h: port ? 500 : 350,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  /* The person on the board is the measured standing pose laid down, so
-     the scale reading the figure reports is the one this subject would
-     actually produce -- L1 is their own measured centre of gravity height
-     counted from the head end. */
-  function state() {
-    var s = CD.subs[S.sub];
-    var H = s.height_cm / 100;
-    /* arms overhead moves the centre of gravity toward the head, which is
-       the pivot, so L1 shrinks; the shift is computed from the table
-       rather than guessed */
-    var shift = 0;
-    if (S.arms) {
-      var armM = 2 * (WT.upperarm.m + WT.forearm.m + WT.hand.m);
-      /* each arm's centre of gravity travels about 0.60 of stature when it
-         goes from hanging beside the hip to straight overhead */
-      shift = armM * 0.60 * H;
-    }
-    var cgFromFeet = s.com_pc / 100 * H + shift;
-    var L1 = H - cgFromFeet;            /* from the head end, which is the pivot */
-    var Wp = s.mass_kg * 9.81;
-    var Wb = S.Mb * 9.81;
-    var Sr = (Wp * L1 + Wb * 0.5 * S.L2) / S.L2;   /* ΣM about O */
-    return { s: s, H: H, L1: L1, Wp: Wp, Wb: Wb, Sr: Sr,
-             cgFromFeet: cgFromFeet, pc: cgFromFeet / H * 100 };
-  }
-
-  function draw() {
-    var K = C(), q = state();
-    ax.clear();
-    var bx = 70, bw = ax.W - 140, by = port ? 150 : 128;
-    var X = function (m) { return bx + m / S.L2 * bw; };
-
-    /* the board */
-    c.save(); c.fillStyle = K.FILL2; c.strokeStyle = K.MUT; c.lineWidth = 1.4;
-    c.fillRect(bx, by, bw, 10); c.strokeRect(bx, by, bw, 10); c.restore();
-
-    /* The person, as a profile lying on the board with the head at the
-       pivot. A measured standing pose drawn flat is unreadable -- the arms
-       hang over the trunk and the whole thing crosses itself -- so the
-       body is drawn as an outline whose STATIONS are this subject's own
-       measured joint heights. Everything that enters the arithmetic is
-       measured; only the thickness of the outline is drawn. */
-    var hmax = q.s.height_cm;
-    var alongX = function (yc) {
-      return X(Math.max(0, Math.min(S.L2, (hmax - yc) / 100)));
-    };
-    var J = q.s.j;
-    var STN = [
-      [J.ear[1] + 4, 2],   [J.ear[1] - 2, 10],  [J.neck[1], 7],
-      [J.shoulder[1], 12], [(J.shoulder[1] + J.pelvis[1]) / 2, 12],
-      [J.pelvis[1], 11],   [(J.pelvis[1] + J.kneeR[1]) / 2, 9],
-      [J.kneeR[1], 7],     [(J.kneeR[1] + J.ankR[1]) / 2, 6],
-      [J.ankR[1], 5],      [J.ankR[1] - 3, 11]
-    ];
-    c.save();
-    c.fillStyle = K.FILL0; c.strokeStyle = K.MUT; c.lineWidth = 1.8;
-    c.lineJoin = 'round';
-    c.beginPath();
-    STN.forEach(function (st, i) {
-      var xx = alongX(st[0]), yy = by - 6 - st[1] * 3.2;
-      i ? c.lineTo(xx, yy) : c.moveTo(xx, yy);
-    });
-    c.lineTo(alongX(STN[STN.length - 1][0]), by - 6);
-    c.lineTo(alongX(STN[0][0]), by - 6);
-    c.closePath(); c.fill(); c.stroke();
-    c.restore();
-    /* the head */
-    c.save(); c.fillStyle = K.FILL2; c.strokeStyle = K.MUT; c.lineWidth = 1.8;
-    c.beginPath();
-    c.arc(alongX(J.ear[1] - 3), by - 6 - 11 * 3.2, 17, 0, 7);
-    c.fill(); c.stroke(); c.restore();
-    /* the arm, drawn above the trunk so it does not hide inside it */
-    c.save(); c.strokeStyle = K.MUT; c.lineWidth = 3; c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(alongX(J.shoulder[1]), by - 6 - 13 * 3.2);
-    c.lineTo(alongX(J.elR[1]), by - 6 - 15 * 3.2);
-    c.lineTo(alongX(J.wrR[1]), by - 6 - 13 * 3.2);
-    c.stroke(); c.restore();
-    /* the subject's own centre of gravity, on the body */
-    c.save(); c.fillStyle = K.PLATE; c.strokeStyle = K.ACC; c.lineWidth = 2;
-    c.beginPath(); c.arc(X(q.L1), by - 6 - 7 * 3.2, 5, 0, 7);
-    c.fill(); c.stroke(); c.restore();
-    label(c, 'c.g.', X(q.L1) + 10, by - 6 - 7 * 3.2 - 2,
-          { size: 10.5, align: 'left', color: K.ACC, plate: true });
-
-    /* the pivot */
-    c.save(); c.fillStyle = K.BLUE;
-    c.beginPath(); c.moveTo(bx, by + 10); c.lineTo(bx - 14, by + 36);
-    c.lineTo(bx + 14, by + 36); c.closePath(); c.fill(); c.restore();
-    label(c, 'O', bx - 24, by + 28, { size: 13, weight: 700, color: K.BLUE });
-
-    /* the three forces, drawn so the signs are visible */
-    function down(xx, lab, col) {
-      arrow(c, xx, by - 2, xx, by + 46, { color: col, width: 3, head: 11 });
-      label(c, lab, xx, by + 60, { size: 12.5, weight: 700, color: col, plate: true });
-    }
-    down(X(q.L1), 'Wₚ', K.ACC);
-    down(X(S.L2 / 2), 'Wᵦ', K.VIO);
-    arrow(c, X(S.L2), by + 44, X(S.L2), by - 36, { color: K.GRN, width: 3.4, head: 12 });
-    label(c, 'S', X(S.L2) + 16, by - 30, { size: 14, weight: 700, color: K.GRN });
-    /* the scale */
-    c.save(); c.strokeStyle = K.MUT; c.lineWidth = 1.6;
-    c.strokeRect(X(S.L2) - 26, by + 46, 52, 30);
-    c.restore();
-    label(c, fmt(q.Sr / 9.81, 1) + ' kg', X(S.L2), by + 61,
-          { size: 12, weight: 700, color: K.GRN });
-
-    /* the two lever arms */
-    [[0, q.L1, K.ACC, by + 92, 'L₁ = ' + fmt(q.L1, 3) + ' m'],
-     [0, S.L2, K.INK, by + 120, 'L₂ = ' + fmt(S.L2, 2) + ' m']].forEach(function (d) {
-      c.save(); c.strokeStyle = d[2]; c.lineWidth = 1.5;
-      c.beginPath(); c.moveTo(X(d[0]), d[3]); c.lineTo(X(d[1]), d[3]); c.stroke();
-      [X(d[0]), X(d[1])].forEach(function (xx) {
-        c.beginPath(); c.moveTo(xx, d[3] - 5); c.lineTo(xx, d[3] + 5); c.stroke();
-      });
-      c.restore();
-      label(c, d[4], (X(d[0]) + X(d[1])) / 2, d[3] - 11,
-            { size: 11.5, weight: 650, color: d[2], plate: true });
-    });
-
-    /* the arithmetic */
-    var ty = by + 150;
-    label(c, 'Σ M about O  =  0  →  S·L₂  −  Wₚ·L₁  ' +
-             '−  Wᵦ·½L₂  =  0',
-          ax.W / 2, ty, { size: 13.5, weight: 700, color: K.INK });
-    label(c, 'S = ( ' + fmt(q.Wp, 0) + ' × ' + fmt(q.L1, 3) + '  +  ' +
-             fmt(q.Wb, 0) + ' × ' + fmt(S.L2 / 2, 2) + ' ) ÷ ' + fmt(S.L2, 2) +
-             '  =  ' + fmt(q.Sr, 0) + ' N  =  ' + fmt(q.Sr / 9.81, 1) + ' kg on the scale',
-          ax.W / 2, ty + 21, { size: 11.5, color: K.MUT });
-    label(c, 'and read backwards:  L₁ = ( S·L₂ − Wᵦ·½L₂ ) ' +
-             '÷ Wₚ = ' + fmt(q.L1, 3) + ' m from the head  →  centre of gravity at ' +
-             fmt(q.pc, 1) + '% of stature',
-          ax.W / 2, ty + 43, { size: 12.5, weight: 650, color: K.GRN });
-    label(c, 'Measured · ' + q.s.subject + ' · ' + fmt(q.s.height_cm, 0) + ' cm, ' +
-             fmt(q.s.mass_kg, 0) + ' kg · his slide writes the three terms all added, ' +
-             'which cannot be zero — the scale pushes up while the weights pull down',
-          ax.W / 2, ax.H - 10, { size: 11, color: K.MUT });
-  }
-
-  u.ctl.className = 'ictls g2';
-  var s1 = slider(u.ctl, 'Board length', 1.6, 2.6, 0.05, S.L2,
-                  function (v) { return fmt(v, 2) + ' m'; },
-                  function (v) { S.L2 = v; draw(); });
-  var s2 = slider(u.ctl, 'Board mass', 2, 20, 0.5, S.Mb,
-                  function (v) { return fmt(v, 1) + ' kg'; },
-                  function (v) { S.Mb = v; draw(); });
-  s1.quiet(S.L2); s2.quiet(S.Mb);
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [[0, 'Arms at the side'], [1, 'Arms overhead']], S.arms,
-               function (v) { S.arms = +v; draw(); }));
-  if (nsub() > 1) {
-    keepOut(chips(row, CD.subs.map(function (x, i) { return [i, x.subject]; }), 0,
-                  function (v) { S.sub = v; draw(); }));
-  }
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'One scale reading locates the centre of gravity of a whole person. Raise the ' +
-    'arms overhead and the centre of gravity moves <b>toward the head</b>, which is the pivot, ' +
-    'so the lever arm shortens and the scale reads <b>less</b> — the same weight, measured ' +
-    'the same way, and a different answer because the body changed shape.';
-  node._draw = draw;
-  draw();
-});
-
-/* ======================================================================
-   5. HEIGHT — is the centre of gravity really at 55 to 57% of stature?
-
-   His slide 3 states it.  This figure measures it, on two real people,
-   using his own table: take their standing marker set, put Winter's mass
-   fractions and centre-of-mass fractions on each of sixteen segments, and
-   add up.  Subject16 comes out at 55.1% of stature and Subject15 at
-   55.4%, both inside his range.
-
-   Adding the segments one at a time is the point of the animation.  The
-   running answer starts at the feet, climbs as the legs go in, and is
-   dragged up hard by the trunk -- which is half the body on its own.
-   ====================================================================== */
+/* ============================================================
+   55 TO 57 PER CENT: the sum on two measured people
+   ============================================================ */
+var CG = window.COFG17, ORDER = [['foot', 'feet'], ['leg', 'legs'], ['thigh', 'thighs'], ['trunk', 'trunk'], ['headneck', 'head and neck'], ['upperarm', 'upper arms'], ['forearm', 'forearms'], ['hand', 'hands']];
+/* the points of a measured body where the body on the screen has its joints: every segment goes to the same part of the height */
 D.register('height', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!CD) return;
-  var S = { sub: 0, n: 16, plane: 'sag' };
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1020, h: port ? 600 : 362,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  /* feet first, then up the body, so the running total climbs */
-  var ORDER = ['Foot R', 'Foot L', 'Leg R', 'Leg L', 'Thigh R', 'Thigh L',
-               'Hand R', 'Hand L', 'Forearm R', 'Forearm L',
-               'Upper arm R', 'Upper arm L', 'Trunk', 'Head + neck'];
-
-  function parts(s) {
-    var p = bodyParts(s.j);
-    var byName = {};
-    p.forEach(function (q) { byName[q.n] = q; });
-    var out = [];
-    ORDER.forEach(function (n) { if (byName[n]) out.push(byName[n]); });
-    p.forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); });
-    return out;
-  }
-
+  var b = fig(node, 1180, 500, 430, 640), ax = b.ax, n = 8;
   function draw() {
-    var K = C(), s = CD.subs[S.sub], P = parts(s);
-    var n = Math.max(1, Math.min(P.length, Math.round(S.n)));
-    var g = bodyCoM(P, n), full = bodyCoM(P);
-    ax.clear();
-
-    var fw = port ? ax.W : ax.W * 0.40;
-    var box = { x: 10, y: 24, w: fw - 20, h: (port ? ax.H * 0.52 : ax.H - 86) };
-    var sc = new Scene(c, box).fit(-46, -6, 46, s.height_cm + 8, 8);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    /* the floor */
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(sc.X(-46), sc.Y(0)); c.lineTo(sc.X(46), sc.Y(0));
-    c.stroke(); c.restore();
-    /* the stature line and his 55–57% band */
-    [[0.55, 0.57]].forEach(function (b) {
-      c.save(); c.fillStyle = K.GRN; c.globalAlpha = 0.14;
-      c.fillRect(sc.X(-46), sc.Y(b[1] * s.height_cm),
-                 sc.X(46) - sc.X(-46), sc.Y(b[0] * s.height_cm) - sc.Y(b[1] * s.height_cm));
-      c.restore();
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 14.5 : 19, S = p ? 168 : 252, gy = p ? 336 : 474; ax.clear(); ground(c, 6, W - 6, gy, K);
+    CG.subs.forEach(function (sb, i) {
+      var h = sb.height_cm / 100, x = p ? 106 + i * 216 : 300 + i * 590, w = p ? 96 : 200, P = guy(c, 'poses', 0, x, gy, S * h / 1.625, { who: i ? 'nia' : 'mei', alpha: .92, add: [{ b: 'upperarm_l', ax: [1, 0, 0], a: .13 }, { b: 'upperarm_r', ax: [1, 0, 0], a: -.13 }] }), m = 0, r = 0, k = {}; ORDER.slice(0, n).forEach(function (q) { k[q[0]] = 1; }); sb.parts.forEach(function (q) { if (!k[q.k]) return; m += q.m; r += q.m * q.p[1]; var X = x + q.p[2] * S / 100, Y = gy - q.p[1] * S / 100; c.save(); c.fillStyle = Q.l; c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.arc(X, Y, (p ? 9 : 14) * Math.sqrt(q.m / .1) * .72 + (p ? 1 : 2), 0, 7); c.fill(); c.stroke(); c.restore(); }); var y = r / m, Yc = gy - y * S / 100; line(c, [[x - w * .9, Yc], [x + w * .74, Yc]], Q.f, 2.4, [8, 6]); cgm(c, x, Yc, p ? 9 : 14);
+      var xh = x - w * .96; span(c, xh, gy, xh, gy - h * S, K.MUT); label(c, d0(sb.height_cm) + ' cm', p ? xh - 4 : xh - 10, gy - h * S - (p ? 12 : 14), { size: p ? 14 : sz - 2, color: K.MUT, align: 'center' }); var xc = x + w * .80; if (!p) { span(c, xc, gy, xc, Yc, Q.f); label(c, fmt(y, 1) + ' cm', xc + 12, (gy + Yc) / 2, { size: sz, color: Q.f }); } label(c, fmt(n === 8 ? sb.com_pc : 100 * y / sb.height_cm, 1) + ' %', p ? x : xc + 12, p ? gy + 34 : Yc - 20, { size: p ? 24 : 34, color: Q.f, align: p ? 'center' : 'left' }); label(c, 'of the height', p ? x : xc + 12, p ? gy + 60 : Yc + 14, { size: p ? 14 : sz - 2, color: Q.f, align: p ? 'center' : 'left' });
     });
-    label(c, '55–57%', sc.X(-44), sc.Y(0.655 * s.height_cm),
-          { size: 10, align: 'left', color: K.GRN, plate: true });
-
-    drawBody(c, s.j, sc, S.plane, { color: K.GRID, width: 3.4 });
-
-    /* every segment centre of mass that is in so far, sized by its mass */
-    P.forEach(function (q, i) {
-      if (i >= n) return;
-      var p = pr2(q.p, S.plane);
-      c.save();
-      c.fillStyle = K.ACC; c.globalAlpha = 0.75;
-      c.beginPath(); c.arc(sc.X(p[0]), sc.Y(p[1]), 3 + 16 * Math.sqrt(q.m), 0, 7);
-      c.fill(); c.restore();
-    });
-    /* the running answer */
-    var gp = pr2(g.p, S.plane);
-    c.save(); c.strokeStyle = K.GRN; c.lineWidth = 2; c.setLineDash([5, 4]);
-    c.beginPath(); c.moveTo(sc.X(-46), sc.Y(gp[1])); c.lineTo(sc.X(46), sc.Y(gp[1]));
-    c.stroke(); c.restore();
-    c.save(); c.fillStyle = K.GRN; c.strokeStyle = K.PLATE; c.lineWidth = 2.4;
-    c.beginPath(); c.arc(sc.X(gp[0]), sc.Y(gp[1]), 9, 0, 7); c.fill(); c.stroke();
-    c.restore();
-    c.restore();
-    label(c, S.plane === 'sag' ? 'from the side' : 'from behind',
-          box.x + box.w / 2, box.y + box.h + 13, { size: 11.5, color: K.MUT });
-
-    /* ------------------------ the running sum ----------------------- */
-    var px = port ? 14 : fw + 10, pw = port ? ax.W - 28 : ax.W - fw - 26;
-    var py = port ? box.y + box.h + 42 : 40;
-    label(c, 'adding the segments, feet upwards', px, py,
-          { size: 12, align: 'left', weight: 700, color: K.INK });
-    var rh = port ? 14 : 12.6;
-    P.forEach(function (q, i) {
-      var y = py + 22 + i * rh, on = i < n;
-      label(c, q.n, px + 4, y, { size: 9.8, align: 'left',
-                                 color: on ? K.INK : K.GRID, weight: on ? 650 : 600 });
-      label(c, fmt(q.m, 4), px + 126, y,
-            { size: 9.8, align: 'right', color: on ? K.MUT : K.GRID });
-      label(c, fmt(q.m * s.mass_kg, 2) + ' kg', px + 186, y,
-            { size: 9.8, align: 'right', color: on ? K.ACC : K.GRID });
-      if (on) {
-        var r = bodyCoM(P, i + 1);
-        label(c, fmt(r.p[1], 1) + ' cm', px + 258, y,
-              { size: 9.8, align: 'right', color: K.GRN });
-      }
-    });
-    var yb = py + 20 + P.length * rh + 6;
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(px + 4, yb - 6); c.lineTo(px + 264, yb - 6); c.stroke();
-    c.restore();
-    label(c, 'so far', px + 4, yb + 6, { size: 11, align: 'left', weight: 700, color: K.MUT });
-    label(c, fmt(g.m, 4), px + 126, yb + 6,
-          { size: 11, align: 'right', weight: 700, color: K.MUT });
-    label(c, fmt(g.m * s.mass_kg, 2) + ' kg', px + 186, yb + 6,
-          { size: 11, align: 'right', weight: 700, color: K.ACC });
-    label(c, fmt(g.p[1], 1) + ' cm', px + 258, yb + 6,
-          { size: 11, align: 'right', weight: 700, color: K.GRN });
-
-    var done = n >= P.length;
-    label(c, done
-          ? 'whole body: ' + fmt(full.p[1], 1) + ' cm of ' + fmt(s.height_cm, 0) +
-            ' cm  =  ' + fmt(s.com_pc, 1) + '% of stature'
-          : fmt(n, 0) + ' of ' + P.length + ' segments — ' +
-            fmt(g.m * 100, 1) + '% of the body mass so far',
-          px, yb + 34, { size: 13, align: 'left', weight: 700,
-                         color: done ? K.GRN : K.MUT });
-    if (done) {
-      label(c, 'his slide says 55 to 57% — and the fractions sum to ' +
-               fmt(full.m, 3) + ', so nothing has been left out',
-            px, yb + 54, { size: 11.5, align: 'left', color: K.MUT });
-    }
-
-    label(c, 'Measured · ' + s.subject + ' · ' + fmt(s.height_cm, 0) + ' cm, ' +
-             fmt(s.mass_kg, 0) + ' kg · Winter’s table on this person’s own ' +
-             'standing marker set · the head‑and‑neck end point is estimated, ' +
-             'which moves the answer by half a point',
-          ax.W / 2, ax.H - 10, { size: 11, color: K.MUT });
+    var mm = 0; CG.subs[0].parts.forEach(function (q) { if (ORDER.slice(0, n).some(function (o) { return o[0] === q.k; })) mm += q.m; }); label(c, (n === 8 ? 'all the segments' : 'added so far, from the ground up: ' + ORDER[n - 1][1]) , p ? W / 2 : W / 2 - 64, p ? gy + 98 : 20, { size: sz + (p ? 0 : 2), align: 'center' }); label(c, 'this is ' + d0(100 * mm) + ' % of the mass', p ? W / 2 : W / 2 - 64, p ? gy + 122 : 48, { size: sz - (p ? .5 : 1), align: 'center', color: K.MUT }); if (p) { var x0 = 14; c.fillStyle = tint(Q.l, .16); c.fillRect(x0, gy + 144, W - 28, 16); c.fillStyle = Q.l; c.fillRect(x0, gy + 144, (W - 28) * mm, 16); }
   }
-
-  u.ctl.className = 'ictls g2';
-  var sN = slider(u.ctl, 'Segments added', 1, 16, 1, S.n,
-                  function (v) { return fmt(v, 0) + ' of 16'; },
-                  function (v) { S.n = v; draw(); });
-  sN.quiet(S.n);
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['sag', 'From the side'], ['front', 'From behind']], S.plane,
-               function (v) { S.plane = v; draw(); }));
-  if (nsub() > 1) {
-    keepOut(chips(row, CD.subs.map(function (x, i) { return [i, x.subject]; }), 0,
-                  function (v) { S.sub = v; draw(); }));
+  selfslide(node, b.ctl, 'Segments in the sum', 8, 8, function (v) { return d0(Math.max(1, v)) + ' of 8'; }, function (v) { n = Math.max(1, Math.round(v)); draw(); }, function (q) { var t = q % 11; return t < 8 ? 1 + Math.floor(t) : 8; }); node._draw = draw; draw();
+});
+/* the plane that divides the body into left and right */
+D.register('mid', function (node) {
+  var b = fig(node, 660, 560, 430, 480, false), ax = b.ax, V = { az: -.5, tl: .16 }, now = 0;
+  plays(node, function (s) {
+    now = s; var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, S = p ? 206 : 252, gy = H - (p ? 58 : 66), x = W * .48; if (!V.hand) V.az = still() ? -.5 : -.62 * Math.cos(s * .55); ax.clear(); disc(c, x, gy, S * .62, V.tl); var v = viewOf('poses', { az: V.az, tl: V.tl }), pr = function (q) { return [x + S * (q[0] * v[0][0] + q[1] * v[0][1]), gy - S * (q[0] * v[1][0] + q[1] * v[1][1] + q[2] * v[1][2])]; }, face = function (L, a) { c.save(); c.globalAlpha = a; c.fillStyle = Q.l; c.beginPath(); L.map(pr).forEach(function (q, i) { i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath(); c.fill(); c.restore(); line(c, L.concat([L[0]]).map(pr), Q.l, 1.8); }, top = 1.74, f = .52;
+    face([[-f, 0, 0], [0, 0, 0], [0, 0, top], [-f, 0, top]], .20); var P = guy(c, 'poses', 0, x, gy, S, { who: 'kenji', az: V.az, tl: V.tl }); face([[0.02, 0, 0], [f, 0, 0], [f, 0, top], [0.02, 0, top]], .20); mark(c, P, p ? 11 : 14);
+    label(c, 'midsagittal plane', W - 10, p ? 16 : 22, { size: sz, align: 'right', color: Q.l }); var xl = p ? 26 : 50, z0 = P.com[1]; var hB = pr([0, 0, 1.63])[1]; span(c, xl, gy, xl, z0, Q.f); line(c, [[xl, z0], [P.com[0], z0]], Q.f, 1.8, [6, 6]); label(c, '55 to 57 %', xl + 12, (gy + z0) / 2 - (p ? 10 : 14), { size: sz + 2, color: Q.f, plate: true }); label(c, 'of the height', xl + 12, (gy + z0) / 2 + (p ? 10 : 14), { size: sz - 2, color: Q.f, plate: true }); handSign(c, W - (p ? 30 : 38), H - (p ? 20 : 26), p ? 18 : 22);
+  }, 0);
+  turnable(node, b, V, 0, 0, b.W, b.H, function () { node._draw(); });
+});
+/* ============================================================
+   THREE MASSES ON A BEAM
+   ============================================================ */
+function plankB(c, x, y, x0, x1, th, K) { c.save(); c.translate(x, y); c.rotate(th); c.fillStyle = light() ? '#c9a77b' : '#a5835a'; c.strokeStyle = light() ? '#8a6a43' : '#6f5436'; c.lineWidth = 1.6; c.beginPath(); c.roundRect(x0 - x, 0, x1 - x0, 12, 3); c.fill(); c.stroke(); c.restore(); }
+function fulcrum(c, x, y, h, col) { c.save(); c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x + h * .62, y + h); c.lineTo(x - h * .62, y + h); c.closePath(); c.fill(); c.restore(); }
+D.register('cofg1d', function (node) {
+  var b = fig(node, 1180, 400, 430, 500), ax = b.ax, r1 = 1, stack = false;
+  function draw() {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 14.5 : 20, R = stack ? [3, 3, 3] : [r1, 3, 5], g = (R[0] + R[1] + R[2]) / 3, x0 = p ? 34 : 200, k = (W - 2 * x0) / 6, y = p ? 196 : 206, bs = p ? 34 : 52, bh = p ? 22 : 34, X = function (m) { return x0 + (6 - m) * k; }, cols = [Q.l, Q.m, Q.t]; ax.clear(); /* A is at the right, as on the slide */
+    var gr = y + 12 + (p ? 48 : 58); ground(c, 8, W - 8, gr, K); plankB(c, X(g), y, X(6) - 8, X(0) + 8, 0, K); fulcrum(c, X(g), y + 12, gr - y - 12, Q.f); label(c, 'A', X(0) + (p ? 14 : 24), y - (p ? 14 : 18), { size: sz + 3 }); line(c, [[X(0), p ? 30 : 26], [X(0), y]], K.MUT, 1.6, [5, 5]);
+    var lv = {}; R.forEach(function (r, i) { var o = lv[r.toFixed(2)] = (lv[r.toFixed(2)] || 0) + 1, yb = y - bh * o; if (!stack) R.forEach(function (q, j) { if (j < i && Math.abs(q - r) * k < bs && q !== r) yb = Math.min(yb, y - bh * 2); }); c.save(); c.fillStyle = cols[i]; c.beginPath(); c.roundRect(X(r) - bs / 2, yb, bs, bh - 2, 4); c.fill(); c.restore(); label(c, '1 kg', X(r), yb + bh / 2, { size: p ? 14 : 17, align: 'center', color: light() ? '#fff' : '#0f1a2c' }); });
+    (stack ? [3] : R).forEach(function (r, i) { var yy = (p ? 34 : 30) + (stack ? 0 : 2 - i) * (p ? 26 : 30); span(c, X(0), yy, X(r), yy, stack ? K.INK : cols[i]); label(c, fmt(r, 1) + ' m', (X(0) + X(r)) / 2, yy, { size: p ? 14 : 18, align: 'center', color: stack ? K.INK : cols[i], plate: true }); });
+    line(c, [[X(g), gr + 14], [X(g), gr + 24]], Q.f, 2); label(c, 'centre of gravity ' + fmt(g, 2) + ' m from A', Math.max(p ? 126 : 180, Math.min(W - (p ? 126 : 180), X(g))), gr + (p ? 32 : 38), { size: sz + 1, align: 'center', color: Q.f });
+    var tq = R.map(function (r) { return 9.81 * (r - g); }), yt = p ? gr + 66 : gr + 78, T = function (v) { return (v > .005 ? '+' : '') + num(Math.abs(v) < .005 ? 0 : v, 2); }; label(c, 'torques about it (N·m):', p ? 14 : 150, yt, { size: sz, color: K.MUT }); var xx = p ? 14 : 400; if (p) yt += 28; R.forEach(function (r, i) { label(c, T(tq[i]), xx, yt, { size: sz + 1, color: cols[i] }); xx += wtext(c, T(tq[i]), sz + 1) + (p ? 14 : 22); if (i < 2) { label(c, '+', xx - (p ? 3 : 6), yt, { size: sz, align: 'center', color: K.MUT }); xx += p ? 8 : 14; } }); label(c, '= 0', xx, yt, { size: sz + 4, color: Q.f });
+    if (p) { label(c, 'CG = (1·' + fmt(R[0], 1) + ' + 1·' + fmt(R[1], 1) + ' + 1·' + fmt(R[2], 1) + ') / 3', 14, yt + 38, { size: sz + 1 }); label(c, '= ' + fmt(g, 2) + ' m', 14, yt + 64, { size: sz + 4, color: Q.f }); } else label(c, 'CG = (1·' + fmt(R[0], 1) + ' + 1·' + fmt(R[1], 1) + ' + 1·' + fmt(R[2], 1) + ') / 3 = ' + fmt(g, 2) + ' m', xx + 64, yt, { size: sz, color: K.INK });
   }
-  var pb = playBtn(u.ctl, '▶ Add them up');
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Drag the slider and watch the answer climb from the feet. The <b>trunk</b> ' +
-    'is the moment that matters — half the body mass arriving at once. Both subjects ' +
-    'finish inside his 55 to 57% band, and the mass fractions add to 1.000, so this is the ' +
-    'whole body and not a part of it.';
-
-  var raf = null, t0 = 0;
-  function tick(t) {
-    if (!t0) t0 = t;
-    var v = 1 + (t - t0) / 2400 * 16;
-    if (v >= 16) { v = 16; stop(); }
-    S.n = v; sN.quiet(Math.round(v)); draw();
-    if (raf) raf = requestAnimationFrame(tick);
-  }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = null; t0 = 0;
-                    pb.textContent = '▶ Add them up'; }
-  pb.addEventListener('click', function () {
-    if (raf) { stop(); return; }
-    S.n = 1; t0 = 0; pb.textContent = '❚❚ Pause';
-    raf = requestAnimationFrame(tick);
-  });
-  node._stop = stop;
-  node._draw = draw;
-  draw();
+  var sl = selfslide(node, b.ctl, 'First mass, distance from A', 60, 10, function (v) { return fmt(v / 10, 1) + ' m'; }, function (v) { r1 = v / 10; if (stack && sl) { stack = false; var B = node.querySelectorAll('.iseg-b'); B[0].classList.add('on'); B[1].classList.remove('on'); } draw(); }, function (q) { return keyE(q % 11, [[0, 10], [2.4, 10], [5, 56], [6.4, 56], [8.8, 10], [11, 10]]); });
+  keepOut(seg(ctlRow(b.ctl), [['0', 'Spread out'], ['1', 'All three at 3 m']], '0', function (v) { stack = v === '1'; sl.input.dispatchEvent(new Event('pointerdown')); if (!stack) { r1 = 1; sl.quiet(10); } draw(); })); node._draw = draw; draw();
+});
+/* many small weights, one weight */
+D.register('sumw', function (node) {
+  var b = fig(node, 660, 560, 430, 470, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, t = still() ? 9 : s % 8.6, f = keyE(t, [[0, 0], [2.6, 0], [4.6, 1], [7.8, 1], [8.6, 0]]), S = p ? 232 : 290, gy = H - (p ? 28 : 34), x = W * .5, P, sw = still() ? 0 : f < .02 ? Math.sin(s * 5) * 2 : 0; if (still()) f = .0; ax.clear(); ground(c, 20, W - 20, gy, K); P = guy(c, 'poses', 0, x, gy, S, { who: 'raven', alpha: 1 - .25 * f }); if (!P.B) return;
+    P.B.seg.forEach(function (q) { var a = P.at(q.p), X = a[0] + (P.com[0] - a[0]) * f, Y = a[1] + (P.com[1] - a[1]) * f, L = (p ? 210 : 270) * Math.sqrt(q.m) * .52; if (f < .98) { arrow(c, X, Y, X, Y + L * (1 - f) + (p ? 105 : 135) * f + sw, { color: Q.f, width: (p ? 4 : 5) + 3 * f }); c.save(); c.fillStyle = Q.f; c.beginPath(); c.arc(X, Y, p ? 4 : 5, 0, 7); c.fill(); c.restore(); } }); if (f > .9) arrow(c, P.com[0], P.com[1], P.com[0], P.com[1] + (p ? 122 : 156), { color: Q.f, width: p ? 9 : 12 }); mark(c, P, p ? 11 : 14);
+    label(c, f < .5 ? 'every part of the body is pulled down' : 'the same as one force at one point', W / 2, p ? 14 : 18, { size: sz, align: 'center' }); if (f > .9) label(c, 'W = mg', P.com[0] + (p ? 18 : 24), P.com[1] + (p ? 112 : 142), { size: sz + 6, color: Q.f, plate: true });
+  }, 0);
+});
+/* ============================================================
+   A LEG OF THREE SEGMENTS
+   ============================================================ */
+var LS = [['thigh', 10, .5, 15, 46], ['leg', 4.65, .25, 19, 25], ['foot', 1.45, .1, 27, 5]];
+function limbL(c, J, k, al) { var sk = light() ? '#c08a63' : '#b98058', sh = light() ? '#a06f4c' : '#9a6846', seg_ = function (a, b_, w0, w1, col) { var dx = b_[0] - a[0], dy = b_[1] - a[1], L = Math.hypot(dx, dy), n = [-dy / L, dx / L]; c.fillStyle = col; c.beginPath(); c.moveTo(a[0] + n[0] * w0, a[1] + n[1] * w0); c.quadraticCurveTo((a[0] + b_[0]) / 2 + n[0] * (w0 + w1) * .56, (a[1] + b_[1]) / 2 + n[1] * (w0 + w1) * .56, b_[0] + n[0] * w1, b_[1] + n[1] * w1); c.arc(b_[0], b_[1], w1, Math.atan2(n[1], n[0]), Math.atan2(-n[1], -n[0]), true); c.quadraticCurveTo((a[0] + b_[0]) / 2 - n[0] * (w0 + w1) * .56, (a[1] + b_[1]) / 2 - n[1] * (w0 + w1) * .56, a[0] - n[0] * w0, a[1] - n[1] * w0); c.arc(a[0], a[1], w0, Math.atan2(-n[1], -n[0]), Math.atan2(n[1], n[0]), true); c.closePath(); c.fill(); }; c.save(); c.globalAlpha = al == null ? 1 : al; seg_(J[1], J[2], 4.4 * k, 2.8 * k, sk); seg_(J[0], J[1], 6.4 * k, 4.4 * k, sh); seg_(J[2], J[3], 3.0 * k, 2.0 * k, light() ? '#64748b' : '#8595ab'); c.restore(); }
+D.register('limb1', function (node) {
+  var b = fig(node, 660, 400, 430, 330, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, t = still() ? 7 : s % 8, x0 = p ? 40 : 60, k = (W - x0 - (p ? 34 : 54)) / .60, X = function (m) { return W - (p ? 34 : 54) - m * k; }, y = p ? 214 : 262, cols = [Q.l, Q.m, Q.t], g = .39, J = [[X(.60), y - (p ? 66 : 84)], [X(.36), y - (p ? 116 : 150)], [X(.13), y - (p ? 44 : 54)], [X(.02), y - (p ? 92 : 116)]], pos = [[X(.5), 0], [X(.25), 0], [X(.1), 0]]; ax.clear(); pos[0][1] = J[0][1] + (J[1][1] - J[0][1]) * .433; pos[1][1] = J[1][1] + (J[2][1] - J[1][1]) * .48; pos[2][1] = J[2][1] - (p ? 14 : 18); limbL(c, J, p ? 3.4 : 4.4); line(c, [[X(.60) - 6, y], [X(0) + 6, y]], K.INK, 2.4); [0, .1, .2, .3, .4, .5, .6].forEach(function (v) { line(c, [[X(v), y], [X(v), y + 7]], K.INK, 1.8); label(c, fmt(v, 1), X(v), y + (p ? 19 : 24), { size: p ? 14 : 16, align: 'center', color: K.MUT }); }); label(c, 'A', X(0) + (p ? 14 : 20), y - 12, { size: sz + 3 });
+    LS.forEach(function (q, i) { var f = ease(t - .8 - i * .5), yy = pos[i][1] + (y - pos[i][1]) * f, r = (p ? 6 : 8) * Math.sqrt(q[1] / 1.6) ; line(c, [[pos[i][0], pos[i][1]], [pos[i][0], y]], cols[i], 1.8, [5, 5]); c.save(); c.fillStyle = cols[i]; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(pos[i][0], yy, r, 0, 7); c.fill(); c.stroke(); c.restore(); label(c, q[0], pos[i][0], p ? 16 : 20, { size: sz - 1, align: 'center', color: cols[i] }); label(c, q[1] + ' kg', pos[i][0], p ? 34 : 42, { size: sz - 1, align: 'center', color: cols[i] }); });
+    var a = ease(t - 3); if (a > 0) { c.save(); c.globalAlpha = a; fulcrum(c, X(g), y + 4, p ? 32 : 40, Q.f); label(c, '0.39 m from A', X(g), y + (p ? 56 : 70), { size: sz + 4, align: 'center', color: Q.f }); c.restore(); }
+  }, 7);
+});
+D.register('cofg2d', function (node) {
+  var b = fig(node, 660, 400, 430, 400, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, t = still() ? 9 : s % 10, cols = [Q.l, Q.m, Q.t], GX_ = 17.2, GY = 36.2; ax.clear(); part(ax, p ? 46 : 62, 12, p ? W - 12 : 420, H - (p ? 46 : 50), 0, 50, 0, 60); ax.frame({ grid: true, xticks: [0, 10, 20, 30, 40, 50], yticks: [0, 20, 40, 60], xlabel: 'x (cm)' }); if (!p) label(c, 'y (cm)', ax.X(31), p ? 20 : 22, { size: p ? 14 : 16, color: K.MUT }); var X = function (v) { return ax.X(v); }, Y = function (v) { return ax.Y(v); }, k = (X(50) - X(0)) / 50; limbL(c, [[X(6.6), Y(53.6)], [X(26), Y(36)], [X(9.8), Y(10.6)], [X(42), Y(3.6)]], k * .78, .9);
+    var fx = ease(t - 1), fy = ease(t - 4); LS.forEach(function (q, i) { var x = X(q[3]), y = Y(q[4]), r = (p ? 6 : 7.5) * Math.sqrt(q[1] / 1.6); if (fx > 0) { line(c, [[x, y], [x, y + (Y(0) - y) * fx]], cols[i], 2, [5, 5]); c.save(); c.globalAlpha = fx; c.fillStyle = cols[i]; c.beginPath(); c.arc(x, Y(0), r * .6, 0, 7); c.fill(); c.restore(); } if (fy > 0) { line(c, [[x, y], [x + (X(0) - x) * fy, y]], cols[i], 2, [5, 5]); c.save(); c.globalAlpha = fy; c.fillStyle = cols[i]; c.beginPath(); c.arc(X(0), y, r * .6, 0, 7); c.fill(); c.restore(); } c.save(); c.fillStyle = cols[i]; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.restore(); });
+    var a1 = ease(t - 2.4), a2 = ease(t - 5.4), a3 = ease(t - 6.6); c.save(); c.globalAlpha = a1; fulcrum(c, X(GX_), Y(0) + 2, p ? 16 : 20, Q.f); line(c, [[X(GX_), Y(0)], [X(GX_), Y(GY)]], Q.f, 2.4, [8, 5]); c.restore(); c.save(); c.globalAlpha = a2; line(c, [[X(0), Y(GY)], [X(GX_), Y(GY)]], Q.f, 2.4, [8, 5]); c.restore(); if (a3 > 0) { c.save(); c.globalAlpha = a3; cgm(c, X(GX_), Y(GY), p ? 10 : 13); c.restore(); }
+    if (!p) { var x = 446; rows(c, [['', 'mass', 'x', 'y']].concat(LS.map(function (q) { return [q[0], q[1] + ' kg', String(q[3]), String(q[4])]; })), [x, x + 118, x + 158, x + 200], 40, 32, { size: 16, head: true }); c.save(); c.globalAlpha = Math.max(.12, a1); label(c, 'CofG x = 17.2 cm', x, 210, { size: 21, color: Q.f }); c.restore(); c.save(); c.globalAlpha = Math.max(.12, a2); label(c, 'CofG y = 36.2 cm', x, 246, { size: 21, color: Q.f }); c.restore(); label(c, 'the same sum,', x, 296, { size: 17, color: K.MUT }); label(c, 'once for each axis', x, 318, { size: 17, color: K.MUT }); } else { c.save(); c.globalAlpha = Math.max(.1, a3); label(c, '(17.2, 36.2)', W - 14, 24, { size: 19, align: 'right', color: Q.f, plate: true }); c.restore(); }
+  }, 9);
 });
 
+/* ============================================================
+   THE SEGMENTS
+   ============================================================ */
+var WT = {}; CG.winter.forEach(function (r) { WT[r[0]] = r; });
+var ENDS = { thigh: ['hip', 'knee'], leg: ['knee', 'ank'], foot: ['ank', 'toe'], upperarm: ['sh', 'el'], forearm: ['el', 'wr'], hand: ['wr', 'tip'], forearmhand: ['el', 'wr'], totalarm: ['sh', 'wr'], footleg: ['knee', 'ank'], totalleg: ['hip', 'ank'] }, SEGN = { upperarm: 'upper arm', totalarm: 'total arm', forearmhand: 'forearm and hand' };
+D.register('segpct', function (node) {
+  var b = fig(node, 660, 560, 430, 520, false), ax = b.ax, L = ['upperarm', 'forearm', 'hand', 'thigh', 'leg', 'foot'];
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, S = p ? 270 : 308, gy = H - (p ? 24 : 28), x = p ? 132 : 210, i = still() ? 3 : Math.floor(s / 2.4) % 6, z = still() ? 1 : ease((s % 2.4) / .6), k = L[i], r = WT[k], e = ENDS[k], P; ax.clear(); ground(c, 14, W - 14, gy, K); P = guy(c, 'poses', 0, x, gy, S, { who: 'nia' }); if (!P.B) return;
+    L.forEach(function (q) { ['R', 'L'].forEach(function (d) { var a = P(ENDS[q][0] + d), o = P(ENDS[q][1] + d), f = WT[q][4]; if (q === 'foot') return; c.save(); c.fillStyle = '#fff'; c.strokeStyle = K.INK; c.lineWidth = 2; c.beginPath(); c.arc(a[0] + (o[0] - a[0]) * f, a[1] + (o[1] - a[1]) * f, p ? 4 : 5, 0, 7); c.fill(); c.stroke(); c.restore(); }); });
+    var A = P(e[0] + 'L'), O = P(e[1] + 'L'), f = r[4]; if (k === 'foot') { A = [A[0], A[1]]; O = [O[0], gy - 6]; } var G_ = [A[0] + (O[0] - A[0]) * f, A[1] + (O[1] - A[1]) * f]; c.save(); c.lineCap = 'round'; line(c, [A, G_], Q.d, p ? 7 : 9); line(c, [G_, O], Q.l, p ? 7 : 9); c.restore(); cgm(c, G_[0], G_[1], p ? 9 : 12);
+    var tx = p ? 262 : 410, ty = p ? 60 : 90; c.save(); c.globalAlpha = z; label(c, SEGN[k] || k, tx, ty, { size: sz + (p ? 6 : 12) }); label(c, d0(r[4] * 100) + ' %', tx, ty + (p ? 48 : 70), { size: p ? 30 : 42, color: Q.d }); label(c, 'from the near end', tx, ty + (p ? 74 : 104), { size: p ? 15 : 17, color: Q.d }); label(c, d0(100 - Math.round(r[4] * 100)) + ' %', tx, ty + (p ? 126 : 178), { size: p ? 30 : 42, color: Q.l }); label(c, 'from the far end', tx, ty + (p ? 152 : 212), { size: p ? 15 : 17, color: Q.l }); label(c, 'share of the mass:', tx, ty + (p ? 206 : 290), { size: p ? 15 : 17, color: K.MUT }); label(c, fmt(r[3] * 100, r[3] * 1000 % 10 > .01 ? (r[3] * 10000 % 10 > .01 ? 2 : 1) : 0) + ' %', tx, ty + (p ? 232 : 322), { size: sz + 5 }); c.restore();
+  }, 0);
+});
+var TBL = { limbs: ['hand', 'forearm', 'upperarm', 'forearmhand', 'totalarm', 'foot', 'leg', 'thigh'] };
+D.register('segtable', function (node) {
+  var all = CG.winter, li_ = all.filter(function (r) { return r[3] < .2 && /hand|arm|foot|leg|thigh/i.test(r[0] + r[1]); }), tr = all.filter(function (r) { return li_.indexOf(r) < 0; }), b = fig(node, 1180, 470, 430, 700), ax = b.ax, G_ = li_, i = 7, M_ = 100, hand = 0;
+  function v3(v) { return v == null ? '–' : fmt(v, 3); }
+  function draw() {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 14 : 17, r = G_[Math.min(i, G_.length - 1)], n = G_.length; ax.clear(); var h = p ? 31 : 34, R = [p ? ['segment', 'mass', 'near', 'far', 'k CG'] : ['segment', 'mass / body', 'CofG, near', 'CofG, far', 'k about CofG', 'k near', 'k far', 'density']].concat(G_.map(function (q) { var e = p ? [q[1].replace('Forearm and hand', 'Forearm, hand').replace(/Shoulder mass/, 'Shoulder'), (q[3] === .0145 || q[3] === .0465 ? fmt(q[3], 4) : v3(q[3])).replace(/^0/, ''), v3(q[4]).replace(/^0/, ''), v3(q[5]).replace(/^0/, ''), v3(q[6]).replace(/^0/, '')] : [q[1], q[3] === .0145 || q[3] === .0465 ? fmt(q[3], 4) : v3(q[3]), v3(q[4]), v3(q[5]), v3(q[6]), v3(q[7]), v3(q[8]), q[9] == null ? '–' : fmt(q[9], 2)]; return e; }));
+    rows(c, R, p ? [16, 222, 288, 354, W - 14] : [376, 610, 710, 806, 926, 1000, 1076, 1168], p ? 16 : 22, h, { size: sz, head: true, hl: G_.indexOf(r) + 1, cols: [null, null, Q.d, Q.l] });
+    var y0 = p ? 16 + h * (n + 1) + 6 : 0, S = p ? 120 : 236, gy = p ? H - 20 : H - 24, x = p ? 78 : 150, P = guy(c, 'poses', 0, x, gy, S, { who: 'samuel' }), e = ENDS[r[0]]; ground(c, p ? 8 : 16, p ? 150 : 290, gy, K); if (P.B) { if (e) { var A = P(e[0] + 'L'), O = P(e[1] + 'L'); if (r[0] === 'foot') O = [O[0], gy - 4]; if (r[4] != null) { var g = [A[0] + (O[0] - A[0]) * r[4], A[1] + (O[1] - A[1]) * r[4]]; c.save(); c.lineCap = 'round'; line(c, [A, g], Q.d, p ? 5 : 8); line(c, [g, O], Q.l, p ? 5 : 8); c.restore(); cgm(c, g[0], g[1], p ? 6 : 10); } } else { var t = P('neck'), m = P('hips'), hd = P('head'), a = /head/i.test(r[1]) && !/trunk/i.test(r[1]) ? [hd, hd] : [t, m]; c.save(); c.globalAlpha = .5; c.lineCap = 'round'; line(c, a[0] === a[1] ? [[hd[0], hd[1] - 1], [hd[0], hd[1] + 1]] : [[a[0][0], a[0][1] + 6], a[1]], Q.d, p ? 22 : 44); c.restore(); } }
+    var tx = p ? 172 : 376, ty = p ? H - 128 : 22 + h * (n + 1) + 6, ms = r[3] * M_; label(c, r[1] + ' of a person of ' + d0(M_) + ' kg:', tx, ty, { size: p ? 14 : 18, color: K.MUT }); if (p && wtext(c, r[1] + ' of a person of ' + d0(M_) + ' kg:', 14) > W - tx) { c.clearRect(tx - 2, ty - 12, W, 24); label(c, r[1] + ',', tx, ty - 10, { size: 14, color: K.MUT }); label(c, 'a person of ' + d0(M_) + ' kg:', tx, ty + 10, { size: 14, color: K.MUT }); } label(c, fmt(r[3], r[3] * 1000 % 1 > .01 ? 4 : 3) + ' × ' + d0(M_) + ' = ' + fmt(ms, ms < 10 ? 2 : 1) + ' kg', p ? tx : tx + 380, p ? ty + 40 : ty, { size: p ? 18 : 24, color: Q.t });
+  }
+  selfslide(node, b.ctl, 'Row of the table', 100, 78, function (v) { return G_[Math.min(G_.length - 1, Math.floor(v / 100.01 * G_.length))][1]; }, function (v) { i = Math.min(G_.length - 1, Math.floor(v / 100.01 * G_.length)); draw(); }, function (q) { return (q * 100 / (G_.length * 1.9)) % 100; });
+  slider(b.ctl, 'Body mass', 40, 120, 1, 100, function (v) { return d0(v) + ' kg'; }, function (v) { M_ = v; draw(); }); keepOut(seg(ctlRow(b.ctl), [['l', 'Limbs'], ['t', 'Head and trunk']], 'l', function (v) { G_ = v === 'l' ? li_ : tr; i = Math.min(i, G_.length - 1); draw(); })); node._draw = draw; draw();
+});
+/* ============================================================
+   THE REACTION BOARD
+   ============================================================ */
+var BO = { m: 70, mb: 12, L2: 2.0, x0: -.10 };
+function boardAt(u, add, who_) { var B = window.P3 && P3.body && P3.body('lie', u, { who: who_ || 'marcus', add: add }), x = B ? B.com[0] : 1; var L1 = x - BO.x0; return { L1: L1, S: (BO.m * L1 + BO.mb * .5 * BO.L2) / BO.L2 * G }; }
+function boardDraw(c, x, y, S, K, Q, p) { var a = x + BO.x0 * S, e = a + BO.L2 * S; c.save(); c.fillStyle = light() ? '#c9a77b' : '#a5835a'; c.strokeStyle = light() ? '#8a6a43' : '#6f5436'; c.lineWidth = 1.4; c.beginPath(); c.roundRect(a - 12, y, e - a + 24, p ? 9 : 13, 3); c.fill(); c.stroke(); c.restore(); fulcrum(c, a, y + (p ? 9 : 13), p ? 30 : 44, Q.d); return [a, e]; }
+function scaleD(c, x, y, h, val, p) { var w = p ? 74 : 108, K = C(); c.save(); c.fillStyle = light() ? '#334155' : '#64748b'; c.beginPath(); c.roundRect(x - w / 2, y, w, h, 6); c.fill(); c.fillStyle = '#d9f2e3'; c.beginPath(); c.roundRect(x - w / 2 + 6, y + 6, w - 12, h - 12, 4); c.fill(); c.restore(); label(c, val, x, y + h / 2 + 1, { size: p ? 14 : 19, align: 'center', color: '#0f3d2b' }); }
+D.register('board', function (node) {
+  var b = fig(node, 1180, 400, 430, 520), ax = b.ax, u = 0;
+  function draw() {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 20, S = p ? 178 : 288, x = p ? 56 : 330, y = p ? 150 : 206, q, r = boardAt(u), fl = y + (p ? 39 : 57); ax.clear(); ground(c, 6, W - 6, fl, K); q = boardDraw(c, x, y, S, K, Q, p); scaleD(c, q[1], y + (p ? 11 : 15), p ? 28 : 42, d0(r.S) + ' N', p); var P = guy(c, 'lie', u, x, y, S, { who: 'marcus' }), gx = q[0] + r.L1 * S, mx = (q[0] + q[1]) / 2; mark(c, P, p ? 9 : 14);
+    arrow(c, gx, P.com[1], gx, y + (p ? 74 : 104), { color: Q.f, width: p ? 6 : 10 }); subt(c, ['W', 'p'], gx + (p ? 8 : 14), y + (p ? 66 : 92), { size: sz + 2, color: Q.f, plate: true }); arrow(c, mx, y + 6, mx, y + (p ? 50 : 66), { color: Q.t, width: p ? 5 : 7 }); subt(c, ['W', 'b'], mx - (p ? 8 : 12), y + (p ? 58 : 74), { size: sz + 1, align: 'right', color: Q.t, plate: true }); arrow(c, q[1], y - 4, q[1], y - (p ? 72 : 112), { color: Q.l, width: p ? 6 : 9 }); label(c, 'S', q[1] + (p ? 7 : 14), y - (p ? 64 : 98), { size: sz + 4, color: Q.l }); label(c, 'O', q[0] - (p ? 14 : 26), y + (p ? 24 : 34), { size: sz + 3, align: 'right' });
+    var y1 = fl + (p ? 60 : 48), y2 = y1 + (p ? 28 : 30); line(c, [[q[0], fl + 10], [q[0], y2 + 6]], K.MUT, 1.4, [4, 5]); line(c, [[q[1], fl + 10], [q[1], y2 + 6]], K.MUT, 1.4, [4, 5]); span(c, q[0], y1, gx, y1, Q.f); subt(c, ['L', '1', ' = ' + fmt(r.L1, 2) + ' m'], (q[0] + gx) / 2, y1, { size: sz, align: 'center', color: Q.f, plate: true }); span(c, q[0], y2, q[1], y2, K.INK); subt(c, ['L', '2', ' = ' + fmt(BO.L2, 1) + ' m'], p ? (q[0] + q[1]) / 2 + 60 : (gx + q[1]) / 2 + 90, y2, { size: sz, align: 'center', plate: true });
+    if (p) { subt(c, ['L', '1', ' = (S·L', '2', ' − W', 'b', '·½L', '2', ') / W', 'p'], 14, y2 + 56, { size: 17 }); label(c, '= (' + d0(r.S) + '·2.0 − ' + d0(BO.mb * G) + '·1.0) / ' + d0(BO.m * G), 14, y2 + 88, { size: 16, color: K.MUT }); label(c, '= ' + fmt(r.L1, 2) + ' m from O', 14, y2 + 120, { size: 20, color: Q.f }); } else { subt(c, ['L', '1', ' = (S·L', '2', ' − W', 'b', '·½L', '2', ') / W', 'p', '  =  (' + d0(r.S) + '·2.0 − ' + d0(BO.mb * G) + '·1.0) / ' + d0(BO.m * G) + '  =  '], 250, H - 18, { size: 20 }); label(c, fmt(r.L1, 2) + ' m', 890, H - 18, { size: 26, color: Q.f }); }
+  }
+  selfslide(node, b.ctl, 'Arms, from the sides to over the head', 100, 0, function (v) { return d0(v) + ' %'; }, function (v) { u = v / 100; draw(); }, function (q) { return 50 - 50 * Math.cos(Math.max(0, (q % 9) - .8) * TAU / 8.2); }); node._draw = draw; draw();
+});
+/* only one arm goes up: the scale changes, and that weighs the arm */
+D.register('board1', function (node) {
+  var b = fig(node, 660, 410, 430, 400, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 18, t = still() ? 4 : s % 8, f = keyE(t, [[0, 0], [1.4, 0], [3.2, 1], [6.6, 1], [8, 0]]), S = p ? 168 : 250, x = p ? 52 : 90, y = p ? 158 : 204, fl = y + (p ? 39 : 57), q, ad = [{ b: 'upperarm_r', ax: [0, 1, 0], a: Math.PI / 2 * f }], r = boardAt(0, ad, 'emma'), r0 = boardAt(0, null, 'emma'); ax.clear(); ground(c, 6, W - 6, fl, K); q = boardDraw(c, x, y, S, K, Q, p); scaleD(c, q[1], y + (p ? 11 : 15), p ? 28 : 42, (f > .02 ? '+' : '') + fmt(r.S - r0.S, 1) + ' N', p); label(c, 'change in the scale', Math.min(q[1] + 40, W - 8), y + (p ? 60 : 78), { size: p ? 14 : 16, align: 'right', color: K.MUT }); var A = P3 && P3.body ? P3.body('lie', 0, { who: 'emma' }) : null, P = guy(c, 'lie', 0, x, y, S, { who: 'emma', add: ad }); if (!P.B || !A) return; var arm_ = function (B) { var m = 0, X = 0, Y = 0; B.seg.forEach(function (g) { if (/arm|hand/.test(g.k) && g.pa === g.pa) { var i = B.seg.indexOf(g); if (i > 1 && i < 8) { m += g.m; X += g.m * g.p[0]; Y += g.m * g.p[1]; } } }); return [X / m, Y / m, m]; }, a0 = arm_(A), a1 = arm_(P.B), p0 = P.at(a0), p1 = P.at(a1); ring(c, p0[0], p0[1], p ? 6 : 8, Q.d, 2.4); dot(c, p1[0], p1[1], p ? 6 : 8, Q.d); var ys = y - (p ? 136 : 188); if (f > .03) { line(c, [p0, [p0[0], ys + 6]], Q.d, 1.6, [5, 5]); line(c, [p1, [p1[0], ys + 6]], Q.d, 1.6, [5, 5]); span(c, p0[0], ys, p1[0], ys, Q.d); } subt(c, ['d', 'w', ' = ' + fmt(a1[0] - a0[0], 2) + ' m'], p0[0] - 12, ys, { size: sz + 1, align: 'right', color: Q.d });
+    span(c, q[0], fl + 44, q[1], fl + 44, K.INK); label(c, 'D = 2.0 m', (q[0] + q[1]) / 2, fl + 44, { size: sz, align: 'center', plate: true }); var dw = a1[0] - a0[0], w = f > .5 ? BO.L2 * (r.S - r0.S) / dw : 0; label(c, 'W = D · ΔR / dw' + (f > .97 ? ' = ' + d0(w) + ' N' : ''), W / 2, H - (p ? 46 : 52), { size: sz + 5, align: 'center', color: Q.f }); label(c, f > .97 ? 'the arm is ' + fmt(w / G, 1) + ' kg of 70 kg' : 'the arm goes up', W / 2, H - (p ? 18 : 20), { size: sz, align: 'center', color: K.MUT });
+  }, 4);
+});
+D.register('boardp', function (node) {
+  var b = fig(node, 660, 400, 430, 400, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 18, t = still() ? 4 : s % 8, f = keyE(t, [[0, 0], [1.4, 0], [3.2, 1], [6.6, 1], [8, 0]]), S = p ? 186 : 196, x = p ? 128 : 190, gy = H - (p ? 48 : 46), ad = [{ b: 'upperarm_r', ax: [0, 1, 0], a: -Math.PI / 2 * f }, { b: 'upperarm_l', ax: [0, 1, 0], a: -Math.PI / 2 * f }], A = window.P3 && P3.body ? P3.body('stand', 0, { who: 'arjun' }) : null, P; ax.clear(); c.save(); c.fillStyle = light() ? '#64748b' : '#94a3b8'; c.beginPath(); c.roundRect(x - S * .30, gy, S * .72, p ? 14 : 18, 3); c.fill(); c.restore(); label(c, 'force plate', x + S * .06, gy + (p ? 30 : 32), { size: p ? 14 : 16, align: 'center', color: K.MUT }); P = guy(c, 'stand', 0, x, gy, S, { who: 'arjun', add: ad }); if (!P.B || !A) return; var a0 = P.at(A.com), g = P.com; line(c, [[a0[0], gy], [a0[0], a0[1]]], K.MUT, 1.8, [5, 5]); mark(c, P, p ? 9 : 11); arrow(c, g[0], gy, g[0], gy - (p ? 58 : 66), { color: Q.f, width: p ? 5 : 7 }); dot(c, g[0], gy, p ? 5 : 7, Q.f);
+    var lx = p ? 330 : 510, ly = p ? 108 : 124, R = p ? 74 : 92, z = p ? 7 : 8, d = (g[0] - a0[0]) * z; c.save(); c.fillStyle = C().PLATE; c.strokeStyle = K.MUT; c.lineWidth = 2; c.beginPath(); c.arc(lx, ly, R, 0, 7); c.fill(); c.stroke(); c.restore(); line(c, [[lx - 30, ly - R * .86], [lx - 30, ly + R * .86]], K.MUT, 1.8, [6, 6]); cgm(c, lx - 30 + d, ly - 8, p ? 12 : 15); if (f > .1) span(c, lx - 30, ly + 28, lx - 30 + d, ly + 28, Q.f); label(c, 'enlarged', lx, ly + R + (p ? 14 : 16), { size: p ? 14 : 16, align: 'center', color: K.MUT }); label(c, 'ΔCOP = ' + fmt((g[0] - a0[0]) / S * 100, 1) + ' cm', lx, ly + R + (p ? 48 : 56), { size: sz + 4, align: 'center', color: Q.f }); label(c, 'both arms, 10 % of', lx, ly + R + (p ? 78 : 92), { size: p ? 14 : 16, align: 'center', color: K.MUT }); label(c, 'the body, go forward', lx, ly + R + (p ? 97 : 113), { size: p ? 14 : 16, align: 'center', color: K.MUT });
+  }, 4);
+});
+/* ============================================================
+   A STACK OF ELLIPSES
+   ============================================================ */
+/* the leg of a person from the hip to the ankle: height, half width, half depth, middle (cm) */
+var EL_ = [[84, 8.6, 9.6, 0], [78, 8.8, 9.4, .2], [70, 8.2, 8.8, .5], [60, 7.2, 7.8, .7], [52, 6.1, 6.7, .6], [46, 5.5, 6.0, .3], [42, 5.3, 5.7, 0], [38, 5.1, 5.4, -.4], [32, 5.5, 5.9, -1.4], [26, 5.3, 5.8, -1.6], [18, 4.1, 4.5, -1.1], [12, 3.3, 3.6, -.6], [8, 3.2, 3.7, -.3]];
+function elAt(h) { for (var i = 1; i < EL_.length; i++) if (h >= EL_[i][0]) { var a = EL_[i - 1], e = EL_[i], f = (h - e[0]) / (a[0] - e[0]); return [1, 2, 3].map(function (k) { return e[k] + (a[k] - e[k]) * f; }); } return EL_[EL_.length - 1].slice(1); }
+D.register('ellip', function (node) {
+  var b = fig(node, 660, 560, 430, 520, false), ax = b.ax, V = { az: .5, tl: .30 }, now = 6, VT = 0; (function () { for (var h = 43; h < 84; h++) { var e = elAt(h + .5); VT += Math.PI * e[0] * e[1]; } })();
+  plays(node, function (s) {
+    now = s; var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 18, t = still() ? 9 : s % 11, n = still() ? 1 : ease(t / 6), S = p ? 190 : 250, gy = p ? 366 : 440, k = S / 100; if (!V.hand) V.az = .5 + .5 * Math.sin(s * .5); ax.clear(); [['front', 0, 0], ['side', p ? 118 : 160, -Math.PI / 2]].forEach(function (q, i) { var x0 = (p ? 6 : 14) + q[1], w = p ? 112 : 150, y0 = p ? 40 : 46, j; c.save(); c.fillStyle = light() ? '#f4f6f9' : '#1b2a42'; c.strokeStyle = K.MUT; c.lineWidth = 2; c.beginPath(); c.roundRect(x0, y0, w, gy - y0 + 10, 5); c.fill(); c.stroke(); c.clip(); for (j = 0; j < 40; j++) { line(c, [[x0 + j * 10 * k, y0], [x0 + j * 10 * k, gy + 10]], K.GRID, 1); line(c, [[x0, gy - j * 10 * k], [x0 + w, gy - j * 10 * k]], K.GRID, 1); } var P = guy(c, 'poses', 0, x0 + w / 2, gy, S, { who: 'sofia', az: q[2] }), a = P('hipL'), e = P('ankL'); var top = 84, h; for (h = 84; h >= 84 - 76 * n; h -= 2) { var E = elAt(h), f = (84 - h) / 76, X = a[0] + (e[0] - a[0]) * f + (i ? E[2] * k * 0 : 0), Y = a[1] + (e[1] - a[1]) * f, hw = (i ? E[1] : E[0]) * k * .92; line(c, [[X - hw, Y], [X + hw, Y]], Q.f, 1.8); } c.restore(); label(c, q[0], x0 + w / 2, p ? 24 : 28, { size: sz, align: 'center' }); });
+    var cx = p ? 338 : 500, cy = p ? 366 : 440, ks = p ? 3.55 : 4.5, ca = Math.cos(V.az), sa = Math.sin(V.az), h, st = Math.sin(V.tl), ct = Math.cos(V.tl); for (h = 8; h <= 84; h += 2) { if (h < 84 - 76 * n) continue; var E = elAt(h), A = Math.hypot(E[0] * ca, E[1] * sa), Y = cy - (h - 8) * ks * ct - 0, X = cx + E[2] * sa * ks, B = Math.hypot(E[0] * sa, E[1] * ca) * st + .3; c.save(); c.fillStyle = h > 42 ? (light() ? '#8fb3dd' : '#3f6ea8') : (light() ? '#e2a27a' : '#a9663c'); c.strokeStyle = h > 42 ? (light() ? '#2f66a8' : '#a9ccf5') : (light() ? '#a4501f' : '#f3c1a0'); c.lineWidth = 1.5; c.beginPath(); c.ellipse(X, Y, A * ks, B * ks, 0, 0, 7); c.fill(); c.stroke(); c.restore(); } label(c, 'a stack of ellipses', cx, p ? 24 : 28, { size: sz, align: 'center' }); handSign(c, W - (p ? 26 : 36), cy + (p ? 6 : 8), p ? 16 : 20);
+    var y = p ? 410 : 486, a1 = ease(t - 6); c.save(); c.globalAlpha = Math.max(.12, a1); label(c, 'thigh: volume ' + fmt(VT / 1000, 1) + ' L × density 1.05 = ' + fmt(VT * 1.05 / 1000, 1) + ' kg', W / 2, y, { size: p ? 16 : 21, align: 'center', color: Q.f }); label(c, p ? 'the density still comes from the cadavers' : 'the shape is this person’s, the density still comes from the cadavers', W / 2, y + (p ? 28 : 34), { size: p ? 14 : 17, align: 'center', color: K.MUT }); c.restore();
+  }, 9);
+  turnable(node, b, V, b.port ? 236 : 330, 0, b.W, b.H, function () { node._draw(); });
+});
 
-/* ======================================================================
-   6. POSABLE — move a limb, move the whole body's centre of gravity
-
-   His slides 22, 23 and 24.  He asserts the rule: the centre of gravity
-   shifts in the direction the limb moved, by an amount that depends on how
-   heavy the limb is and how far it went.  Both halves of that are just
-   Σ(m·r)/Σm with one term changed, so the figure lets the reader move the
-   limb and does the sum again.
-
-   The starting pose is measured, not drawn, so the numbers underneath are
-   this person's.
-   ====================================================================== */
+/* ============================================================
+   A BODY THAT CHANGES ITS SHAPE
+   ============================================================ */
+/* an enlarged look at a small movement of the centre of gravity */
+function lens(c, x, y, R, dx, dy, z, r, col) { var K = C(), d = Math.hypot(dx, dy) * z, k = Math.min(1, (R - r * .6) / Math.max(1, d)); c.save(); c.fillStyle = K.PLATE; c.strokeStyle = K.MUT; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.stroke(); c.clip(); line(c, [[x, y - R], [x, y + R]], K.MUT, 1.6, [6, 6]); line(c, [[x - R, y], [x + R, y]], K.MUT, 1.6, [6, 6]); c.restore(); ring(c, x, y, r, K.MUT, 2, [4, 4]); if (d > 3) arrow(c, x, y, x + dx * z * k, y + dy * z * k, { color: col, width: 4 }); cgm(c, x + dx * z * k, y + dy * z * k, r); }
+var LIMB = { armL: ['upper arm', 'forearm', 'hand'] };
+function grp(B, i0, i1) { var m = 0, v = [0, 0, 0]; B.seg.forEach(function (g, i) { if (i < i0 || i > i1) return; m += g.m; for (var k = 0; k < 3; k++) v[k] += g.m * g.v[k]; }); return { m: m, v: v.map(function (q) { return q / m; }) }; }
+D.register('armlift', function (node) {
+  var b = fig(node, 660, 560, 430, 520, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 19, t = still() ? 4 : s % 8, f = keyE(t, [[0, 0], [1.2, 0], [3.2, 1], [6.4, 1], [8, 0]]), S = p ? 224 : 272, gy = H - (p ? 26 : 30), x = p ? 118 : 210, ad = [{ b: 'upperarm_l', ax: [1, 0, 0], a: 1.42 * f }], A = window.P3 && P3.body ? P3.body('poses', 0, { who: 'amara' }) : null, P; ax.clear(); ground(c, 10, W - 10, gy, K); line(c, [[x, p ? 40 : 34], [x, gy]], K.MUT, 2, [8, 7]); label(c, 'midsagittal plane', x, p ? 22 : 18, { size: p ? 14 : 16, align: 'center', color: K.MUT }); P = guy(c, 'poses', 0, x, gy, S, { who: 'amara', add: ad }); if (!P.B || !A) return; var g = grp(P.B, 8, 10), g0 = grp(P.B, 8, 10), a = P.at(P.B.pr(g.v)); /* the left arm */
+    arrow(c, a[0], a[1], a[0], a[1] + (p ? 62 : 80), { color: Q.f, width: p ? 6 : 8 }); label(c, p ? 'weight' : 'weight of the arm', a[0] - (p ? 12 : 16), a[1] + (p ? 78 : 98), { size: p ? 14 : 17, color: Q.f, plate: true }); dot(c, a[0], a[1], p ? 6 : 8, Q.f); var ym = P('shL')[1] - (p ? 40 : 48); line(c, [[a[0], a[1]], [a[0], ym]], Q.d, 1.6, [5, 5]); span(c, x, ym, a[0], ym, Q.d); label(c, 'moment arm', a[0] + 8, ym, { size: sz, align: 'left', color: Q.d, plate: true }); mark(c, P, p ? 9 : 12);
+    var lx = p ? 344 : 530, ly = p ? 396 : 330, R = p ? 60 : 96, com0 = P.at(A.com), dx = P.com[0] - com0[0], dy = P.com[1] - com0[1]; line(c, [[P.com[0] + 12, P.com[1] + 2], [lx - R * .94, ly - R * .34]], K.MUT, 1.4); lens(c, lx, ly, R, dx, dy, p ? 10 : 11, p ? 13 : 17, Q.m); label(c, 'enlarged', lx, ly + R + 14, { size: p ? 14 : 15, align: 'center', color: K.MUT }); label(c, fmt(Math.abs(dx) / S * 100, 1) + ' cm to the left,', lx, ly + R + (p ? 36 : 40), { size: p ? 14 : 17, align: 'center', color: Q.m }); label(c, fmt(-dy / S * 100, 1) + ' cm up', lx, ly + R + (p ? 54 : 62), { size: p ? 14 : 17, align: 'center', color: Q.m });
+  }, 4);
+});
+var POS = { arm: ['Left arm', 1.5, 'arm', 8, 10, function (a) { return [{ b: 'upperarm_l', ax: [1, 0, 0], a: a }]; }], arms: ['Both arms', 2.9, 'arms', 0, 0, function (a) { return [{ b: 'upperarm_l', ax: [1, 0, 0], a: a }, { b: 'upperarm_r', ax: [1, 0, 0], a: -a }]; }], leg: ['Left leg', 1.0, 'leg', 11, 13, function (a) { return [{ b: 'thigh_l', ax: [1, 0, 0], a: a }]; }], bend: ['Bend forwards', 1.45, 'trunk', 0, 0, function (a) { return [{ b: 'spine_01', ax: [0, 1, 0], a: a * .42 }, { b: 'spine_02', ax: [0, 1, 0], a: a * .30 }, { b: 'spine_03', ax: [0, 1, 0], a: a * .28 }]; }] };
 D.register('posable', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!CD) return;
-  var S = { sub: 0, plane: 'front', armR: 0, armL: 0, legR: 0, trunk: 0, show: 1 };
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1000, h: port ? 560 : 340,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  function posed(s) {
-    var J = clonePose(s.j);
-    var pl = S.plane;
-    if (S.armR) rotAbout(J, 'shR', DISTAL.shR, (pl === 'front' ? 1 : 1) * rad(S.armR), pl);
-    if (S.armL) rotAbout(J, 'shL', DISTAL.shL, -(pl === 'front' ? 1 : 1) * rad(S.armL), pl);
-    if (S.legR) rotAbout(J, 'hipR', DISTAL.hipR, rad(S.legR), pl);
-    if (S.trunk) {
-      var names = ['shoulder', 'shR', 'shL', 'neck', 'ear',
-                   'elR', 'wrR', 'handR', 'elL', 'wrL', 'handL'];
-      rotAbout(J, 'pelvis', names, rad(S.trunk), pl);
-    }
-    return J;
-  }
-  function rad(d) { return d * Math.PI / 180; }
-
+  var b = fig(node, 1180, 480, 430, 640), ax = b.ax, V = { az: 0, tl: .05 }, w = 'arm', f = 1;
   function draw() {
-    var K = C(), s = CD.subs[S.sub];
-    ax.clear();
-    var J0 = s.j, J1 = posed(s);
-    var g0 = bodyCoM(bodyParts(J0)), g1 = bodyCoM(bodyParts(J1));
-
-    var fw = port ? ax.W : ax.W * 0.52;
-    var box = { x: 8, y: 20, w: fw - 16, h: (port ? ax.H * 0.56 : ax.H - 84) };
-    var sc = new Scene(c, box).fit(-78, -6, 78, s.height_cm + 10, 8);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(sc.X(-78), sc.Y(0)); c.lineTo(sc.X(78), sc.Y(0));
-    c.stroke(); c.restore();
-
-    /* the original pose, as a ghost, and the posed one over it */
-    var moved = S.armR || S.armL || S.legR || S.trunk;
-    if (moved) drawBody(c, J0, sc, S.plane, { color: K.GRID, width: 3, dash: [5, 4] });
-    drawBody(c, J1, sc, S.plane, { color: K.INK, width: 4.4 });
-
-    /* both centres of gravity, and the shift between them */
-    var p0 = pr2(g0.p, S.plane), p1 = pr2(g1.p, S.plane);
-    if (moved) {
-      c.save(); c.fillStyle = K.GRID;
-      c.beginPath(); c.arc(sc.X(p0[0]), sc.Y(p0[1]), 6, 0, 7); c.fill(); c.restore();
-      arrow(c, sc.X(p0[0]), sc.Y(p0[1]), sc.X(p1[0]), sc.Y(p1[1]),
-            { color: K.ACC, width: 2.4, head: 9 });
-    }
-    c.save(); c.fillStyle = K.GRN; c.strokeStyle = K.PLATE; c.lineWidth = 2.4;
-    c.beginPath(); c.arc(sc.X(p1[0]), sc.Y(p1[1]), 9, 0, 7); c.fill(); c.stroke();
-    c.restore();
-    label(c, 'CofG', sc.X(p1[0]) + 14, sc.Y(p1[1]) - 10,
-          { size: 12, align: 'left', color: K.GRN, weight: 700, plate: true });
-
-    /* the segment the slider is moving, picked out */
-    if (S.show && moved) {
-      bodyParts(J1).forEach(function (q) {
-        var p = pr2(q.p, S.plane);
-        c.save(); c.fillStyle = K.ACC; c.globalAlpha = .55;
-        c.beginPath(); c.arc(sc.X(p[0]), sc.Y(p[1]), 2 + 13 * Math.sqrt(q.m), 0, 7);
-        c.fill(); c.restore();
-      });
-    }
-    c.restore();
-    label(c, S.plane === 'front' ? 'from behind' : 'from the side',
-          box.x + box.w / 2, box.y + box.h + 13, { size: 11.5, color: K.MUT });
-
-    /* --------------------------- the numbers ------------------------ */
-    var px = port ? 16 : fw + 6, pw = port ? ax.W - 32 : ax.W - fw - 22;
-    var py = port ? box.y + box.h + 44 : 46;
-    var hor = S.plane === 'front' ? 2 : 0;
-    var dH = (g1.p[hor] - g0.p[hor]), dV = (g1.p[1] - g0.p[1]);
-    label(c, 'the whole body’s centre of gravity', px, py,
-          { size: 13, align: 'left', weight: 700, color: K.INK });
-    function num(y, lab, v, unit, col) {
-      label(c, lab, px, y, { size: 12, align: 'left', color: K.MUT });
-      label(c, minus(fmt(v, 1)) + ' ' + unit, px + pw - 10, y,
-            { size: 13.5, align: 'right', weight: 700, color: col });
-    }
-    num(py + 26, S.plane === 'front' ? 'sideways' : 'forward', dH, 'cm',
-        Math.abs(dH) < 0.05 ? K.MUT : K.ACC);
-    num(py + 50, 'upward', dV, 'cm', Math.abs(dV) < 0.05 ? K.MUT : K.ACC);
-    num(py + 74, 'height above the floor', g1.p[1], 'cm', K.GRN);
-    num(py + 98, 'as a per cent of stature', g1.p[1] / s.height_cm * 100, '%', K.GRN);
-
-    var armM = (WT.upperarm.m + WT.forearm.m + WT.hand.m) * s.mass_kg;
-    label(c, 'one arm is ' + fmt(armM, 2) + ' kg, which is ' +
-             fmt((WT.upperarm.m + WT.forearm.m + WT.hand.m) * 100, 1) +
-             '% of this person — a small mass moved a long way',
-          px, py + 132, { size: 11.5, align: 'left', color: K.MUT });
-    label(c, 'the shift is Δ(m·r) ÷ Σm: the moved segment’s mass times ' +
-             'how far it went, divided by the whole body',
-          px, py + 152, { size: 11.5, align: 'left', color: K.MUT });
-
-    label(c, 'Measured · ' + s.subject + ' · the starting pose is this person’s ' +
-             'recorded standing trial; every bend is Winter’s table run again',
-          ax.W / 2, ax.H - 10, { size: 11, color: K.MUT });
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, S = p ? 176 : 238, gy = p ? 384 : 446, x = p ? W * .5 : 300, q = POS[w], ad = q[5](q[1] * f), who_ = 'liam', A = window.P3 && P3.body ? P3.body('poses', 0, { who: who_ }) : null, P; ax.clear(); disc(c, x, gy, S * .62, V.tl); P = guy(c, 'poses', 0, x, gy, S, { who: who_, add: ad, az: V.az, tl: V.tl, floor: gy }); if (!P.B || !A) return; var c0 = P.at(P.B.pr(A.comv)), g = P.B.comv, d = [0, 1, 2].map(function (i) { return (g[i] - A.comv[i]) * 100; }); line(c, [P.com, [P.com[0], gy]], Q.f, 1.8, [6, 6]); ring(c, c0[0], c0[1], p ? 9 : 13, K.INK, 2, [4, 4]); mark(c, P, p ? 9 : 13); handSign(c, p ? W - 34 : x + 190, gy - 6, p ? 18 : 22);
+    var x1 = p ? 14 : 640, y1 = p ? 424 : 70, wd = p ? W - 28 : 470; label(c, 'the centre of gravity has moved', x1, y1, { size: sz + (p ? 0 : 3) }); [['to the left', d[1], Q.l], ['forwards', d[0], Q.d], ['up', d[2], Q.m]].forEach(function (r, i) { var y = y1 + (p ? 34 : 62) + i * (p ? 36 : 62), x0 = x1 + (p ? 86 : 120), ww = wd - (p ? 86 : 120) - (p ? 74 : 100), mx = x0 + ww * .4, k = ww * .6 / 17; label(c, r[0], x1, y, { size: sz, color: r[2] }); c.fillStyle = tint(r[2], .13); c.fillRect(x0, y - (p ? 10 : 16), ww, p ? 20 : 32); c.fillStyle = r[2]; var v = Math.max(-11, Math.min(17, r[1])); c.fillRect(Math.min(mx, mx + v * k), y - (p ? 10 : 16), Math.max(1.5, Math.abs(v * k)), p ? 20 : 32); line(c, [[mx, y - (p ? 13 : 21)], [mx, y + (p ? 13 : 21)]], K.INK, 2); label(c, num(Math.abs(r[1]) < .05 ? 0 : r[1], 1) + ' cm', x1 + wd, y, { size: sz + 1, align: 'right', color: r[2] }); });
+    var y2 = p ? y1 + 150 : 330, G0, G1; if (q[3]) { G0 = grp(A, q[3], q[4]); G1 = grp(P.B, q[3], q[4]); } else if (w === 'arms') { G0 = grp(A, 8, 10); G1 = grp(P.B, 8, 10); G0.m = .10; G0.v[1] = G1.v[1] = 0; } else { var bod = function (B) { var m = 0, v = [0, 0, 0]; B.seg.forEach(function (z, i) { if (i > 1 && z.k !== 'upperarm' && z.k !== 'forearm' && z.k !== 'hand') return; m += z.m; for (var k = 0; k < 3; k++) v[k] += z.m * z.v[k]; }); return { m: m, v: v.map(function (n) { return n / m; }) }; }; G0 = bod(A); G1 = bod(P.B); } var mv = Math.hypot(G1.v[0] - G0.v[0], G1.v[1] - G0.v[1], G1.v[2] - G0.v[2]) * 100, name = { arm: 'the arm', arms: 'both arms', leg: 'the leg', bend: 'trunk, head and arms' }[w]; label(c, name + ': ' + fmt(G0.m * 100, G0.m === .161 ? 1 : 0) + ' % of the mass, moved ' + d0(mv) + ' cm', x1, y2, { size: p ? 14 : sz, color: K.MUT }); label(c, fmt(G0.m, 2) + ' × ' + d0(mv) + ' cm = ' + fmt(G0.m * mv, 1) + ' cm for the whole body', x1, y2 + (p ? 26 : 38), { size: p ? 16 : sz + 4, color: Q.f });
   }
-
-  u.ctl.className = 'ictls g2';
-  var sa = slider(u.ctl, 'Right arm', 0, 180, 1, 0,
-                  function (v) { return v ? fmt(v, 0) + '°' : 'down'; },
-                  function (v) { S.armR = v; draw(); });
-  var sb = slider(u.ctl, 'Left arm', 0, 180, 1, 0,
-                  function (v) { return v ? fmt(v, 0) + '°' : 'down'; },
-                  function (v) { S.armL = v; draw(); });
-  var sc2 = slider(u.ctl, 'Right leg', -30, 60, 1, 0,
-                   function (v) { return v ? minus(fmt(v, 0)) + '°' : 'neutral'; },
-                   function (v) { S.legR = v; draw(); });
-  var sd = slider(u.ctl, 'Lean the trunk', -40, 40, 1, 0,
-                  function (v) { return v ? minus(fmt(v, 0)) + '°' : 'upright'; },
-                  function (v) { S.trunk = v; draw(); });
-  sa.quiet(0); sb.quiet(0); sc2.quiet(0); sd.quiet(0);
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['front', 'From behind'], ['sag', 'From the side']], S.plane,
-               function (v) { S.plane = v; draw(); }));
-  keepOut(seg(row, [[1, 'Show the segments'], [0, 'Hide them']], S.show,
-               function (v) { S.show = +v; draw(); }));
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Lift one arm and the centre of gravity moves <b>toward it</b> — that is ' +
-    'his rule, and here it is a consequence rather than a claim. Lift both and the sideways ' +
-    'shift cancels while the upward one doubles. Lean the trunk and the shift is far larger, ' +
-    'because the trunk is half the body.';
-  node._draw = draw;
-  draw();
+  var sl = selfslide(node, b.ctl, 'How far', 100, 100, function (v) { return d0(v) + ' %'; }, function (v) { f = v / 100; draw(); }, function (q) { return 50 - 50 * Math.cos(q * .9); }); keepOut(seg(ctlRow(b.ctl), Object.keys(POS).map(function (k) { return [k, POS[k][0]]; }), 'arm', function (v) { w = v; if (v === 'bend' && !V.hand) { V.az = -Math.PI / 2; } else if (!V.hand) V.az = 0; draw(); })); node._draw = draw; turnable(node, b, V, 0, 0, b.port ? b.W : 600, b.port ? 400 : b.H, draw); draw();
 });
-
-/* ======================================================================
-   7. COPCOM — the ground reaction force makes a torque about the CofG
-
-   His slide 26 says it in one sentence and draws two stick figures.  It is
-   measurable, so here it is measured: the centre of pressure and the
-   ground reaction force come from the plate, the centre of mass is the
-   authors' own, and the moment is (CoP − CoM) × F computed live.
-
-   What comes out is the whole of walking in one trace.  Early in stance
-   the foot is ahead of the body and the moment is positive, slowing the
-   forward topple.  It crosses zero at midstance, where the force points
-   straight through the centre of mass.  After that the foot is behind and
-   the moment is negative -- the body is falling forward over the foot, and
-   that fall is what the next step catches.
-   ====================================================================== */
+/* ============================================================
+   CENTRE OF PRESSURE
+   ============================================================ */
+/* a foot from above that points at the viewer */
+function foot2(c, x, y, L, side, load) { var K = C(), Q = QT(); c.save(); c.translate(x, y - L / 2); c.rotate(Math.PI / 2); sole(c, 0, 0, L, side, 6, light() ? '#cbd5e1' : '#475569', 1); if (load > .02) { sole(c, 0, 0, L, side, 6, Q.f, .10 + .55 * load); } c.restore(); }
+D.register('cop2', function (node) {
+  var b = fig(node, 660, 560, 430, 540, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, t = still() ? 2.2 : s % 13, sh = keyE(t, [[0, 0], [1, 0], [2.4, .8], [3.6, .8], [6, -.8], [7.2, -.8], [8.6, 0], [9, 0]]), one = keyE(t, [[0, 0], [8.8, 0], [10.2, 1], [12, 1], [13, 0]]), S = p ? 172 : 190, gy = p ? 318 : 346, x = W * .36, wd = [.5 + sh / 2, .5 - sh / 2]; /* of the left foot (at the right for us) and of the right foot */ if (one > 0) wd = [.5 + .5 * Math.min(1, one * 1.6), .5 - .5 * Math.min(1, one * 1.6)]; ax.clear(); ground(c, 8, W - 8, gy, K); var a = window.P3 && P3.body ? P3.body('poses', 0, { who: 'joseph' }) : null; if (!a) return; var xL = a.j.ankL[0], xR = a.j.ankR[0], cop = xL * wd[0] + xR * wd[1], P = guy(c, 'poses', one * .30, x, gy, S, { who: 'joseph', rot: one > 0 ? 0 : -(cop - (xL + xR) / 2) * .55, about: [0, 0] });
+    var k = p ? 460 : 520, fy = p ? 432 : 456, L = p ? 118 : 132, X = function (v) { return W * .36 + v * k; }; foot2(c, X(xL), fy, L, -1, wd[0]); if (one < .5) foot2(c, X(xR), fy, L, 1, wd[1]); var cx = X(cop); line(c, [[X(xL), fy], [X(one < .5 ? xR : xL), fy]], K.MUT, 1.6, [5, 5]); c.save(); c.fillStyle = Q.f; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(cx, fy, p ? 9 : 11, 0, 7); c.fill(); c.stroke(); c.restore(); arrow(c, x + cop * S, gy, x + cop * S, gy - (p ? 82 : 98), { color: Q.f, width: p ? 6 : 8 });
+    var tx = p ? 300 : 440; label(c, 'centre of pressure', tx, fy - (p ? 8 : 12), { size: sz, color: Q.f, plate: true }); line(c, [[tx - 6, fy - (p ? 8 : 12)], [cx + (p ? 12 : 16), fy - 2]], Q.f, 1.6); [['right foot', wd[1]], ['left foot', wd[0]]].forEach(function (r, i) { var xx = X(i ? xL : xR), y = H - (p ? 24 : 24); label(c, d0(r[1] * 100) + ' %', xx, y, { size: sz + 1, align: 'center' }); }); label(c, one > .5 ? 'one foot: beneath that foot' : Math.abs(sh) < .06 ? 'equal weight: in the middle' : 'closer to the loaded foot', W - 12, p ? 20 : 26, { size: sz, align: 'right' });
+  }, 2.2);
+});
+/* the force under the foot and the body above it, one measured stance phase */
 D.register('copcom', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!CD) return;
-  var W = CD.walk;
-  var S = { pc: 10, trail: 1 };
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1060, h: port ? 620 : 356,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  /* the centre of mass is carried resampled onto the plate's own clock, so
-     no rounding is needed here -- doing the lookup by rounding to the
-     nearest per cent of the cycle turns the moment trace into a staircase */
-  function at(pcStance) {
-    var k = Math.max(0, Math.min(W.ng - 1, Math.round(pcStance / 100 * (W.ng - 1))));
-    return { k: k,
-             cop: [W.cx[k], W.cy[k]],
-             com: [W.comx_g[k], W.comy_g[k]],
-             F: [W.fx[k], W.fy[k]], M: W.mom[k] };
-  }
-
+  var b = fig(node, 1180, 490, 430, 720), ax = b.ax, st = .2, Z = CG.walk;
   function draw() {
-    var K = C(), q = at(S.pc), BW = W.mass_kg * 9.81;
-    ax.clear();
-    var fw = port ? ax.W : ax.W * 0.47;
-
-    /* ------------------- the body, the force, the arm --------------- */
-    var box = { x: 8, y: 22, w: fw - 18, h: (port ? ax.H * 0.46 : ax.H - 92) };
-    var sc = new Scene(c, box).fit(-18, -8, 112, 124, 8);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(sc.X(-18), sc.Y(0)); c.lineTo(sc.X(112), sc.Y(0));
-    c.stroke(); c.restore();
-
-    /* the centre of mass path over the whole cycle */
-    c.save(); c.strokeStyle = K.BLUE; c.lineWidth = 1.6; c.globalAlpha = .45;
-    c.beginPath();
-    for (var i = 0; i <= 100; i++) {
-      var X = sc.X(W.com.x[i]), Y = sc.Y(W.com.y[i]);
-      i ? c.lineTo(X, Y) : c.moveTo(X, Y);
-    }
-    c.stroke(); c.restore();
-
-    /* a schematic body, so the figure reads as a person rather than two
-       dots -- the rod is the inverted pendulum of the balance figure, and
-       drawing it makes the moment arm obvious */
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 5; c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(sc.X(q.cop[0]), sc.Y(0));
-    c.lineTo(sc.X(q.com[0]), sc.Y(q.com[1])); c.stroke();
-    c.beginPath();
-    c.arc(sc.X(q.com[0]), sc.Y(q.com[1] + 26), sc.L(11), 0, 7); c.stroke();
-    c.beginPath();
-    c.moveTo(sc.X(q.com[0]), sc.Y(q.com[1]));
-    c.lineTo(sc.X(q.com[0]), sc.Y(q.com[1] + 15)); c.stroke();
-    c.restore();
-    /* the centre of pressure path under the foot */
-    if (S.trail) {
-      c.save(); c.strokeStyle = K.ACC; c.lineWidth = 2.4;
-      c.beginPath();
-      for (var k = 0; k < W.ng; k++) {
-        var X2 = sc.X(W.cx[k]), Y2 = sc.Y(W.cy[k]);
-        k ? c.lineTo(X2, Y2) : c.moveTo(X2, Y2);
-      }
-      c.stroke(); c.restore();
-    }
-
-    /* the force vector, drawn from the centre of pressure */
-    var fsc = 40 / BW;
-    var tipx = q.cop[0] + q.F[0] * fsc, tipy = q.cop[1] + q.F[1] * fsc;
-    /* its line of action, extended both ways, so the moment arm is visible */
-    var ux = q.F[0], uy = q.F[1], un = Math.hypot(ux, uy) || 1;
-    ux /= un; uy /= un;
-    c.save(); c.strokeStyle = K.ACC; c.lineWidth = 1; c.setLineDash([4, 4]);
-    c.globalAlpha = .6;
-    c.beginPath();
-    c.moveTo(sc.X(q.cop[0] - ux * 40), sc.Y(q.cop[1] - uy * 40));
-    c.lineTo(sc.X(q.cop[0] + ux * 150), sc.Y(q.cop[1] + uy * 150));
-    c.stroke(); c.restore();
-    arrow(c, sc.X(q.cop[0]), sc.Y(q.cop[1]), sc.X(tipx), sc.Y(tipy),
-          { color: K.ACC, width: 3.4, head: 12 });
-
-    /* the perpendicular from the centre of mass to that line */
-    var d = perp(q.com[0], q.com[1], q.cop[0], q.cop[1], ux, uy);
-    var fx2 = q.com[0] - uy * d, fy2 = q.com[1] + ux * d;   /* foot of the perpendicular */
-    c.save(); c.strokeStyle = K.VIO; c.lineWidth = 2; c.setLineDash([3, 3]);
-    c.beginPath(); c.moveTo(sc.X(q.com[0]), sc.Y(q.com[1]));
-    c.lineTo(sc.X(fx2), sc.Y(fy2)); c.stroke(); c.restore();
-    label(c, 'd⊥ ' + fmt(Math.abs(d), 1) + ' cm',
-          (sc.X(q.com[0]) + sc.X(fx2)) / 2, (sc.Y(q.com[1]) + sc.Y(fy2)) / 2 - 10,
-          { size: 11.5, color: K.VIO, weight: 650, plate: true });
-
-    /* the two points */
-    c.save(); c.fillStyle = K.ACC;
-    c.beginPath(); c.arc(sc.X(q.cop[0]), sc.Y(q.cop[1]), 5, 0, 7); c.fill(); c.restore();
-    label(c, 'CoP', sc.X(q.cop[0]), sc.Y(q.cop[1]) + 16,
-          { size: 11, color: K.ACC, weight: 650, plate: true });
-    c.save(); c.fillStyle = K.BLUE; c.strokeStyle = K.PLATE; c.lineWidth = 2;
-    c.beginPath(); c.arc(sc.X(q.com[0]), sc.Y(q.com[1]), 8, 0, 7);
-    c.fill(); c.stroke(); c.restore();
-    label(c, 'CofG', sc.X(q.com[0]) + 13, sc.Y(q.com[1]) - 10,
-          { size: 12, align: 'left', color: K.BLUE, weight: 700, plate: true });
-
-    /* which way it turns the body */
-    spin(c, sc.X(q.com[0]), sc.Y(q.com[1]), 17, q.M > 0, { color: K.VIO, width: 1.8 });
-    c.restore();
-
-    /* ------------------------- the moment trace --------------------- */
-    var px = port ? 0 : fw, pw = port ? ax.W : ax.W - fw;
-    var py = port ? box.y + box.h + 50 : 46;
-    var ph = port ? ax.H - py - 92 : ax.H - 150;
-    var a2 = sub(ax, px + 62, py, 24, ax.H - (py + ph));
-    var lo = Math.min.apply(null, W.mom), hi = Math.max.apply(null, W.mom);
-    var pad = (hi - lo) * 0.14; lo -= pad; hi += pad;
-    a2.setRange(0, 100, lo, hi);
-    a2.frame({ grid: true, zero: true, xticks: [0, 20, 40, 60, 80, 100],
-               yticks: axisTicks(lo, hi),
-               yfmt: function (v) { return minus(v.toFixed(0)); } });
-    a2.poly(W.mom.map(function (v, k) { return [k / (W.ng - 1) * 100, v]; }),
-            { color: K.VIO, width: 2.6 });
-    /* where it crosses zero */
-    var zx = -1;
-    for (var k2 = 1; k2 < W.ng; k2++) {
-      if ((W.mom[k2 - 1] > 0) !== (W.mom[k2] > 0) && k2 > W.ng * 0.1) { zx = k2; break; }
-    }
-    if (zx > 0) {
-      var zp = zx / (W.ng - 1) * 100;
-      c.save(); c.strokeStyle = K.GRN; c.lineWidth = 1.6; c.setLineDash([4, 3]);
-      c.beginPath(); c.moveTo(a2.X(zp), a2.Y(lo)); c.lineTo(a2.X(zp), a2.Y(hi));
-      c.stroke(); c.restore();
-      label(c, 'straight through the CofG at ' + fmt(zp, 0) + '% of stance',
-            a2.X(zp), a2.Y(hi) + 14, { size: 11, color: K.GRN, plate: true });
-    }
-    c.save(); c.strokeStyle = K.ACC; c.lineWidth = 1.8;
-    c.beginPath(); c.moveTo(a2.X(S.pc), a2.Y(lo)); c.lineTo(a2.X(S.pc), a2.Y(hi));
-    c.stroke(); c.restore();
-    a2.dots([[S.pc, q.M]], { color: K.ACC, r: 4.5 });
-    label(c, 'moment of the ground reaction force about the CofG (N·m)',
-          (a2.pl + ax.W - a2.pr) / 2, py - 10, { size: 12.5, weight: 700, color: K.INK });
-    label(c, 'Per cent of stance', (a2.pl + ax.W - a2.pr) / 2, ax.H - a2.pb + 30,
-          { size: 12, weight: 700, color: K.INK });
-
-    var fr = wrapLabel(c, 'Measured · ' + W.subject + ' · ' + fmt(W.mass_kg, 0) +
-             ' kg · plate at 240 Hz, the authors’ own centre of mass · the ' +
-             'record opens a few milliseconds into contact',
-          ax.W / 2, ax.H - 9, ax.W - 20, { size: 11, color: K.MUT });
-    label(c, 'at ' + fmt(S.pc, 0) + '% of stance — ' +
-             fmt(Math.abs(q.M), 1) + ' N·m, turning the body ' +
-             (q.M > 0 ? 'backwards: the step is catching the fall'
-                      : 'forwards: the body is toppling over the foot'),
-          ax.W / 2, fr - 18, { size: 12.5, weight: 650,
-                               color: q.M > 0 ? K.GRN : K.ACC });
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, i = Math.max(1, Math.min(Z.ng - 3, Math.round(st * (Z.ng - 1)))), u = i / 240 / Z.cycle_s, S = p ? 200 : 258, gy = p ? 362 : 462, x = p ? 180 : 260, F = Math.hypot(Z.fx[i], Z.fy[i]), v = [Z.fx[i] / F, -Z.fy[i] / F]; ax.clear(); ground(c, 8, p ? W - 8 : 500, gy, K); var P = guy(c, 's16', u, x, gy, S, {}); if (!P.B) return; var g = [P.com[0], gy - Z.comy_g[i] * S / 100], o = [g[0] + (Z.cx[i] - Z.comx_g[i]) * S / 100, gy], f = footOf(g, o, v), M_ = Z.mom[i]; line(c, [[o[0], o[1]], [o[0] + v[0] * S * 1.72, o[1] + v[1] * S * 1.72]], K.MUT, 2, [8, 6]); arrow(c, o[0], o[1], o[0] + v[0] * F * .30 * (p ? .8 : 1), o[1] + v[1] * F * .30 * (p ? .8 : 1), { color: Q.f, width: p ? 6 : 9 }); if (Math.hypot(f[0] - g[0], f[1] - g[1]) > 4) { line(c, [g, f], Q.d, p ? 5 : 7); } cgm(c, g[0], g[1], p ? 10 : 14); dot(c, o[0], o[1], p ? 5 : 7, Q.f); if (Math.abs(M_) > 6) curl2(c, g[0], g[1], p ? 34 : 48, M_ > 0 ? 1 : -1, Q.t, (p ? 3 : 4) + Math.abs(M_) / 22, Math.PI / 2);
+    label(c, Math.abs(M_) < 6 ? 'through the centre of gravity: no torque' : M_ > 0 ? 'turns the body backwards' : 'turns the body forwards', p ? W / 2 : 14, p ? 16 : 20, { size: sz + 1, plate: true, color: Math.abs(M_) < 6 ? K.INK : Q.t, align: p ? 'center' : 'left' }); part(ax, p ? 50 : 610, p ? 440 : 60, W - 14, H - (p ? 52 : 58), 0, 100, -80, 100); ax.frame({ grid: true, zero: true, xticks: [0, 20, 40, 60, 80, 100], yticks: [-50, 0, 50, 100], xlabel: 'Stance phase (%)' }); var L = Z.mom.map(function (m, j) { return [100 * j / (Z.ng - 1), Math.max(-80, Math.min(100, m))]; }).slice(1, Z.ng - 2); fillTo(ax, L, 0, tint(Q.t, .14)); ax.poly(L, { color: Q.t, width: p ? 4 : 5 }); line(c, [[ax.X(st * 100), ax.Y(-80)], [ax.X(st * 100), ax.Y(100)]], K.MUT, 1.8); dot(c, ax.X(100 * i / (Z.ng - 1)), ax.Y(Math.max(-80, Math.min(100, M_))), p ? 7 : 9, Q.t); label(c, 'torque of the ground reaction force about the CofG (N·m)', p ? 12 : 566, p ? 418 : 30, { size: p ? 14 : 18, color: Q.t }); label(c, 'foot in front', ax.X(p ? 20 : 12), ax.Y(88), { size: p ? 14 : 16, color: K.MUT }); label(c, 'foot behind', ax.X(98), ax.Y(-70), { size: p ? 14 : 16, align: 'right', color: K.MUT });
   }
-
-  u.ctl.className = 'ictls g2';
-  var sP = slider(u.ctl, 'Through stance', 0, 100, 0.5, S.pc,
-                  function (v) { return fmt(v, 0) + '%'; },
-                  function (v) { S.pc = v; draw(); });
-  sP.quiet(S.pc);
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [[1, 'Show the CoP path'], [0, 'Hide it']], S.trail,
-               function (v) { S.trail = +v; draw(); }));
-  var pb = playBtn(u.ctl, '▶ Roll through stance');
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'The force acts at the <b>centre of pressure</b> and the body turns about its ' +
-    '<b>centre of gravity</b>, and those are two different points — so there is a moment. ' +
-    'Watch it change sign at midstance, where the line of action passes straight through the ' +
-    'centre of gravity. Before that the step is catching a fall; after it, the body is falling ' +
-    'into the next one.';
-
-  var raf = null, t0 = 0, base = 0;
-  function tick(t) {
-    if (!t0) t0 = t;
-    var p = base + (t - t0) / 2600 * 100;
-    if (p >= 100) { p = 0; base = 0; t0 = t; }
-    S.pc = p; sP.quiet(p); draw();
-    raf = requestAnimationFrame(tick);
-  }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = null;
-                    pb.textContent = '▶ Roll through stance'; }
-  pb.addEventListener('click', function () {
-    if (raf) { stop(); return; }
-    pb.textContent = '❚❚ Pause'; base = S.pc; t0 = 0;
-    raf = requestAnimationFrame(tick);
-  });
-  node._stop = stop;
-  node._draw = draw;
-  draw();
+  selfslide(node, b.ctl, 'Stance phase', 100, 16, function (v) { return d0(v) + ' %'; }, function (v) { st = v / 100; draw(); }, function (q) { return Math.min(100, (q % 6.4) * 17.5); }); node._draw = draw; draw();
 });
-
-/* ======================================================================
-   8. BALANCE — why the centre of pressure has to overshoot
-
-   His slides 27 and 28 show Winter's record of quiet standing: the centre
-   of pressure oscillates either side of the centre of gravity, with a
-   larger amplitude.  His slide states that as a fact.  The reason is two
-   lines of mechanics, and once they are on the screen it stops being a
-   fact to memorise.
-
-   Standing is an inverted pendulum about the ankles.  Taking moments about
-   the centre of mass, with the mass at height h, and linearising,
-
-        acceleration = (g/h) (x_CofG − x_CoP)
-
-   so the centre of pressure does not follow the centre of gravity.  It is
-   the only thing that can accelerate it, and to turn the body round it has
-   to get past it.
-
-   NOTE: this is a MODEL, and it is labelled as one on its face.  There is
-   no posturography recording in any dataset available to this course, so
-   unlike every other figure in these decks the trace here is simulated.
-   Winter's own measured record is on the slide beside it.
-   ====================================================================== */
-/* The model itself lives at module scope, so parts/selftest.js runs the
-   same arithmetic the figure runs rather than a copy of it. */
-var BAL = { H: 0.90, G: 9.81, FOOT: [-6.0, 14.0] };   /* m, m/s², cm */
-function balOmega() { return Math.sqrt(BAL.G / BAL.H); }
-function balTarget(x, v, k, lead) { return x * (1 + k) + lead * v / balOmega(); }
-function balAcc(x, cop) { return BAL.G / BAL.H * (x - cop); }
-
+/* ============================================================
+   STANDING STILL
+   ============================================================ */
+/* the ankle is at 0 cm. g: the body, p: the force under the foot. acc = (9.81 / h) (g - p) */
+D.register('sway5', function (node) {
+  var b = fig(node, 660, 440, 430, 480, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, w = 1.25, S = p ? 208 : 202, gy = H - (p ? 78 : 72), x = p ? 158 : 230, t = still() ? 1.1 : s, g = Math.sin(w * t), P = sway(c_(ax), 'stand', x, gy, S, .012 + .045 * g, { who: 'priya' }); function c_(a) { a.clear(); ground(a.c, 10, W - 10, gy, K); return a.c; } if (!P.B) return; var A = P('ankR'), k = .22 * S, gx = P.com[0], mid = A[0] + .045 * S, px = mid + (gx - mid) * 1.9, up = p ? 88 : 96; line(c, [[gx, P.com[1]], [gx, gy]], Q.l, 1.8, [6, 6]); arrow(c, gx, P.com[1], gx, P.com[1] + up, { color: Q.l, width: p ? 6 : 8 }); arrow(c, px, gy, px, gy - up, { color: Q.f, width: p ? 6 : 8 }); mark(c, P, p ? 10 : 13); pinD(c, A[0], A[1], p ? 5 : 6); label(c, 'W', gx + (px > gx ? -1 : 1) * (p ? 16 : 20), P.com[1] + up - 6, { size: sz + 2, align: 'center', color: Q.l, plate: true }); label(c, 'R', px + (px > gx ? 1 : -1) * (p ? 16 : 20), gy - up + 4, { size: sz + 2, align: 'center', color: Q.f, plate: true });
+    var y = gy + (p ? 28 : 30), kz = p ? 5.5 : 6, X0 = W / 2, xx = function (v) { return X0 + (v - mid) * kz; }; line(c, [[X0 - (p ? 180 : 250), y], [X0 + (p ? 180 : 250), y]], K.GRID, 2); [[gx, Q.l, 'g'], [px, Q.f, 'p']].forEach(function (r) { c.save(); c.fillStyle = r[1]; c.beginPath(); c.arc(xx(r[0]), y, p ? 10 : 12, 0, 7); c.fill(); c.restore(); label(c, r[2], xx(r[0]), y + 1, { size: p ? 14 : 16, align: 'center', color: light() ? '#fff' : '#0f1a2c' }); }); label(c, 'the same two points, enlarged', X0, H - (p ? 14 : 12), { size: p ? 14 : 15, align: 'center', color: K.MUT }); var tx = p ? 262 : 370, fw = px > gx; label(c, 'the force is ' + (fw ? 'in front:' : 'behind:'), tx, p ? 56 : 90, { size: p ? 15 : 20, color: Q.f }); label(c, 'it pushes the', tx, p ? 80 : 122, { size: p ? 15 : 20 }); label(c, 'body ' + (fw ? 'back' : 'forward'), tx, p ? 102 : 150, { size: p ? 15 : 20 }); label(c, '(larger than in life)', tx, p ? 132 : 192, { size: p ? 14 : 15, color: K.MUT });
+  }, 0);
+});
 D.register('balance', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var S = { mode: 'auto', k: 0.50, lead: 0.55, gain: 16, run: 1, t: 0,
-            com: 0.6, vel: 0, cop: 0.6, trailC: [], trailP: [], tripped: 0 };
-
-  var H = BAL.H, FOOT = BAL.FOOT;
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1040, h: port ? 560 : 400,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  function omega() { return balOmega(); }
-
-  /* One step of the pendulum; x in centimetres, v in cm/s.
-
-     The control law is the part worth reading.  To hold the body up, the
-     centre of pressure has to be placed at
-
-         x_CoP = (1 + k) x_CofG + b v / ω
-
-     which makes the acceleration −k ω² x − b ω v: a damped oscillator.
-     Both terms have to be there.  The velocity term alone only damps, and
-     the body drifts away with nothing pulling it back -- that was the
-     first version of this widget, and it fell over every time.
-
-     And look at what the first term says.  The centre of pressure is a
-     MAGNIFIED copy of the centre of gravity, by the factor (1 + k).  Its
-     amplitude is larger not as a quirk of one record but as a condition of
-     standing up at all. */
-  function step(dt) {
-    if (S.mode === 'auto') {
-      var target = balTarget(S.com, S.vel, S.k, S.lead);
-      S.cop += (target - S.cop) * Math.min(1, S.gain * dt);
-      /* quiet standing is not still: it is a small disturbance being
-         continuously caught, and with no disturbance there is nothing
-         to see */
-      S.vel += (Math.sin(S.t * 1.31) + 0.7 * Math.sin(S.t * 3.07 + 1.1)
-                + 0.5 * Math.sin(S.t * 0.61)) * 2.4 * dt;
-    }
-    S.cop = Math.max(FOOT[0], Math.min(FOOT[1], S.cop));
-    S.vel += balAcc(S.com, S.cop) * dt;
-    S.com += S.vel * dt;
-    S.t += dt;
-    if (S.com < FOOT[0] - 4 || S.com > FOOT[1] + 4) { S.tripped = 1; S.run = 0; }
-    S.trailC.push(S.com); S.trailP.push(S.cop);
-    if (S.trailC.length > 420) { S.trailC.shift(); S.trailP.shift(); }
-  }
-
+  var b = fig(node, 1180, 470, 430, 700), ax = b.ax, f = .5, T = 0, h = .9;
+  function gp(t) { var w = TAU * f, L = [[1, .85, 0], [.62, .45, 1.1], [1.55, .22, 2.3]], g = 5, a = 0; L.forEach(function (q) { var W_ = w * q[0]; g += q[1] * Math.sin(W_ * t + q[2]); a -= q[1] * W_ * W_ * Math.sin(W_ * t + q[2]); }); return [g, g - h / G * a, a]; }
   function draw() {
-    var K = C();
-    ax.clear();
-    var fw = port ? ax.W : ax.W * 0.34;
-
-    /* ------------------- the body as an inverted pendulum ----------- */
-    var box = { x: 10, y: 20, w: fw - 20, h: (port ? ax.H * 0.38 : ax.H - 86) };
-    var sc = new Scene(c, box).fit(-26, -10, 26, 122, 8);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(sc.X(-26), sc.Y(0)); c.lineTo(sc.X(26), sc.Y(0));
-    c.stroke();
-    c.fillStyle = K.FILL2; c.strokeStyle = K.MUT; c.lineWidth = 1.4;
-    c.fillRect(sc.X(FOOT[0]), sc.Y(0) - 7, sc.X(FOOT[1]) - sc.X(FOOT[0]), 7);
-    c.strokeRect(sc.X(FOOT[0]), sc.Y(0) - 7, sc.X(FOOT[1]) - sc.X(FOOT[0]), 7);
-    c.restore();
-    label(c, 'base of support', sc.X((FOOT[0] + FOOT[1]) / 2), sc.Y(0) + 20,
-          { size: 10.5, color: K.MUT });
-
-    /* the body: a stiff rod from the ankle to the centre of gravity */
-    var hcm = H * 100;
-    c.save();
-    c.strokeStyle = S.tripped ? K.ACC : K.INK; c.lineWidth = 7; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(sc.X(0), sc.Y(0)); c.lineTo(sc.X(S.com), sc.Y(hcm));
-    c.stroke(); c.restore();
-    pin(c, sc.X(0), sc.Y(0), 6);
-
-    /* the lever between the two points, which is the whole mechanism */
-    c.save(); c.strokeStyle = K.VIO; c.lineWidth = 2; c.setLineDash([4, 3]);
-    c.beginPath(); c.moveTo(sc.X(S.cop), sc.Y(7)); c.lineTo(sc.X(S.com), sc.Y(7));
-    c.stroke(); c.restore();
-
-    /* the ground reaction force, drawn from the centre of pressure */
-    arrow(c, sc.X(S.cop), sc.Y(0), sc.X(S.cop), sc.Y(36),
-          { color: K.ACC, width: 3.2, head: 11 });
-    c.save(); c.fillStyle = K.ACC;
-    c.beginPath(); c.arc(sc.X(S.cop), sc.Y(0), 5, 0, 7); c.fill(); c.restore();
-    label(c, 'CoP', sc.X(S.cop), sc.Y(0) + 38,
-          { size: 11.5, color: K.ACC, weight: 700, plate: true });
-
-    c.save(); c.fillStyle = K.BLUE; c.strokeStyle = K.PLATE; c.lineWidth = 2.4;
-    c.beginPath(); c.arc(sc.X(S.com), sc.Y(hcm), 11, 0, 7); c.fill(); c.stroke();
-    c.restore();
-    label(c, 'CofG', sc.X(S.com) + 17, sc.Y(hcm) - 13,
-          { size: 12, align: 'left', color: K.BLUE, weight: 700, plate: true });
-    c.restore();
-
-    /* ---- the captions first: they decide how much room the trace has --
-       Laying the plot out first and hoping the footer fits underneath is
-       what put three lines of text through the x-axis in portrait. */
-    var rng = function (a) { return Math.max.apply(null, a) - Math.min.apply(null, a); };
-    var rc = rng(S.trailC), rp = rng(S.trailP);
-    var ft = wrapLabel(c, 'A MODEL, not a recording · acceleration = (g/h)(x_CofG ' +
-             '− x_CoP), h = ' + fmt(H, 2) + ' m · no quiet-standing trial exists in ' +
-             'this course’s data · the model gives the larger amplitude and the ' +
-             'phase lead; the extra high-frequency wobble in a real record is the muscles, ' +
-             'not the mechanics',
-          ax.W / 2, ax.H - 9, ax.W - 20, { size: 11, color: K.MUT });
-    var top = wrapLabel(c, S.tripped
-          ? 'the centre of gravity left the base of support — that is a step, or a fall'
-          : 'the centre of pressure is the only thing that can accelerate the centre of ' +
-            'gravity, so it has to get past it to turn the body round',
-          ax.W / 2, ft - 18, ax.W - 24,
-          { size: 12, weight: 600, color: S.tripped ? K.ACC : K.MUT });
-    if (S.trailC.length > 120 && !S.tripped) {
-      top = wrapLabel(c, 'amplitude  CoP ' + fmt(rp, 1) + ' cm  against  CofG ' + fmt(rc, 1) +
-               ' cm — a ratio of ' + fmt(rc > 0.05 ? rp / rc : 0, 2) +
-               ', which is the (1 + k) in the control law',
-            ax.W / 2, top - 18, ax.W - 24,
-            { size: 12, weight: 650, color: rp > rc ? K.GRN : K.MUT });
-    }
-
-    /* ------------------------- the two traces ----------------------- */
-    var px = port ? 0 : fw;
-    var py = port ? box.y + box.h + 46 : 38;
-    var a2 = sub(ax, px + 60, py, 22, ax.H - (top - 16));
-    var lo = -1.6, hi = 1.6;
-    S.trailC.concat(S.trailP).forEach(function (v) {
-      if (v < lo) lo = v; if (v > hi) hi = v;
-    });
-    var pad = (hi - lo) * 0.16; lo -= pad; hi += pad;
-    a2.setRange(0, 420, lo, hi);
-    a2.rect(0, Math.max(lo, FOOT[0]), 420, Math.min(hi, FOOT[1]), { fill: K.FILL0 });
-    a2.frame({ grid: false, zero: true, xticks: [],
-               yticks: axisTicks(lo, hi),
-               yfmt: function (v) { return minus(v.toFixed(1)); } });
-    function trace(arr, col, w) {
-      if (arr.length < 2) return;
-      a2.poly(arr.map(function (v, i) { return [i + (420 - arr.length), v]; }),
-              { color: col, width: w });
-    }
-    trace(S.trailP, K.ACC, 1.9);
-    trace(S.trailC, K.BLUE, 2.8);
-    label(c, 'position along the foot (cm from the ankle)',
-          (a2.pl + ax.W - a2.pr) / 2, py - 12,
-          { size: 12.5, weight: 700, color: K.INK });
-    label(c, 'centre of gravity', ax.W - a2.pr - 6, py + 14,
-          { size: 11, align: 'right', color: K.BLUE, weight: 650, plate: true });
-    label(c, 'centre of pressure', ax.W - a2.pr - 6, py + 30,
-          { size: 11, align: 'right', color: K.ACC, weight: 650, plate: true });
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, S = p ? 170 : 238, gy = p ? 336 : 430, x = p ? 120 : 200, v = gp(T), off = v[1] > 14.5 || v[1] < -5.5; ax.clear(); ground(c, 8, p ? 250 : 390, gy, K); var P = sway(c, 'stand', x, gy, S, .012 + (v[0] - 5) * .018, { who: 'arjun' }); if (P.B) { var A = P('ankR'), px = A[0] + v[1] * S / 100 * 1.0, gx = P.com[0]; line(c, [[gx, P.com[1]], [gx, gy]], Q.l, 1.8, [6, 6]); arrow(c, px, gy, px, gy - (p ? 78 : 104), { color: Q.f, width: p ? 6 : 8 }); mark(c, P, p ? 10 : 13); if (Math.abs(v[2]) > .6) arrow(c, P.com[0], P.com[1] - (p ? 24 : 32), P.com[0] + Math.max(-1, Math.min(1, v[2] / 9)) * (p ? 60 : 90), P.com[1] - (p ? 24 : 32), { color: Q.m, width: p ? 5 : 7 }); }
+    var n = 7, t0 = T - n * .72, i, L1 = [], L2 = []; part(ax, p ? 46 : 480, p ? 440 : 74, W - 14, H - (p ? 52 : 58), 0, n, -7, 17); ax.frame({ grid: true, xticks: [0, 1, 2, 3, 4, 5, 6, 7], yticks: [-5, 0, 5, 10, 15], xlabel: 'Time (s)', ylabel: '' }); c.save(); c.fillStyle = tint(Q.d, .12); c.fillRect(ax.X(0), ax.Y(14.5), ax.X(n) - ax.X(0), ax.Y(-5.5) - ax.Y(14.5)); c.restore(); label(c, 'toes', ax.X(n) - 6, ax.Y(14.5) + (p ? 10 : 12), { size: p ? 14 : 16, align: 'right', color: Q.d }); label(c, 'heel', ax.X(n) - 6, ax.Y(-5.5) - (p ? 9 : 12), { size: p ? 14 : 16, align: 'right', color: Q.d }); for (i = 0; i <= 200; i++) { var t = n * i / 200, z = gp(t0 + t); if (t0 + t > T) break; L1.push([t, z[0]]); L2.push([t, Math.max(-7, Math.min(17, z[1]))]); } ax.poly(L2, { color: Q.f, width: p ? 3.4 : 4 }); ax.poly(L1, { color: Q.l, width: p ? 4.4 : 5.5 }); var e = L1[L1.length - 1], e2 = L2[L2.length - 1]; dot(c, ax.X(e[0]), ax.Y(e[1]), p ? 6 : 8, Q.l); dot(c, ax.X(e2[0]), ax.Y(e2[1]), p ? 6 : 8, Q.f);
+    var X1 = p ? 12 : 480; label(c, 'centre of pressure', X1, p ? 392 : 24, { size: sz, color: Q.f }); label(c, 'centre of gravity', p ? 168 : 690, p ? 392 : 24, { size: sz, color: Q.l }); label(c, 'distance from the ankle (cm), a model', X1, p ? 418 : 50, { size: p ? 14 : 16, color: K.MUT }); if (off) label(c, 'past the end of the foot: a step is needed', p ? W / 2 : W - 16, p ? 20 : 24, { size: sz, align: p ? 'center' : 'right', color: Q.f }); else label(c, 'acceleration = (g / h) · (CofG − CoP)', p ? W / 2 : W - 16, p ? 20 : 50, { size: p ? 16 : 19, align: p ? 'center' : 'right', color: Q.m });
   }
-
-  /* ---- hand the plantarflexors to the reader ------------------------ */
-  u.cv.setAttribute('data-prevent-swipe', '1');
-  u.cv.style.touchAction = 'none';
-  function grab(ev) {
-    if (S.mode !== 'you') return;
-    var r = u.cv.getBoundingClientRect();
-    var fx = (ev.clientX - r.left) / r.width;
-    var w = D.portrait() ? 1 : 0.34;
-    S.cop = FOOT[0] + Math.max(0, Math.min(1, fx / w)) * (FOOT[1] - FOOT[0]);
-    ev.preventDefault();
-  }
-  u.cv.addEventListener('pointerdown', function (ev) {
-    if (S.mode === 'you' && u.cv.setPointerCapture) u.cv.setPointerCapture(ev.pointerId);
-    grab(ev);
-  });
-  u.cv.addEventListener('pointermove', grab);
-
-  function reset() {
-    S.com = 0.6; S.vel = 0; S.cop = 0.6; S.t = 0;
-    S.trailC = []; S.trailP = []; S.tripped = 0; S.run = 1;
-  }
-
-  u.ctl.className = 'ictls g2';
-  var sk = slider(u.ctl, 'How far past the CofG you put the force', 0, 0.9, 0.02, S.k,
-                  function (v) {
-                    return v < 0.02 ? 'not past it at all — you fall'
-                                    : '× ' + fmt(1 + v, 2);
-                  },
-                  function (v) { S.k = v; });
-  var sl = slider(u.ctl, 'How far you lead the sway', 0, 1.2, 0.02, S.lead,
-                  function (v) { return fmt(v, 2); },
-                  function (v) { S.lead = v; });
-  sk.quiet(S.k); sl.quiet(S.lead);
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['auto', 'Let it balance itself'], ['you', 'You hold it up']], S.mode,
-               function (v) { S.mode = v; reset(); }));
-  var rb = el('button', 'icalc-chip', 'Reset');
-  rb.setAttribute('data-unsafe', '1');
-  rb.addEventListener('click', function () { reset(); });
-  row.appendChild(rb);
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Standing is an inverted pendulum, and the centre of pressure is the only ' +
-    'handle on it. Watch the two traces: the <b>centre of pressure swings further, and gets ' +
-    'there first</b>, crossing from one side of the centre of gravity to the other — which ' +
-    'is what Winter’s record shows. Then press <b>You hold it up</b> and move the pointer ' +
-    'across the figure to put the force where you want it. Most people fall over in about two ' +
-    'seconds.';
-
-  var raf = null, last = 0;
-  function loop(t) {
-    var dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
-    last = t;
-    if (S.run) step(dt);
-    draw();
-    raf = requestAnimationFrame(loop);
-  }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = null; last = 0; }
-  node._stop = stop;
-  node._draw = function () { if (!raf) { last = 0; raf = requestAnimationFrame(loop); } };
-  reset();
-  node._draw();
+  var raf, t0, base = 3.2; T = base; slider(b.ctl, 'How fast the body sways', 15, 90, 5, 50, function (v) { return fmt(v / 100, 2) + ' / s'; }, function (v) { f = v / 100; draw(); }); function loop(ts) { if (!t0) t0 = ts; T = base + (ts - t0) / 1000; draw(); raf = requestAnimationFrame(loop); } node._start = function () { cancelAnimationFrame(raf); if (still()) return; t0 = 0; raf = requestAnimationFrame(loop); }; node._stop = function () { cancelAnimationFrame(raf); T = base; draw(); }; node._draw = draw; draw();
 });
-
-
-/* ======================================================================
-   9. FREEAXIS — a force through the centre, and a force that misses it
-
-   His slides 29 to 32, the flicked pencil.  The claim is that a force
-   through the centre of gravity translates the object, a force anywhere
-   else translates AND rotates it, and the rotation is about the centre of
-   gravity rather than about the point you pushed.
-
-   The part students do not expect is the middle one: an off-centre flick
-   does not trade translation away for rotation.  The centre of gravity's
-   path is identical -- same direction, same speed.  So the figure draws
-   that path and leaves it on the screen, and the slider moves only the
-   point of application.
-
-   Nothing here is fudged: a uniform rod, I = mL²/12, one impulse applied
-   square to it, then free flight.  His own figure for this carries a
-   burned-in copyright notice and so is not in the deck; this is drawn from
-   the equations instead.
-   ====================================================================== */
-/* the rod, and what one impulse does to it -- at module scope so the
-   self-test runs the figure's own arithmetic */
-var ROD = { L: 22, m: 0.012 };                       /* cm, kg */
-ROD.I = ROD.m * Math.pow(ROD.L / 100, 2) / 12;       /* kg·m² */
-/* an impulse J N·s applied square to the rod, `offCm` from its centre */
-function flickResult(J, offCm) {
-  return { v: J / ROD.m, w: -J * (offCm / 100) / ROD.I };   /* m/s, rad/s */
-}
-
+/* the area between the feet */
+var BASE = [['feet together', 'a small base'], ['feet apart', 'a wider base, more room before a correction is needed'], ['with a cane', 'a much larger base, which is most of what a cane is for'], ['up on the toes', 'a base a few centimetres long, which is why it is hard']];
+D.register('bos', function (node) {
+  var b = fig(node, 660, 560, 430, 560, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, i = still() ? 2 : Math.floor(s / 4) % 4, z = still() ? 1 : (s % 4), S = p ? 160 : 180, gy = p ? 296 : 326, x = W * .5, sp = i === 1 ? .20 : 0, ad = [{ b: 'thigh_l', ax: [1, 0, 0], a: sp }, { b: 'thigh_r', ax: [1, 0, 0], a: -sp }, { b: 'foot_l', ax: [1, 0, 0], a: -sp }, { b: 'foot_r', ax: [1, 0, 0], a: sp }], P; if (i === 0) ad = [{ b: 'thigh_l', ax: [1, 0, 0], a: -.055 }, { b: 'thigh_r', ax: [1, 0, 0], a: .055 }]; if (i === 2) ad = [{ b: 'upperarm_r', ax: [1, 0, 0], a: -.32 }, { b: 'lowerarm_r', ax: [0, 1, 0], a: -.5 }]; if (i === 3) ad = [{ b: 'foot_l', ax: [0, 1, 0], a: .75 }, { b: 'foot_r', ax: [0, 1, 0], a: .75 }]; ax.clear(); pills(c, p ? ['together', 'apart', 'cane', 'toes'] : BASE.map(function (q) { return q[0]; }), i, 6, W - 6, 6, p ? 28 : 32, p ? 14 : 16); ground(c, 14, W - 14, gy, K);
+    var lift = i === 3 ? .085 : i === 1 ? -(1 - Math.cos(sp)) * .83 : 0; P = guy(c, 'poses', 0, x, gy - lift * S, S, { who: 'raven', add: ad }); if (!P.B) return; if (i === 2) { var h = P('tipR'), e = [h[0] - .05 * S, gy]; c.save(); c.lineCap = 'round'; line(c, [[h[0] + 4, h[1] - 8], e], light() ? '#7a5a36' : '#c9a77b', p ? 5 : 6); line(c, [[h[0] - 10, h[1] - 9], [h[0] + 12, h[1] - 9]], light() ? '#7a5a36' : '#c9a77b', p ? 6 : 8); c.restore(); } mark(c, P, p ? 9 : 11); line(c, [P.com, [P.com[0], gy]], Q.f, 1.8, [6, 6]);
+    var k = p ? 380 : 440, fy = p ? 412 : 442, L = p ? 104 : 118, X = function (v) { return x + (v - x) / S * k; }, xl = X(P('ankL')[0]), xr = X(P('ankR')[0]), hw = L * .19, y0 = fy - L / 2, y1 = fy + L / 2, pts; if (i === 3) y0 = fy + L * .12; pts = [[xr - hw, y0], [xl + hw, y0], [xl + hw, y1 - 6], [xr - hw, y1 - 6]]; if (i === 2) { var ca = X(P('tipR')[0] - .05 * S), cy = fy + L * .34; pts = [[xr - hw, y0], [xl + hw, y0], [xl + hw, y1 - 6], [xr - hw, y1 + 4], [ca, cy + 8], [ca - 8, cy]]; } c.save(); c.fillStyle = tint(Q.m, .22); c.strokeStyle = Q.m; c.lineWidth = 2.4; c.beginPath(); pts.forEach(function (q, j) { j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath(); c.fill(); c.stroke(); c.restore(); c.save(); if (i === 3) c.globalAlpha = .35; foot2(c, xl, fy, L, -1, 0); foot2(c, xr, fy, L, 1, 0); c.restore(); if (i === 2) { c.save(); c.fillStyle = light() ? '#7a5a36' : '#c9a77b'; c.beginPath(); c.arc(ca, cy, 7, 0, 7); c.fill(); c.restore(); } var a = z * 1.5, cx = (xl + xr) / 2 + Math.sin(a * 1.7) * hw * .8, cyy = i === 3 ? fy + L * .30 + Math.sin(a * 2.3) * L * .10 : fy + Math.sin(a * 2.3) * L * .16; cgm(c, cx, cyy, p ? 9 : 11); txt(c, BASE[i][1], 14, H - (p ? 36 : 40), W - 28, { size: sz });
+  }, 1);
+});
+/* ============================================================
+   THROUGH THE CENTRE, AND OFF IT
+   ============================================================ */
+function pencil(c, x, y, L, th, al) { c.save(); c.globalAlpha = al; c.translate(x, y); c.rotate(th); var w = L * .085, h = L / 2; c.fillStyle = '#e0a526'; c.fillRect(-w / 2, -h + L * .10, w, L * .74); c.fillStyle = '#c78d14'; c.fillRect(w * .12, -h + L * .10, w * .38, L * .74); c.fillStyle = '#c9ced6'; c.fillRect(-w / 2, -h + L * .06, w, L * .04); c.fillStyle = '#d98a8a'; c.beginPath(); c.roundRect(-w / 2, -h, w, L * .065, 2); c.fill(); c.fillStyle = '#ecd2a4'; c.beginPath(); c.moveTo(-w / 2, h - L * .16); c.lineTo(w / 2, h - L * .16); c.lineTo(0, h); c.fill(); c.fillStyle = '#334155'; c.beginPath(); c.moveTo(-w * .16, h - L * .05); c.lineTo(w * .16, h - L * .05); c.lineTo(0, h); c.fill(); c.restore(); }
 D.register('freeaxis', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var L = ROD.L, MASS = ROD.m, I = ROD.I;
-  var SLOW = 0.03;                                /* seconds of flight per second watched */
-  var S = { off: 0, imp: 0.09, run: 0, trail: [] };
-  var B = null;
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 980, h: port ? 540 : 400,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  /* wrapLabel draws UPWARDS from a baseline, which is right for a footer
-     and wrong for a column.  This one runs down the page and returns the y
-     the next block should start at, so the right-hand column cannot walk
-     off the bottom of the canvas in portrait. */
-  function colText(txt, x, y, w, o) {
-    o = o || {};
-    var size = o.size || 11.5, lh = o.lh || size * 1.45;
-    c.save();
-    c.font = (o.weight || 600) + ' ' + size + 'px ui-sans-serif,system-ui,sans-serif';
-    var words = String(txt).split(' '), lines = [], cur = '';
-    for (var i = 0; i < words.length; i++) {
-      var t = cur ? cur + ' ' + words[i] : words[i];
-      if (c.measureText(t).width > w && cur) { lines.push(cur); cur = words[i]; }
-      else cur = t;
-    }
-    if (cur) lines.push(cur);
-    c.restore();
-    lines.forEach(function (ln, k) {
-      label(c, ln, x, y + k * lh,
-            { size: size, color: o.color, weight: o.weight || 600, align: 'left' });
-    });
-    return y + lines.length * lh;
-  }
-
-  function reset() {
-    B = { x: 20, y: 50, th: Math.PI / 2, vx: 0, vy: 0, w: 0 };
-    S.run = 0; S.trail = [[B.x, B.y]];
-  }
-  /* one flick, square to the rod, `off` centimetres from the centre */
-  function flick() {
-    var r = flickResult(S.imp, S.off);
-    var nx = Math.sin(B.th), ny = -Math.cos(B.th);   /* unit normal to the rod */
-    B.vx = r.v * nx;                              /* m/s */
-    B.vy = r.v * ny;
-    B.w = r.w;                                    /* rad/s, from r × F */
-    S.run = 1;
-  }
-  function stepB(dt) {
-    var ds = Math.min(0.04, dt) * SLOW;
-    B.x += B.vx * 100 * ds; B.y += B.vy * 100 * ds; B.th += B.w * ds;
-    S.trail.push([B.x, B.y]);
-    if (S.trail.length > 400) S.trail.shift();
-    if (B.x > 118 || B.x < -10 || B.y > 100 || B.y < -12) S.run = 0;
-  }
-
+  var b = fig(node, 1180, 400, 430, 420), ax = b.ax, e = .14, T = 1.9;
   function draw() {
-    var K = C();
-    ax.clear();
-    var spin1 = Math.abs(S.off) > 0.4;
-    var fw = port ? ax.W : ax.W * 0.54;
-
-    /* ------------------------- the figure --------------------------- */
-    var box = { x: 8, y: 22, w: fw - 16, h: (port ? ax.H * 0.38 : ax.H - 80) };
-    var sc = new Scene(c, box).fit(-14, -16, 122, 104, 6);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    /* the path the centre of gravity has taken: straight, always */
-    if (S.trail.length > 1) {
-      c.save(); c.strokeStyle = K.GRN; c.lineWidth = 1.8; c.setLineDash([5, 4]);
-      c.beginPath();
-      S.trail.forEach(function (p, i) {
-        i ? c.lineTo(sc.X(p[0]), sc.Y(p[1])) : c.moveTo(sc.X(p[0]), sc.Y(p[1]));
-      });
-      c.stroke(); c.restore();
-    }
-
-    var hx = Math.cos(B.th) * L / 2, hy = Math.sin(B.th) * L / 2;
-    c.save(); c.strokeStyle = K.INK; c.lineWidth = 11; c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(sc.X(B.x - hx), sc.Y(B.y - hy));
-    c.lineTo(sc.X(B.x + hx), sc.Y(B.y + hy));
-    c.stroke(); c.restore();
-
-    c.save(); c.fillStyle = K.GRN; c.strokeStyle = K.PLATE; c.lineWidth = 2;
-    c.beginPath(); c.arc(sc.X(B.x), sc.Y(B.y), 7, 0, 7); c.fill(); c.stroke();
-    c.restore();
-
-    /* where the flick lands */
-    var ox = B.x + Math.cos(B.th) * S.off, oy = B.y + Math.sin(B.th) * S.off;
-    var nx = Math.sin(B.th), ny = -Math.cos(B.th);
-    if (!S.run) {
-      arrow(c, sc.X(ox - nx * 24), sc.Y(oy - ny * 24), sc.X(ox), sc.Y(oy),
-            { color: K.ACC, width: 3.4, head: 12 });
-      c.save(); c.fillStyle = K.ACC;
-      c.beginPath(); c.arc(sc.X(ox), sc.Y(oy), 4.5, 0, 7); c.fill(); c.restore();
-      if (spin1) {
-        c.save(); c.strokeStyle = K.VIO; c.lineWidth = 2; c.setLineDash([4, 3]);
-        c.beginPath(); c.moveTo(sc.X(B.x), sc.Y(B.y)); c.lineTo(sc.X(ox), sc.Y(oy));
-        c.stroke(); c.restore();
-        label(c, 'd⊥ = ' + fmt(Math.abs(S.off), 1) + ' cm',
-              sc.X(B.x) + 16, (sc.Y(B.y) + sc.Y(oy)) / 2,
-              { size: 11.5, align: 'left', color: K.VIO, weight: 650, plate: true });
-      }
-    } else if (spin1) {
-      spin(c, sc.X(B.x), sc.Y(B.y), 20, B.w > 0, { color: K.VIO, width: 1.8 });
-    }
-    c.restore();
-    label(c, S.run ? 'the green line is the path of the centre of gravity'
-                   : 'set where and how hard, then press Flick it',
-          box.x + box.w / 2, box.y + box.h + 13, { size: 11.5, color: K.MUT });
-
-    /* ------------- the two consequences, beside the figure ----------- */
-    var px = port ? 16 : fw + 8;
-    var pw = (port ? ax.W - 32 : ax.W - fw - 24);
-    var yy = port ? box.y + box.h + 42 : 52;
-
-    label(c, 'what the flick does', px, yy,
-          { size: 13, align: 'left', weight: 700, color: K.INK });
-    yy += 30;
-
-    label(c, 'F = m a', px, yy, { size: 15.5, align: 'left', weight: 700, color: K.GRN });
-    yy += 24;
-    yy = colText(spin1
-              ? 'the centre of gravity accelerates to ' + fmt(S.imp / MASS, 1) +
-                ' m/s — exactly as it would have done had you flicked it through the middle'
-              : 'the centre of gravity accelerates to ' + fmt(S.imp / MASS, 1) +
-                ' m/s, and nothing else happens at all',
-              px, yy, pw, { color: K.MUT }) + 14;
-
-    label(c, 'M = F d⊥', px, yy,
-          { size: 15.5, align: 'left', weight: 700, color: spin1 ? K.ACC : K.MUT });
-    yy += 24;
-    yy = colText(spin1
-              ? fmt(S.imp, 2) + ' N·s × ' + fmt(Math.abs(S.off) / 100, 3) +
-                ' m of angular impulse, against I = mL²/12 = ' +
-                fmt(I * 1e6, 1) + '×10⁻⁶' +
-                ' kg·m² — so it spins at ' + fmt(Math.abs(S.imp *
-                (S.off / 100) / I), 0) + ' rad/s as well, about the centre of gravity and ' +
-                'not about the point you pushed'
-              : 'the force passes through the centre of gravity, so d⊥ = 0, there is no ' +
-                'moment, and it will not turn however hard you push',
-              px, yy, pw, { color: spin1 ? K.ACC : K.MUT }) + 16;
-
-    colText('The green line is straight, and at the same speed, wherever you flick it. ' +
-            'An off-centre push ADDS a spin; it does not take anything away from the ' +
-            'translation.',
-            px, yy, pw, { color: K.INK, weight: 650 });
-
-    label(c, 'A uniform rod, L = ' + fmt(L, 0) + ' cm, m = ' + fmt(MASS * 1000, 0) +
-             ' g · one impulse applied square to it, then free flight at ' +
-             fmt(SLOW * 100, 0) + '% speed',
-          ax.W / 2, ax.H - 9, { size: 11, color: K.MUT });
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 14.5 : 19, L = p ? 104 : 150, D_ = 4.6, z = T, dist = p ? W - 160 : 860, x0 = p ? 70 : 200, m = Math.max(0, z - .8), q = Math.min(1, m / 3); ax.clear(); [[0, 'through the centre: it only moves'], [e, e < .02 ? 'through the centre: it only moves' : 'off the centre: it moves and it turns']].forEach(function (r, i) { var y = H * (i ? .76 : .27), th = -12 * r[0] * dist / L * q * (p ? 1 : .62) * -1, j; line(c, [[x0, y], [x0 + dist, y]], Q.m, 2, [7, 6]); for (j = 0; j <= 4; j++) { var g = j / 4 * .98; if (g < q) pencil(c, x0 + dist * g, y, L, 12 * r[0] * dist / L * g * (p ? 1 : .62), .22); } pencil(c, x0 + dist * q, y, L, 12 * r[0] * dist / L * q * (p ? 1 : .62), 1); cgm(c, x0 + dist * q, y, p ? 8 : 11); var yf = y - r[0] * L, fl = z < .8 ? Math.min(1, z / .6) : Math.max(0, 1 - m / .5); if (fl > 0) { c.save(); c.globalAlpha = Math.min(1, fl * 1.4); arrow(c, x0 - (p ? 62 : 120) - 6 + 0, yf, x0 - (p ? 6 : 9), yf, { color: Q.f, width: p ? 7 : 10 }); c.restore(); } if (q > .02) arrow(c, x0 + dist * q + (p ? 14 : 20), y, x0 + dist * q + (p ? 54 : 96), y, { color: Q.m, width: p ? 5 : 7 }); label(c, r[1], p ? 10 : x0, y - L / 2 - (p ? 18 : 18), { size: sz, color: i && e >= .02 ? Q.t : K.INK }); });
   }
-
-  u.ctl.className = 'ictls g2';
-  var so = slider(u.ctl, 'Where you flick it', -10, 10, 0.5, S.off,
-                  function (v) {
-                    return Math.abs(v) < 0.4 ? 'centre'
-                         : fmt(Math.abs(v), 1) + ' cm';
-                  },
-                  function (v) { S.off = v; if (!S.run) draw(); });
-  var si = slider(u.ctl, 'How hard', 0.03, 0.18, 0.01, S.imp,
-                  function (v) { return fmt(v, 2) + ' N·s'; },
-                  function (v) { S.imp = v; if (!S.run) draw(); });
-  so.quiet(S.off); si.quiet(S.imp);
-  var pb = playBtn(u.ctl, '▶ Flick it');
-  pb.addEventListener('click', function () {
-    if (S.run) { reset(); pb.textContent = '▶ Flick it'; draw(); return; }
-    reset(); flick(); pb.textContent = '↺ Again';
-  });
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Flick it <b>through the centre</b> and it slides without turning. Move the ' +
-    'flick off-centre, leaving everything else alone, and it slides <em>exactly as before</em> ' +
-    'and spins as well — and the spin is about the centre of gravity, not about the point ' +
-    'you pushed. The green path is the proof: it never bends, and it never slows down.';
-
-  var raf = null, last = 0;
-  function loop(t) {
-    var dt = last ? (t - last) / 1000 : 0.016;
-    last = t;
-    if (S.run) stepB(dt);
-    draw();
-    raf = requestAnimationFrame(loop);
-  }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = null; last = 0; }
-  node._stop = stop;
-  node._draw = function () { if (!raf) { last = 0; raf = requestAnimationFrame(loop); } };
-  reset();
-  node._draw();
+  var raf, t0; slider(b.ctl, 'Where it is flicked, in % of the length', 0, 45, 1, 14, function (v) { return v < 2 ? 'centre' : d0(v) + ' %'; }, function (v) { e = v / 100; draw(); }); function loop(ts) { if (!t0) t0 = ts; T = ((ts - t0) / 1000) % 5; draw(); raf = requestAnimationFrame(loop); } node._start = function () { cancelAnimationFrame(raf); if (still()) return; t0 = 0; raf = requestAnimationFrame(loop); }; node._stop = function () { cancelAnimationFrame(raf); T = 2.3; draw(); }; node._draw = draw; T = 2.3; draw();
+});
+D.register('fpush', function (node) {
+  var b = fig(node, 660, 560, 430, 560, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, t = still() ? 2.6 : s % 5.2, m = Math.max(0, t - 1), S = p ? 128 : 134, q = Math.min(1, m / 3.2), d = W * .60; ax.clear(); [['through the centre of gravity', 0], ['above the centre of gravity', 1]].forEach(function (r, i) { var y0 = H / 2 * i, gy = y0 + H / 2 - (p ? 22 : 22), x0 = p ? 92 : 128, x = x0 + d * q, B = window.P3 && P3.body ? P3.body('poses', 0, { who: 'kenji' }) : null, ab = B ? B.com : [0, .95]; if (i) line(c, [[10, y0], [W - 10, y0]], K.GRID, 1.6); label(c, 'a force ' + r[0], 12, y0 + (p ? 18 : 20), { size: sz }); var P = guy(c, 'poses', 0, x, gy, S, { who: i ? 'amara' : 'kenji', rot: i ? -2.1 * q : 0, about: ab }), g = P.com, yy = g[1] - (i ? .36 * S : 0), fl = t < 1 ? Math.min(1, t / .5) : Math.max(0, 1 - m / .5); line(c, [[x0, g[1]], [x0 + d, g[1]]], Q.m, 1.8, [6, 6]); mark(c, P, p ? 9 : 10); if (fl > 0) { c.save(); c.globalAlpha = Math.min(1, fl * 1.5); arrow(c, x0 - (p ? 84 : 116), yy, x0 - (p ? 24 : 26), yy, { color: Q.f, width: p ? 7 : 9 }); label(c, 'force', x0 - (p ? 58 : 78), yy - (p ? 18 : 20), { size: sz - 1, align: 'center', color: Q.f }); c.restore(); } if (q > .03) { arrow(c, g[0] + (p ? 30 : 34), g[1], g[0] + (p ? 74 : 92), g[1], { color: Q.m, width: p ? 6 : 8 }); if (i) curl2(c, g[0], g[1], p ? 34 : 42, -1, Q.t, p ? 4 : 5, Math.PI); } label(c, i ? 'the same velocity, and it turns' : 'change in velocity', W - 12, y0 + (p ? 18 : 20) + (i ? (p ? 22 : 0) : 0), { size: sz - (p ? .5 : 1), align: 'right', color: i ? Q.t : Q.m }); });
+  }, 2.6);
+});
+/* the example of the last lecture: a bar of 3 m, pushed at the top with 75 N */
+D.register('ex', function (node, d) {
+  var b = fig(node, 660, 560, 430, 470, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 17 : 22, k = p ? 98 : 136, x = W * (d.q === '1' ? .50 : .56), y = H - (p ? 54 : 58), T = d.q === '1' ? 5 : 8, z = still() ? 2.6 : s % T, B = d.q === '2' && z >= 4; ax.clear(); barEx(c, x, y, k, d.q === '1' ? 0 : 30 * DEG, 75, { p: p, sz: sz, dist: d.q === '2' && !B && z > .8, comp: B && z > 4.6, dv: z > 1.6 ? ' = 2.6 m' : '', side: d.q === '1' || B ? 1 : -1 }); if (d.q === '2') { label(c, B ? 'Solution B' : 'Solution A', 14, p ? 18 : 22, { size: sz, color: B ? Q.m : Q.d }); if (B && z > 5.4) label(c, '65 N', x - (p ? 50 : 66), y - 3 * k + (p ? 48 : 60), { size: sz + 2, align: 'center', color: Q.m }); } else { var u = still() ? .4 : (s % 1.8) / 1.8; curl2(c, x, y, p ? 50 : 70, -1, Q.t, p ? 6 : 9); c.save(); c.globalAlpha = .28; c.translate(x, y); c.rotate(.30 * u); steel(c, -(p ? 8 : 11), -3 * k, p ? 16 : 22, 3 * k, 7); c.restore(); label(c, 'clockwise', x - (p ? 66 : 92), y - (p ? 26 : 34), { size: sz + 1, align: 'right', color: Q.t }); label(c, 'into the page', x - (p ? 66 : 92), y, { size: sz - 2, align: 'right', color: K.MUT }); }
+  }, 2.6);
 });
 
 
-
-
-
-
-/* Exported for parts/selftest.js, which checks the arithmetic the figures
-   do rather than the pixels they draw. */
-window.CG17 = { WT: WT, segRow: segRow, bodyParts: bodyParts, bodyCoM: bodyCoM,
-                clonePose: clonePose, rotAbout: rotAbout, lerp3: lerp3,
-                perp: perp, moment: moment, nsub: nsub, LIMB: LIMB,
-                invX: invX, invY: invY,
-                BAL: BAL, balOmega: balOmega, balTarget: balTarget, balAcc: balAcc,
-                ROD: ROD, flickResult: flickResult };
 
 D.boot();
+
 })();

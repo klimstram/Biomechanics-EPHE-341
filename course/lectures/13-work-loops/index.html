@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fdfdfc">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<!-- iPhone has no Fullscreen API. Add to Home Screen is the way to a full
+     screen there, and these three lines are what make that launch without
+     Safari's chrome. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EPHE 341">
+<title>EPHE 341 — Work Loops</title>
+<link rel="stylesheet" href="reveal/dist/reset.css">
+<link rel="stylesheet" href="reveal/dist/reveal.css">
+<link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
+<link rel="stylesheet" href="theme.css?v=20261228a">
+<link rel="stylesheet" href="skin.css?v=20261228a">
+<script>
+/* set the theme before first paint so nothing flashes */
+(function(){
+  var t = 'light';
+  try { t = localStorage.getItem('ephe341-theme') || 'light'; } catch(e) {}
+  if (/print-pdf/gi.test(location.search)) t = 'light';   // handouts always print light
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body data-home="../../index.html">
+<div id="uvic-badge" aria-label="University of Victoria, EPHE 341">
+  <img class="mark light" src="icons/uvic-light.png" alt="University of Victoria">
+  <img class="mark dark" src="icons/uvic-dark.png" alt="">
+  <span class="who"><span>EPHE 341 · BIOMECHANICS</span></span>
+</div>
+<div class="reveal">
+<div class="slides">
+
+
+<!-- 1 -->
+<section>
+  <div class="title-slide">
+    <p class="course">Biomechanics (EPHE 341)</p>
+    <h1>Work Loops</h1>
+    <div class="rule"></div>
+  </div>
+  <aside class="notes">Reductionist, what is it? And excursion? Two words to settle before starting: reductionist means that we take the muscle apart into one property at a time, and excursion is the change in length of the muscle.</aside>
+</section>
+
+<!-- 2 -->
+<section>
+  <h2>What are work loops?</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <div class="li"><ul><li>When the body performs <strong class="k1">Work</strong> (change in energy or the product of Force and Displacement) we do so by constantly <strong>extending and flexing our muscles</strong>.</li><li>This creates a <strong class="k1">cyclical motion</strong> which allows us to locomote</li></ul></div>
+    </div>
+    <div class="iplot" data-widget="ride" data-loop="4.05"></div>
+  </div>
+  <aside class="notes">The cyclist is the case for the whole lecture. The knee goes through the same angles again and again, so the muscles that cross it go through the same lengths again and again. One turn of the crank is one cycle.</aside>
+</section>
+
+<!-- 3 -->
+<section>
+  <h2>Today’s goals</h2>
+  <div class="goals"><div class="box goal now"><span class="gm">→</span><strong>Discuss</strong><p>Discuss and understand various reductionist muscle properties</p></div><div class="box goal"><span class="gm"></span><strong>Evaluate</strong><p>Evaluate the various factors involved with voluntary movement considerations</p></div><div class="box goal"><span class="gm"></span><strong>Understand</strong><p>Understand various ways of modeling integrated neuromuscular function</p></div></div>
+  <aside class="notes">Three parts. First the muscle properties one at a time, then a real movement in which they all act together, then a model that puts them together with numbers.</aside>
+</section>
+
+<!-- 4 -->
+<section>
+  <h2>Reductionist approach to work</h2>
+  <div class="box topcard"><p>Neuromuscular functionality can be reduced to <strong class="k1">three main properties</strong>: &nbsp; <strong class="qA">1. Force - Velocity</strong> &nbsp; <strong class="qR">2. Force - Time</strong> &nbsp; <strong class="qT">3. Force - Length</strong></p></div>
+  <div class="iplot wide" data-widget="three" data-loop="5"></div>
+  <div class="box topcard concl2"><p><em>What would the area under each of these graphs represent?</em></p></div>
+  <aside class="notes">Let them answer before the next three slides do it. The unit helps: newtons times metres per second is a power, newtons times seconds is an impulse, newtons times metres is a work.</aside>
+</section>
+
+<!-- 5 -->
+<section>
+  <h2>Force velocity</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <div class="li"><ul><li>Plot of <strong>Force Vs. Velocity</strong> at which muscles shorten/ lengthen</li><li>Area under the curve is representative of <strong class="k1">Power production</strong></li></ul></div>
+      <p class="eq bigq">P = F · v</p>
+    </div>
+    <div class="iplot" data-widget="fv13" data-loop="12"></div>
+  </div>
+  <aside class="notes">This is the Hill paper. To the right of the axis the muscle shortens, to the left it is lengthened while it pulls. Four cases, one after another: read the line above the figure and look for the dot. The coloured rectangle is force times velocity at the dot, so its area is the power at that moment. It is thin at both ends of the shortening side, and largest somewhere in between. On the eccentric side the power is negative: the muscle takes energy in.</aside>
+</section>
+
+<!-- 6 -->
+<section>
+  <h2>Force time</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <div class="li"><ul><li>One concept which is very important to understand for work loops is that it <strong class="k1">TAKES TIME</strong> to “turn on” and “turn off” power/ force production.</li><li>Force peaks when muscles are in an <strong>isometric contraction</strong> and <strong>fully excited</strong></li><li>The area under the curve of a Force Time graph represents <strong class="k1">total impulse</strong> over a duration of time</li></ul></div>
+    </div>
+    <div class="iplot" data-widget="ft13" data-loop="6"></div>
+  </div>
+  <aside class="notes">Top: the ground reaction force of a measured jump. Standing, dipping, pushing, flight, landing. The area under it is the impulse, the same as in the linear kinetics lectures. Bottom: the turn on and the turn off of a muscle. On is quick, about 10 milliseconds. Off is slow, about 40. Keep that shape in mind, because it decides what a work loop looks like.</aside>
+</section>
+
+<!-- 7 -->
+<section>
+  <h2>Force excursion (length)</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <div class="li"><ul><li>Compares <strong>tension (force)</strong> to muscle <strong>excursion or length</strong>.</li><li>Peaks when muscle is fully extended in an isometric contraction</li></ul></div>
+      <p>Force times distance is <strong class="k1">work</strong>, so the area under this curve has the unit of work.</p>
+    </div>
+    <div class="iplot" data-widget="fl13" data-loop="6.98"></div>
+  </div>
+  <aside class="notes">The active part peaks around the resting length, where the filaments overlap best. Beyond it the active force falls and the passive tissue takes over, so the total rises again at long lengths.</aside>
+</section>
+
+<!-- 8 -->
+<section>
+  <h2>Today’s goals</h2>
+  <div class="goals"><div class="box goal done"><span class="gm">✓</span><strong>Discuss</strong><p>Discuss and understand various reductionist muscle properties</p></div><div class="box goal now"><span class="gm">→</span><strong>Evaluate</strong><p>Evaluate the various factors involved with voluntary movement considerations</p></div><div class="box goal"><span class="gm"></span><strong>Understand</strong><p>Understand various ways of modeling integrated neuromuscular function</p></div></div>
+  <aside class="notes">The three properties are done. Now a real movement, where they act at the same time.</aside>
+</section>
+
+<!-- 9 -->
+<section>
+  <h2>Quick case study</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Let’s consider the following athlete:</p>
+      <div class="li"><p><strong class="k1">What is happening at the elbow?</strong></p><ul><li>When is the muscle <strong>lengthening</strong>?</li><li>When is it <strong>shortening</strong>?</li><li>What type of contractions are taking place?</li><li>What parts of the cycle are these actions taking place?</li></ul></div>
+    </div>
+    <div class="iplot" data-widget="elbow13" data-loop="5"></div>
+  </div>
+  <aside class="notes">Demo with no gravity component. Let them watch two or three cycles and then use the bar under the arm to answer. The muscle lengthens from 75 to 100% and on to 25%, when the arm opens, and shortens from 25 to 75%, when it bends. The turning points are at 25 and at 75%.</aside>
+</section>
+
+<!-- 10 -->
+<section>
+  <h2>Voluntary cyclic muscle contractions</h2>
+  <div class="box topcard"><p>There are some specific steps we need to take in order to complete a <strong class="k1">muscle cycle</strong>:</p></div>
+  <div class="iplot wide" data-widget="cycle4" data-loop="8"></div>
+  <aside class="notes">Go round once with the figure. The bar at the bottom shows how much the muscle is switched on. It is switched on a little before it starts to shorten, and off well before it has finished shortening.</aside>
+</section>
+
+<!-- 11 -->
+<section>
+  <h2>Voluntary cyclic muscle contractions</h2>
+  <div class="iplot wide" data-widget="cycle4" data-q="props" data-loop="8"></div>
+  <aside class="notes">Force time is in effect because it takes time to produce force and we are just about to begin producing it. Force length because we are presumably at a longer length. Then force time again as we are producing force; we have now gained some velocity and we are shortening our muscle, therefore affecting the length. We cannot relax immediately, again it takes time and force is still being produced. This will be affected by the velocity in which we contracted our muscles and the length of our muscles at the time of relaxation. Finally, when lengthening we need to consider the force time effect. Any force produced during this time will be antagonistic, which has us produce an eccentric contraction on the force velocity curve.</aside>
+</section>
+
+<!-- 12 -->
+<section>
+  <h2>Brief review</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>Thinking about force-time.</p>
+      <div class="li"><p>Onset and offset takes <strong class="k1">TIME</strong></p><ul><li>Action potential causes the release of <strong class="qR">calcium</strong> from the sarcoplasmic reticulum into the cytoplasm, activating muscle protein (troponin)</li><li>Causes binding of actin and myosin</li><li><strong>Offset takes longer, why?</strong></li></ul></div>
+    </div>
+    <div class="iplot" data-widget="calcium" data-loop="7"></div>
+  </div>
+  <aside class="notes">Calcium release in the muscle. Watch the green dots. Going on, the gates open and the calcium runs out by itself, because there is far more of it inside. Going off, every single ion has to be carried back by a pump that uses ATP, and the force only falls as the calcium comes off the troponin. That is why the offset takes longer: about 40 milliseconds here against 10 for the onset.</aside>
+</section>
+
+<!-- 13 -->
+<section>
+  <h2>The bigger picture</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <div class="li"><ul><li>All these relationships are <strong>connected and depend on each other</strong>.</li><li>They can be viewed individually in a reductionist view or as pieces of an overall performance</li><li>We can view each of these properties as a <strong class="k1">percentage of a movement cycle</strong> in order to help us visualize what is happening movement wise.</li><li>The question then becomes <strong>how to predict integrated neuromuscular function from reductionist properties??</strong></li></ul></div>
+    </div>
+    <div class="iplot" data-widget="pull" data-loop="4.4"></div>
+  </div>
+  <aside class="notes">We will never have one of these factors taking place in isolation. We are always doing work and it will always include all of these factors.</aside>
+</section>
+
+<!-- 14 -->
+<section>
+  <h2>Today’s goals</h2>
+  <div class="goals"><div class="box goal done"><span class="gm">✓</span><strong>Discuss</strong><p>Discuss and understand various reductionist muscle properties</p></div><div class="box goal done"><span class="gm">✓</span><strong>Evaluate</strong><p>Evaluate the various factors involved with voluntary movement considerations</p></div><div class="box goal now"><span class="gm">→</span><strong>Understand</strong><p>Understand various ways of modeling integrated neuromuscular function</p></div></div>
+  <aside class="notes">Last part. The same cycle, now with numbers.</aside>
+</section>
+
+<!-- 15 -->
+<section>
+  <h2>Integrated contractile function</h2>
+  <div class="iplot wide" data-widget="two" data-q="xv" data-loop="7.4"></div>
+  <aside class="notes">0% is the resting length of our muscle, 25% is where it is longest. Length can be represented as what kind of mathematical function? A sine wave. What about velocity? A cosine. Notice the relationship between velocity and displacement: what happens at each zero? Does this make sense? Velocity is drawn as shortening velocity, so up means that the muscle gets shorter. At 25 and 75% the muscle turns round and the velocity is zero.</aside>
+</section>
+
+<!-- 16 -->
+<section>
+  <h2>Integrated contractile function</h2>
+  <div class="iplot wide" data-widget="two" data-q="vf" data-loop="7.4"></div>
+  <aside class="notes">This is an “ideal” force curve. Unfortunately, it cannot be a reality. Why not? It takes time to generate force. What types of contractions are we experiencing? Recall when peak force takes place. The peaks are isometric, the valley is concentric. If calculus has taught us anything it is that local and global extremes mean things. If this is ideal, what would the real thing look like?</aside>
+</section>
+
+<!-- 17 -->
+<section>
+  <h2>Reality</h2>
+  <div class="iplot wide" data-widget="two" data-q="real" data-loop="7.4"></div>
+  <aside class="notes">Notice the areas where we are not meeting our potential. What does this mean? There are always areas in which we can continue to improve. Turn to someone near you and try to answer the following: why do we see the force generation early? Why is there a trailing off of our force later in our cycle? Why do we start early? What would it look like at 25%?</aside>
+</section>
+
+<!-- 18 -->
+<section id="w-loop">
+  <h2>Work loops</h2>
+  <div class="iplot wide" data-widget="loop" data-loop="7.4"></div>
+  <aside class="notes">Follow the dot in both graphs at the same time. Left the length against the cycle, right the force against the length. The area inside the loop is the work of one cycle, because it is force times distance added up all the way round.</aside>
+</section>
+
+<!-- 19 -->
+<section>
+  <h2>Work loop cycle</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <div class="li"><ul><li>Take a closer look at the <strong>percentages</strong> listed on the graph.</li><li>They represent the same percentages of the cycle we were working through earlier.</li><li>Notice we move <strong class="k1">counter clockwise</strong> around the loop, starting from the origin.</li></ul></div>
+    </div>
+    <div class="iplot" data-widget="loopcc" data-loop="7"></div>
+  </div>
+  <aside class="notes">Counter clockwise means that the force is high while the muscle shortens and low while it lengthens, so it gives out more work than it takes in. A clockwise loop would be a muscle that absorbs energy, a brake.</aside>
+</section>
+
+<!-- 20 -->
+<section>
+  <h2>Other work loops</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <p>We have been looking at one skill but remember that you can take this concept and apply it to <strong class="k1">any type of motion where work is being done</strong>.</p>
+      <p>A pigeon in level flight and climbing. The <strong class="qA">pectoralis</strong> pulls the wing down, the <strong class="qD">supracoracoideus</strong> pulls it up. The thick part of each loop is where the muscle is switched on.</p>
+    </div>
+    <div class="iplot" data-widget="bird" data-loop="3.6"></div>
+  </div>
+  <aside class="notes">More or less work loops look the same, like a loop. We must always experience velocity and force produced by a contraction and some time for muscles to recover from that contraction. Walk through the bird, relate it to what is happening in the vastus lateralus. Both muscles go round counter clockwise. In the climb the loop of the supracoracoideus is larger, 234 watts per kilogram against 139.</aside>
+</section>
+
+<!-- 21 -->
+<section id="w-flight">
+  <h2>The pigeon: a short flight</h2>
+  <div class="iplot wide" data-widget="flight" data-loop="4.2"></div>
+  <aside class="notes">This is where the loops of the pigeon come from. A small sensor on the bone gives the stress in the tendon, two crystals in the muscle give its length, and wires give the EMG. Twelve wing beats in one and a half seconds, about eight beats a second. Look at one pair of curves at a time. Strain: when the supracoracoideus is long, the pectoralis is short. Stress: they take turns. EMG: every burst comes before the peak of the stress, and the bursts get smaller at the end of the flight. The grey beat is the one on the next slide. The curves are read off the printed figure; the spikes in the EMG are drawn.</aside>
+</section>
+
+<section id="w-beat">
+  <h2>The pigeon: one wing beat</h2>
+  <div class="iplot wide" data-widget="beat" data-loop="5"></div>
+  <aside class="notes">The grey beat, stretched out. It takes 118 milliseconds. Ask: which muscle is switched on first, and what is the wing doing then? The pectoralis is switched on around the moment the wing is at the top, while it is still being stretched, and it switches off again before the wing is down. The supracoracoideus does the same around the bottom. So both muscles start to pull before they start to shorten: the onset comes before 25% in our own cycle too. On the next slide the time disappears: length goes across and stress goes up.</aside>
+</section>
+
+<section id="w-pigeon">
+  <h2>Other work loops: the pigeon</h2>
+  <div class="iplot wide" data-widget="birdfly" data-loop="8.4"></div>
+  <aside class="notes">One wing beat of the pigeon in level flight, with the chest cut across so that both muscles can be seen. Down: the pectoralis is long when the wing is up, it is switched on just before the wing turns round, and it shortens while it pulls the wing down. Up: the supracoracoideus sits underneath the pectoralis, on the same breastbone, but its tendon runs over the shoulder like a rope over a pulley and comes down on top of the humerus. So a muscle below the wing can lift it. While one shortens the other one is being stretched. In the figure the wing is up where the pectoralis is longest and down where it is shortest.</aside>
+</section>
+
+<section id="w-kicks">
+  <h2>The frog: five kicks</h2>
+  <div class="iplot wide" data-widget="kicks" data-loop="9"></div>
+  <aside class="notes">The same for a frog that swims: the force, the length and the EMG of the calf muscle through five kicks in a row, in less than a second and a half. The dashed lines are zero force and the resting length. The colours under the force mark four kicks; they come back later. Every burst of EMG is followed by a peak of the force, and the muscle shortens by about 4 millimetres while the force is high. The curves are read off the printed figure.</aside>
+</section>
+
+<section id="w-five5">
+  <h2>The frog: one kick</h2>
+  <div class="iplot wide" data-widget="five5" data-loop="8.6"></div>
+  <aside class="notes">The blue kick with five moments. One: the legs are folded, the muscle is long and switched on. Two: the force is at its peak while the muscle shortens, this is the kick. Three: the legs are stretched and the frog glides, the muscle is short and the force is fading. Four: the legs fold again and the muscle is stretched, with hardly any force. Five: back at the start, and the next burst has already begun. Ask where on the loop each of the five would be before you go on.</aside>
+</section>
+
+<section id="w-frog">
+  <h2>Other work loops: the frog</h2>
+  <div class="iplot wide" data-widget="frogswim" data-loop="8.6"></div>
+  <aside class="notes">One kick. The calf muscle starts to pull while the legs are still folded and the muscle is long, 32.5 millimetres. In the kick it shortens to 28 with a high force and the webbed feet push the water back: that is the top of the loop. In the glide the force goes away, and while the legs fold again the muscle is stretched with almost no force: the bottom of the loop. The area in between is the work of one kick.</aside>
+</section>
+
+<section id="w-four">
+  <h2>The frog: four kicks, four loops</h2>
+  <div class="iplot wide" data-widget="four4" data-loop="10.47"></div>
+  <aside class="notes">Every kick makes its own loop. The first one starts from rest, so it does not begin at the longest length. The shapes differ, but the power is nearly the same, between 20.7 and 23.2 watts per kilogram. That is what a repeated movement looks like in a real muscle: similar, never identical.</aside>
+</section>
+
+<section>
+  <h2>Other work loops: excursion</h2>
+  <div class="iplot wide" data-widget="excur" data-loop="10.47"></div>
+  <aside class="notes">One muscle driven through three excursions, 2.75, 5.5 and 8% of its length either way. A larger excursion gives more work in every cycle, 10.6, 19.3 and 22.2 joules per kilogram, but look how little the last step adds. The thick part is where the muscle is switched on.</aside>
+</section>
+
+<!-- 22 -->
+<section id="w-legx">
+  <h2>Thought experiment</h2>
+  <div class="box topcard"><p><strong>Leg extension</strong>. &nbsp; What does this look like?</p></div>
+  <div class="iplot wide" data-widget="legx" data-loop="8.6"></div>
+  <aside class="notes">Let them draw it first: length of the quadriceps across, force up. Where is 25%? With the knee bent, because then the quadriceps is longest. Then press “Show a loop”. It is the same model as before, so it is an example of the shape and not a measurement of this machine.</aside>
+</section>
+
+<!-- 23 -->
+<section>
+  <div class="section-slide">
+    <h2>Muscle modeling</h2>
+    <p class="sub">The same muscle in the Virtual Muscle Lab: change one thing and watch the loop.</p>
+    <p><a class="golab" href="../../tools/work-loop/index.html" target="_blank" rel="noopener">Open the Virtual Muscle Lab</a></p>
+  </div>
+  <aside class="notes">From here every figure runs on the model of the Virtual Muscle Lab, with its standard muscle: onset 22%, offset 66%, 20 mm, 2 cycles a second.</aside>
+</section>
+
+<!-- 24 -->
+<section>
+  <h2>Break it down</h2>
+  <div class="box topcard"><p>What are the values for muscle <strong>shortening/lengthening velocities</strong> (Panel D) at 0, 25, 50, 75, and 100% of the cycle?</p></div>
+  <div class="iplot wide" data-widget="vel5" data-loop="7.85"></div>
+  <aside class="notes">Back to cycling. 0%: minus 0.25 metres per second, lengthening at its fastest. 25%: zero, the muscle turns round. 50%: plus 0.25, shortening at its fastest. 75%: zero again. 100% is the same as 0%.</aside>
+</section>
+
+<!-- 25 -->
+<section>
+  <h2>Break it down</h2>
+  <div class="box topcard"><p>Why does muscle <strong>force</strong> (Panel A) decrease between 25 and 50% and then increase from 50 to 66% of the cycle?</p></div>
+  <div class="iplot wide" data-widget="dip" data-loop="6"></div>
+  <aside class="notes">Why do we see the dip in the force curve? What do you think? Recall the force velocity effect. From 25 to 50% the muscle shortens faster and faster, so it can pull less and less. From 50% it slows down again and the force comes back.</aside>
+</section>
+
+<!-- 26 -->
+<section id="w-five">
+  <h2>Break it down: the five panels</h2>
+  <div class="iplot wide" data-widget="five" data-q="all"></div>
+  <aside class="notes">All of it at once, from the Virtual Muscle Lab. A force, B position, D velocity, E power, and C the work loop. Blue is the theoretical muscle that switches on and off at once, red is the one that needs time. The circle in panel A is 66%, where the stimulation stops. The table gives the price of that: positive work a little smaller, and some negative work that the theoretical muscle does not have.</aside>
+</section>
+
+<!-- 27 -->
+<section>
+  <h2>What’s happening?</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <div class="li"><ul><li>Why does muscle force (Panel A) decrease between 25 and 50% and then increase from 50 to 66% of the cycle?</li><li>Explain why muscle force does not immediately decrease to zero at 66% of the cycle (point of stimulation offset).</li><li>The muscle produces substantial positive force (Panel A) in the range of 75 to 90% of the cycle. Why is power (Panel E) negative in this range?</li><li>Note the location of 0% / 100% on the work loop in Panel C. Now, note the value for muscle excursion (Panel B) and velocity (Panel D) at 0%. What are the values for muscle excursion and velocity at the 0% point in the cycle? Is the muscle shortening or lengthening?</li></ul></div>
+    </div>
+    <div class="iplot" data-widget="grid5"></div>
+  </div>
+  <aside class="notes">One: the force velocity effect. Two: it takes about 40 milliseconds to switch off, and at 2 cycles a second that is 8% of the cycle. Three: after 75% the muscle is being lengthened while it still pulls. Force up, velocity negative, so power negative. The other muscles have to do that work. Four: the excursion is 0 millimetres and the velocity is minus 0.25 metres per second, so the muscle is lengthening, at its fastest.</aside>
+</section>
+
+<!-- 28 -->
+<section id="w-onset">
+  <h2>Altering variables: onset</h2>
+  <div class="iplot wide" data-widget="five" data-q="on"></div>
+  <aside class="notes">Look at onset offset. The figure starts at an onset of 20%, two percent earlier than before. The force comes up while the muscle is still being lengthened, so panel E goes negative just before 25%. Slide it later and that disappears, but then the force comes too late for the start of the shortening.</aside>
+</section>
+
+<!-- 29 -->
+<section id="w-offset">
+  <h2>Altering variables: offset</h2>
+  <div class="iplot wide" data-widget="five" data-q="off"></div>
+  <aside class="notes">Notice how a late offset in turn affects our state when we contract later on. How does this affect our onset and offset? Positionally, what is taking place? The figure starts at 70%. The positive work goes up, and the negative work after 75% grows faster, so the total goes down.</aside>
+</section>
+
+<!-- 30 -->
+<section id="w-exc">
+  <h2>Excursion length</h2>
+  <div class="iplot wide" data-widget="exc"></div>
+  <aside class="notes">Notice how much closer the red line is to the theoretical loop on the left. What happens to our power production, why is that dip there? What other changes do you see? What would this look like physically? On the right the muscle has to move four times as far in the same time, so it moves four times as fast, and in the middle of the cycle it is so fast that the force falls below the best force for power. That is the dip in panel E.</aside>
+</section>
+
+<!-- 31 -->
+<section>
+  <h2>Things to think about..</h2>
+  <div class="cds g3 hd2 th3"><div class="box tA"><p>Does maximizing <strong class="k1">positive work</strong> maximize efficiency?</p></div><div class="box tV"><p>How does the <strong class="k1">onset</strong> variable alter our work loop and force production?</p></div><div class="box tD"><p>How does the <strong class="k1">offset</strong> variable alter our work loop and force production?</p></div></div>
+  <div class="iplot wide" data-widget="sweep"></div>
+  <aside class="notes">The figure answers the first one. Follow the green line on the right: the positive work goes up when the offset is later. The red one, the total, does not. It is best at 66% and falls after that, because the negative work grows faster.</aside>
+</section>
+
+<!-- 32 -->
+<section>
+  <h2>Practical applications</h2>
+  <div class="cols tc half ptx">
+    <div class="box points">
+      <div class="li"><ul><li>We can help <strong class="k1">optimize performance</strong> for individuals by analyzing work, power, force and velocity profiling.</li><li>Work loops allow us to comprehend on a deeper level <strong>what is happening mechanically</strong>.</li><li>This is especially clear in <strong>strength training principles</strong></li></ul></div>
+      <p><a class="golab" href="../../tools/work-loop/index.html" target="_blank" rel="noopener">Open the Virtual Muscle Lab</a></p>
+      <p class="srcs">Model: Virtual Muscle Lab (Jim Martin, Jenna Link, Marc Klimstra). Jump: measured, SUSU youth motion dataset, University of Victoria, <a href="https://doi.org/10.5281/zenodo.20504820">doi:10.5281/zenodo.20504820</a>, CC BY 4.0. Pigeon: after Tobalske and Biewener (2008), <em>J Exp Biol</em>. Frog: after Richards and Biewener (2007), <em>J Exp Biol</em>. These loops and the three excursions were read off the printed figures. Body: MakeHuman, CC0.</p>
+    </div>
+    <div class="iplot" data-widget="lift13"></div>
+  </div>
+  <aside class="notes">A lift is a cycle too. The timing of the muscle, the speed and the range decide how much of the work goes into the bar.</aside>
+</section>
+
+</div>
+</div>
+
+<script src="reveal/dist/reveal.js"></script>
+<script src="reveal/plugin/notes/notes.js"></script>
+<script src="reveal/plugin/search/search.js"></script>
+<script src="reveal/plugin/zoom/zoom.js"></script>
+<script src="annotate.js?v=20261228a"></script>
+<script src="mobile.js?v=20261228a"></script>
+<script>
+/* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
+   slide on a phone held upright. Merging it here means the first layout is
+   already the right shape. */
+Reveal.initialize(Object.assign({
+  width: 1280,
+  height: 720,
+  margin: 0.045,
+  minScale: 0.2,
+  maxScale: 2.0,
+  hash: true,
+  slideNumber: 'c/t',
+  transition: 'fade',
+  transitionSpeed: 'default',
+  controls: true,
+  progress: true,
+  center: false,
+  pdfSeparateFragments: false,
+  plugins: [ RevealNotes, RevealSearch, RevealZoom ]
+}, window.DECK_GEOM || {}));
+</script>
+<script src="wl13data.js?v=20261228a"></script>
+<script src="deck-core.js?v=20261228a"></script>
+<script src="../../hub/people.js?v=20261227f"></script>
+<script src="wl13.js?v=20261228a"></script>
+<script src="deck-tools.js?v=20261228a"></script>
+<script src="skin.js?v=20261228a"></script>
+<script src="fit.js?v=20261228a"></script>
+<!-- review mode: inert unless opened from your own computer with ?review -->
+<script src="review.js?v=20261228a"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
+</body>
+</html>

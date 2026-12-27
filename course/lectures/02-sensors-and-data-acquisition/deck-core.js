@@ -20,6 +20,9 @@ function readTheme() {
     GRN  = '#2f6d4f'; ORG = '#b45309'; GRID = 'rgba(28,28,26,0.09)';
     FILL = 'rgba(0,51,102,0.14)'; PLATE = '#f6f5f2';
   }
+  /* with skin.css the figures sit on a card: the plate behind a label has to be
+     the card's own colour or it shows as a smudge */
+  if (card()) PLATE = card();
   VIO = dark ? '#c084fc' : '#6d28d9';
   MUTED_ACC = dark ? 'rgba(248,113,113,0.48)' : 'rgba(194,65,12,0.38)';
   SOFT      = dark ? 'rgba(148,163,184,0.55)' : 'rgba(28,28,26,0.28)';
@@ -42,8 +45,9 @@ readTheme();
    A widget that draws in raw pixels rather than through X()/Y() cannot be
    rescaled this way and should pass `fluid: false` and lay itself out from
    ax.W / ax.H instead.                                                     */
-var MOBILE_W = 470;
+var MOBILE_W = 400;
 
+function card() { return getComputedStyle(document.documentElement).getPropertyValue('--card').trim(); }
 function Axes(cv, o) {
   this.cv = cv; this.o = o;
   var w = o.w || 560, h = o.h || 320;
@@ -68,8 +72,14 @@ function Axes(cv, o) {
      sharp. A figure that laid itself out for a portrait box (fluid:false) does
      not: stretching it would scale its height up by the same factor and turn a
      tall diagram into an enormous one. */
-  var stretch = portrait && o.fluid !== false && (o.w || 560) > MOBILE_W;
-  cv.style.maxWidth = stretch ? 'none' : this.W + 'px';
+  /* On a phone every fluid figure is stretched to the column (its labels then
+     read about 1.5 times larger), but capped in pixels: fit.js widens a body
+     it shrinks, and an uncapped canvas would grow with it. */
+  var stretch = portrait && o.fluid !== false;
+  /* a low, wide figure may use the whole card; a tall one is held by the slide's
+     height, and would only squeeze the words beside it */
+  var most = !portrait && w >= 1000 && h < w * 0.39 && card() ? Math.round(this.W * 1.13) : this.W;
+  cv.style.maxWidth = stretch ? '680px' : most + 'px';
   cv.style.height = 'auto';
   this.c = cv.getContext('2d'); this.c.scale(dpr, dpr);
   this.pl = pl; this.pr = pr; this.pt = pt; this.pb = pb;
@@ -116,11 +126,17 @@ Axes.prototype.frame = function (opt) {
   if (opt.xlabel) {
     c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = INK;
     c.font = '700 16.5px ui-sans-serif,system-ui,sans-serif';
-    c.fillText(opt.xlabel, (this.pl + this.W - this.pr) / 2, this.H - 2);
+    c.fillText(opt.xlabel, (this.pl + this.W - this.pr) / 2,
+      /* under its own panel when another one sits below it */
+      this.pb > 80 ? this.H - this.pb + 40 : this.H - 2);
   }
   if (opt.ylabel) {
     var ys = opt.ysize || 16.5;
-    c.save(); c.translate(opt.ysize ? 11 : 13, (this.pt + this.H - this.pb) / 2); c.rotate(-Math.PI / 2);
+    /* ylabelx: where the rotated label sits. Panels drawn SIDE BY SIDE inside
+       one canvas each need their own x, or both labels land on the left edge
+       on top of each other. */
+    c.save(); c.translate(opt.ylabelx != null ? opt.ylabelx : (opt.ysize ? 11 : 13),
+                          (this.pt + this.H - this.pb) / 2); c.rotate(-Math.PI / 2);
     c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = INK;
     c.font = '700 ' + ys + 'px ui-sans-serif,system-ui,sans-serif';
     c.fillText(opt.ylabel, 0, 0); c.restore();

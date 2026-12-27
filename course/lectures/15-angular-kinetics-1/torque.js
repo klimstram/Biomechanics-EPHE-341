@@ -1,14 +1,8 @@
-/* ======================================================================
-   EPHE 341 — Angular Kinetics 1 (lecture 15)
-
-   Every moment on these figures is computed from the geometry on screen,
-   never drawn to look right.  The measured figures use one walking trial
-   per subject from Lencioni et al. (2019): the stick figure, the force
-   vector, the joint moments and the muscle activity are the same person
-   on the same step, and the moment arms are measured off that geometry
-   live.  parts/selftest.js checks the arithmetic against values worked
-   out independently in Python.
-   ====================================================================== */
+/* ============================================================
+   EPHE 341: Angular kinetics 1
+   Interactive figures. Needs deck-core.js and kindata.js.
+   Force red, moment arm orange, moment violet, muscles green.
+   ============================================================ */
 (function () {
 'use strict';
 
@@ -16,8 +10,9 @@ var D = window.DECK;
 var Axes = D.Axes, el = D.el, slider = D.slider, playBtn = D.playBtn,
     readout = D.readout, build = D.build, axisTicks = D.axisTicks;
 function C() { return D.colors(); }
+var G = 9.81;
 
-/* ---------------- shared UI, same vocabulary as the other decks --------- */
+/* ---------------- shared UI ---------------- */
 function seg(host, items, current, onPick) {
   var s = el('div', 'iseg');
   items.forEach(function (it) {
@@ -44,1986 +39,555 @@ function chips(host, items, current, onPick) {
   });
   host.appendChild(row); return row;
 }
-/* fit.js's prewarm presses every .iseg-b and .icalc-chip it is not told to
-   leave alone. A control that chooses WHAT IS SHOWN has to opt out or the
-   handout page is whatever the sweep happened to press last. */
+function ctlRow(host) { var r = el('div', 'ictl-row'); host.appendChild(r); return r; }
+function fmt(v, n) { n = n == null ? 2 : n; return v.toFixed(n); }
+function minus(s) { return String(s).replace(/-/g, '−'); }
+function num(v, n) { return minus(fmt(v, n)); }
+function label(c, s, x, y, o) {
+  o = o || {};
+  c.save();
+  c.font = (o.weight || '700') + ' ' + (o.size || 13) + 'px ui-sans-serif,system-ui,sans-serif';
+  c.textAlign = o.align || 'left'; c.textBaseline = o.base || 'middle';
+  if (o.plate) {
+    var w = c.measureText(s).width, p = 4;
+    var ox = o.align === 'right' ? -w - p : (o.align === 'center' ? -w / 2 - p : -p);
+    c.fillStyle = C().PLATE; c.globalAlpha = 0.86;
+    c.fillRect(x + ox, y - (o.size || 13) * 0.75, w + p * 2, (o.size || 13) * 1.5);
+    c.globalAlpha = 1;
+  }
+  c.fillStyle = o.color || C().INK;
+  c.fillText(s, x, y); c.restore();
+}
+/* fill the region between a curve and a horizontal line */
+function fillTo(ax, pts, base, col) {
+  var c = ax.c;
+  if (pts.length < 2) return;
+  c.save(); c.fillStyle = col; c.beginPath();
+  c.moveTo(ax.X(pts[0][0]), ax.Y(base));
+  pts.forEach(function (p) { c.lineTo(ax.X(p[0]), ax.Y(p[1])); });
+  c.lineTo(ax.X(pts[pts.length - 1][0]), ax.Y(base));
+  c.closePath(); c.fill(); c.restore();
+}
+
+
+/* fit.js's prewarm sweep selects `.iseg-b:not([data-unsafe])` — the BUTTONS,
+   not the container — and restores only ONE "on" control per figure. Mark the
+   buttons themselves, or a second segmented control is left wherever the sweep
+   finished and that frame becomes the printed handout page. */
 function keepOut(row) {
   Array.prototype.forEach.call(row.querySelectorAll('.iseg-b, .icalc-chip'),
     function (b) { b.setAttribute('data-unsafe', '1'); });
   return row;
 }
-function ctlRow(host) { var r = el('div', 'ictl-row'); host.appendChild(r); return r; }
-function fmt(v, n) { n = n == null ? 2 : n; return v.toFixed(n); }
-function minus(s) { return String(s).replace(/-/g, '−'); }
-function num(v, n) { return minus(fmt(v, n)); }
 
-function label(c, s, x, y, o) {
-  o = o || {};
-  c.save();
-  c.font = (o.weight || 600) + ' ' + (o.size || 13) + 'px ui-sans-serif,system-ui,sans-serif';
-  c.textAlign = o.align || 'center';
-  c.textBaseline = o.baseline || 'middle';
-  if (o.plate) {
-    var w = c.measureText(s).width, h = (o.size || 13) * 1.25;
-    var x0 = o.align === 'left' ? x - 3 : o.align === 'right' ? x - w - 3 : x - w / 2 - 3;
-    c.fillStyle = C().PLATE; c.globalAlpha = o.plateAlpha == null ? .86 : o.plateAlpha;
-    c.fillRect(x0, y - h / 2, w + 6, h);
-    c.globalAlpha = 1;
+
+function light() { return document.documentElement.getAttribute('data-theme') === 'light'; }
+function still() { return /print-pdf/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+/* a figure that lays itself out: w × h on a screen, pw × ph on a phone.
+   ctl: false for a figure without controls, 'read' for one with a line of text */
+function fig(node, w, h, pw, ph, ctl) {
+  var u = build(node), port = D.portrait();
+  var ax = new Axes(u.cv, { w: port ? pw : w, h: port ? ph : h, padl: 0, padr: 0, padt: 0, padb: 0, xmin: 0, xmax: 1, ymin: 0, ymax: 1, fluid: false });
+  if (port) u.cv.style.maxWidth = '680px';
+  if (ctl === false) u.ctl.parentNode.removeChild(u.ctl);
+  return { ax: ax, port: port, ctl: u.ctl, W: ax.W, H: ax.H, cv: u.cv, out: ctl === 'read' ? readout(u.ctl) : null };
+}
+/* use one part of the canvas for a graph */
+function part(ax, x0, y0, x1, y1, a, b, lo, hi) { ax.pl = x0; ax.pt = y0; ax.pr = ax.W - x1; ax.pb = ax.H - y1; ax.setRange(a, b, lo, hi); }
+/* a figure that plays by itself and starts over; step(seconds). Standing still
+   (on paper, or with reduced motion) it shows step(rest) */
+function plays(node, step, rest) {
+  var raf = null, t0 = 0, now = rest;
+  function loop(ts) { if (!t0) t0 = ts; now = (ts - t0) / 1000; step(now); raf = requestAnimationFrame(loop); }
+  node._start = function () { cancelAnimationFrame(raf); if (still()) return; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { cancelAnimationFrame(raf); now = rest; step(rest); };
+  node._draw = function () { step(now); };
+  step(rest);
+}
+/* a slider that is moved by the figure until somebody takes hold of it.
+   at(seconds) gives the value, 0 to max */
+function selfslide(node, host, name, max, rest, show, set, at) {
+  var on = false, raf, t0 = 0, v = rest;
+  var s = slider(host, name, 0, max, 1, rest, show, function (x) { if (!on) { v = x; set(v, 9); } });
+  function loop(ts) { if (!on) return; if (!t0) t0 = ts; var q = (ts - t0) / 1000; v = at(q); s.quiet(Math.round(v)); set(v, q); raf = requestAnimationFrame(loop); }
+  function stop() { on = false; cancelAnimationFrame(raf); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { s.input.addEventListener(e, stop, { passive: true }); });
+  node._start = function () { stop(); if (still()) return; on = true; t0 = 0; raf = requestAnimationFrame(loop); };
+  node._stop = function () { stop(); v = rest; s.quiet(rest); set(rest, 0); };
+  return s;
+}
+function arrow(c, x0, y0, x1, y1, o) {
+  var L = Math.hypot(x1 - x0, y1 - y0), w = o.width || 3, h = Math.min(L, 5 + w * 2.6), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+  if (!(L > 1)) return;
+  c.save(); c.strokeStyle = c.fillStyle = o.color; c.lineWidth = w; c.lineCap = 'butt';
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - ux * h * .8, y1 - uy * h * .8); c.stroke();
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - ux * h - uy * h * .5, y1 - uy * h + ux * h * .5); c.lineTo(x1 - ux * h + uy * h * .5, y1 - uy * h - ux * h * .5); c.closePath(); c.fill(); c.restore();
+}
+function line(c, a, col, w, dash) { c.save(); c.strokeStyle = col; c.lineWidth = w || 1.5; if (dash) c.setLineDash(dash); c.beginPath(); a.forEach(function (p, i) { i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); c.restore(); }
+function ease(q) { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }
+function d0(v) { return minus(v.toFixed(0)); }
+function wtext(c, s, size) { c.save(); c.font = '700 ' + size + 'px ui-sans-serif,system-ui,sans-serif'; var w = c.measureText(s).width; c.restore(); return w; }
+/* text with a small letter under the line: sub(c, ['ΣF', 'x', ' = 0 N'], …) */
+function sub(c, parts, x, y, o) { parts.forEach(function (p, i) { var s = i % 2 ? o.size * .75 : o.size; label(c, p, x, i % 2 ? y + o.size * .3 : y, { color: o.color, size: s }); x += wtext(c, p, s) + 1; }); return x; }
+function shade(col, k) { var n = parseInt(col.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
+/* a ball with light on it */
+var BA = '#2f66a8', BB = '#d97a1e';
+function sphere(c, x, y, r, col, txt, al) {
+  c.save(); if (al != null) c.globalAlpha = al; var g = c.createRadialGradient(x - r * .38, y - r * .42, r * .06, x, y, r * 1.04); g.addColorStop(0, shade(col, .72)); g.addColorStop(.35, shade(col, .16)); g.addColorStop(1, shade(col, -.38));
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (txt) label(c, txt, x, y + 1, { color: '#fff', size: Math.max(14, r * .72), align: 'center' }); c.restore();
+}
+function shadow(c, x, y, w) { c.save(); c.globalAlpha = light() ? .16 : .4; c.fillStyle = '#0b1b30'; c.beginPath(); c.ellipse(x, y, w, Math.max(2, w * .16), 0, 0, 7); c.fill(); c.restore(); }
+function floorline(c, x0, x1, y, K) { c.save(); c.fillStyle = light() ? '#e4e8e2' : '#24364f'; c.fillRect(x0, y, x1 - x0, 9); c.restore(); line(c, [[x0, y], [x1, y]], K.INK, 2.4); }
+
+/* ---------------- people: a measured body drawn with simple limbs ----------------
+   J(name) gives a joint on the canvas as [x, y, depth]; S is pixels in a metre */
+function bodyCols() {
+  return light()
+    ? { skin: '#c79f83', skin2: '#b18a70', shirt: '#7d93ad', shirt2: '#667c96', leg: '#59647a', leg2: '#465064', shoe: '#2f3642' }
+    : { skin: '#b08d74', skin2: '#947460', shirt: '#6d86a6', shirt2: '#4f647f', leg: '#56637c', leg2: '#3f4a60', shoe: '#1d2532' };
+}
+function limb(c, a, b, w, col) { c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = w; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+function person3(c, J, S, o) {
+  o = o || {}; var B = bodyCols(), k = o.fat || 1; if (o.shirt) { B.shirt = o.shirt; B.shirt2 = shade(o.shirt, -.22); }
+  function side(s, far) {
+    var hip = J('hip' + s), kn = J('knee' + s), an = J('ank' + s), he = J('heel' + s), mt = J('mt' + s), to = J('toe' + s);
+    limb(c, he, mt, .075 * S, B.shoe); limb(c, mt, to, .06 * S, B.shoe); limb(c, an, he, .07 * S, B.shoe);
+    limb(c, kn, an, .1 * S * k, far ? B.leg2 : B.leg); limb(c, hip, kn, .15 * S * k, far ? B.leg2 : B.leg);
   }
-  c.fillStyle = o.color || C().INK;
-  c.fillText(s, x, y);
-  c.restore();
-}
-function arrow(c, x1, y1, x2, y2, o) {
-  o = o || {};
-  var dx = x2 - x1, dy = y2 - y1, m = Math.hypot(dx, dy);
-  if (m < 0.6) return;
-  var head = Math.min(o.head || 10, m * 0.55);
-  var ux = dx / m, uy = dy / m;
-  c.save();
-  c.strokeStyle = o.color || C().INK; c.fillStyle = o.color || C().INK;
-  c.lineWidth = o.width || 2.2; c.lineCap = 'round';
-  if (o.dash) c.setLineDash(o.dash);
-  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - ux * head * 0.82, y2 - uy * head * 0.82); c.stroke();
-  c.setLineDash([]);
-  c.beginPath();
-  c.moveTo(x2, y2);
-  c.lineTo(x2 - ux * head - uy * head * 0.42, y2 - uy * head + ux * head * 0.42);
-  c.lineTo(x2 - ux * head + uy * head * 0.42, y2 - uy * head - ux * head * 0.42);
-  c.closePath(); c.fill();
-  c.restore();
-}
-function key(c, x, y, rows, o) {
-  o = o || {};
-  var size = o.size || 11.5, lh = size * 1.55, pad = 7;
-  c.save();
-  c.font = '600 ' + size + 'px ui-sans-serif,system-ui,sans-serif';
-  var w = 0;
-  rows.forEach(function (r) { w = Math.max(w, c.measureText(r[1]).width); });
-  w += 26 + pad * 2;
-  var h = rows.length * lh + pad * 2;
-  c.fillStyle = C().PLATE; c.globalAlpha = .92; c.fillRect(x, y, w, h);
-  c.globalAlpha = 1; c.strokeStyle = C().GRID; c.lineWidth = 1;
-  c.strokeRect(x + .5, y + .5, w - 1, h - 1);
-  rows.forEach(function (r, i) {
-    var yy = y + pad + lh * i + lh / 2;
-    c.strokeStyle = r[0]; c.lineWidth = 3; c.beginPath();
-    c.moveTo(x + pad, yy); c.lineTo(x + pad + 17, yy); c.stroke();
-    c.fillStyle = C().INK; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.fillText(r[1], x + pad + 24, yy);
-  });
-  c.restore();
-  return { w: w, h: h };
-}
-
-/* ======================================================================
-   Shared geometry.
-
-   Scene: a plain world-to-pixel map with y pointing UP, so a free body
-   diagram can be written in the units of the problem (metres, centimetres)
-   and nothing in a widget has to think about canvas y running downwards.
-
-   The moment helpers are the heart of the lecture and are used by every
-   figure that quotes a number.  perp() returns the SIGNED perpendicular
-   distance from a point to a line of action, positive when the line passes
-   on the counter-clockwise side, so moment = F * perp with no further
-   bookkeeping.
-   ====================================================================== */
-
-function Scene(ctx, box) {
-  this.c = ctx;
-  this.bx = box;                 /* {x, y, w, h} in pixels */
-  this.k = 1; this.ox = 0; this.oy = 0;
-}
-/* fit a world rectangle into the pixel box, preserving aspect */
-Scene.prototype.fit = function (x0, y0, x1, y1, pad) {
-  pad = pad == null ? 8 : pad;
-  var b = this.bx;
-  var kx = (b.w - 2 * pad) / (x1 - x0), ky = (b.h - 2 * pad) / (y1 - y0);
-  this.k = Math.min(kx, ky);
-  this.ox = b.x + b.w / 2 - (x0 + x1) / 2 * this.k;
-  this.oy = b.y + b.h / 2 + (y0 + y1) / 2 * this.k;
-  return this;
-};
-Scene.prototype.X = function (v) { return this.ox + v * this.k; };
-Scene.prototype.Y = function (v) { return this.oy - v * this.k; };
-Scene.prototype.L = function (v) { return v * this.k; };          /* world length -> px */
-
-/* signed perpendicular distance from point p to the line through a with
-   direction u (need not be a unit vector).  Positive = p is clockwise of
-   the line, i.e. the force about p turns counter-clockwise. */
-function perp(px, py, ax, ay, ux, uy) {
-  var m = Math.hypot(ux, uy);
-  if (m < 1e-12) return 0;
-  return ((ax - px) * uy - (ay - py) * ux) / m;
-}
-/* moment of force (fx, fy) applied at (ax, ay) about the point (px, py) */
-function moment(px, py, ax, ay, fx, fy) {
-  return (ax - px) * fy - (ay - py) * fx;
-}
-
-/* draw a line of action as a long dashed line through a point */
-function loa(c, s, ax, ay, ux, uy, o) {
-  o = o || {};
-  var m = Math.hypot(ux, uy); if (m < 1e-9) return;
-  var ex = ux / m, ey = uy / m, R = o.len || 400;
-  c.save();
-  c.strokeStyle = o.color || C().MUT;
-  c.lineWidth = o.width || 1.3;
-  c.setLineDash(o.dash || [6, 5]);
-  c.globalAlpha = o.alpha == null ? .78 : o.alpha;
-  c.beginPath();
-  c.moveTo(s.X(ax) - ex * R, s.Y(ay) + ey * R);
-  c.lineTo(s.X(ax) + ex * R, s.Y(ay) - ey * R);
-  c.stroke();
-  c.restore();
-}
-
-/* the perpendicular from a point onto a line, with a right-angle tick and a
-   label.  Returns the signed distance it drew. */
-function dropPerp(c, s, px, py, ax, ay, ux, uy, o) {
-  o = o || {};
-  var m = Math.hypot(ux, uy); if (m < 1e-9) return 0;
-  var ex = ux / m, ey = uy / m;
-  var t = (px - ax) * ex + (py - ay) * ey;        /* projection along the line */
-  var fx = ax + ex * t, fy = ay + ey * t;         /* foot of the perpendicular */
-  var d = Math.hypot(px - fx, py - fy);
-  c.save();
-  c.strokeStyle = o.color || C().ORG;
-  c.lineWidth = o.width || 2.2;
-  if (o.dash) c.setLineDash(o.dash);
-  c.beginPath(); c.moveTo(s.X(px), s.Y(py)); c.lineTo(s.X(fx), s.Y(fy)); c.stroke();
-  c.setLineDash([]);
-  /* right-angle tick at the foot */
-  if (d * s.k > 16) {
-    var g = 9 / s.k;
-    var nx = (px - fx) / (d || 1), ny = (py - fy) / (d || 1);
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.moveTo(s.X(fx + nx * g), s.Y(fy + ny * g));
-    c.lineTo(s.X(fx + nx * g - ex * g), s.Y(fy + ny * g - ey * g));
-    c.lineTo(s.X(fx - ex * g), s.Y(fy - ey * g));
-    c.stroke();
+  function armOf(s, far) {
+    var sh = J('sh' + s), e = J('el' + s), w = J('wr' + s);
+    limb(c, e, w, .065 * S * k, far ? B.skin2 : B.skin); limb(c, sh, e, .09 * S * k, far ? B.shirt2 : B.shirt);
+    c.fillStyle = far ? B.skin2 : B.skin; c.beginPath(); c.arc(w[0], w[1], .045 * S, 0, 7); c.fill();
   }
-  c.restore();
-  if (o.label && d * s.k > 14) {
-    label(c, o.label, (s.X(px) + s.X(fx)) / 2, (s.Y(py) + s.Y(fy)) / 2,
-          { color: o.color || C().ORG, size: o.size || 13, plate: true });
-  }
-  return d;
+  var near = J('shL')[2] > J('shR')[2] ? 'L' : 'R', far = near === 'L' ? 'R' : 'L';
+  c.save(); c.globalAlpha = o.alpha == null ? 1 : o.alpha; armOf(far, true); side(far, true);
+  var n = J('neck'), h = J('head'), q = [J('hipR'), J('hipL'), J('shL'), J('shR')], hc = [n[0] + (h[0] - n[0]) * .62, n[1] + (h[1] - n[1]) * .62];
+  limb(c, n, hc, .1 * S, B.skin); c.fillStyle = c.strokeStyle = B.shirt; c.lineJoin = 'round'; c.lineWidth = .15 * S * k;
+  c.beginPath(); q.forEach(function (v, i) { c[i ? 'lineTo' : 'moveTo'](v[0], v[1]); }); c.closePath(); c.fill(); c.stroke();
+  side(near, false); c.fillStyle = B.skin; c.beginPath(); c.ellipse(hc[0], hc[1], .09 * S, .118 * S, 0, 0, 7); c.fill(); armOf(near, false); c.restore();
 }
 
-/* a curved arrow showing the sense of a moment, centred on (x, y) in pixels */
-function spin(c, x, y, r, ccw, o) {
-  o = o || {};
-  var a0 = ccw ? -0.55 : 0.55, a1 = ccw ? -2.5 : 2.5;
-  c.save();
-  c.strokeStyle = o.color || C().ACC; c.fillStyle = o.color || C().ACC;
-  c.lineWidth = o.width || 2.4; c.lineCap = 'round';
-  c.beginPath(); c.arc(x, y, r, a0, a1, !ccw); c.stroke();
-  var ax = x + r * Math.cos(a1), ay = y + r * Math.sin(a1);
-  var tx = (ccw ? 1 : -1) * Math.sin(a1), ty = (ccw ? -1 : 1) * Math.cos(a1);
-  var h = o.head || 8;
-  c.beginPath();
-  c.moveTo(ax + tx * h, ay + ty * h);
-  c.lineTo(ax - tx * h * 0.35 - Math.cos(a1) * h * 0.9, ay - ty * h * 0.35 - Math.sin(a1) * h * 0.9);
-  c.lineTo(ax - tx * h * 0.35 + Math.cos(a1) * h * 0.9, ay - ty * h * 0.35 + Math.sin(a1) * h * 0.9);
-  c.closePath(); c.fill();
-  c.restore();
+
+
+/* text with small letters, at the left, the right or the middle */
+function subw(c, parts, size) { var w = 0; parts.forEach(function (p, i) { w += wtext(c, p, i % 2 ? size * .75 : size) + 1; }); return w; }
+function subt(c, parts, x, y, o) { var w = subw(c, parts, o.size); x = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x; if (o.plate) { c.save(); c.fillStyle = C().PLATE; c.globalAlpha = .88; c.fillRect(x - 4, y - o.size * .7, w + 8, o.size * 1.5); c.restore(); } return sub(c, parts, x, y, o); }
+function dot(c, x, y, r, col) { c.save(); c.fillStyle = '#fff'; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.restore(); }
+function tint(col, a) { var n = parseInt(col.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function flat(col) { return light() ? { g: '#e4e8e2', f: '#dfe9d8' }[col] : { g: '#24364f', f: '#21402f' }[col]; }
+/* one colour for each quantity, everywhere in this lecture */
+function EC() { var K = C(); return { k: K.BLUE, g: K.ORG, e: K.VIO, w: K.GRN, p: K.ACC }; }
+/* a measuring line with arrows at both ends */
+function span(c, x0, y0, x1, y1, col) { var mx = (x0 + x1) / 2, my = (y0 + y1) / 2; arrow(c, mx, my, x0, y0, { color: col, width: 2.4 }); arrow(c, mx, my, x1, y1, { color: col, width: 2.4 }); }
+function ground(c, x0, x1, y, K, kind) { c.save(); c.fillStyle = flat(kind || 'g'); c.fillRect(x0, y, x1 - x0, 12); c.restore(); line(c, [[x0, y], [x1, y]], K.INK, 2.4); }
+
+
+/* ---------------- the people -----------------------------------------------
+   Pictures of a 3D body (MakeHuman, CC0), one sheet of frames for each movement.
+   Walking, running, the squat, the jump and the repeated jumps are measured
+   (SUSU youth motion dataset, UVic); the other movements are solved from the
+   positions of the hands and the feet. PM: n frames, w h of one frame, r frames
+   in a row, s pixels per metre, x0 z1 the top left corner in metres from the
+   origin (on the floor under the body), p the points of each frame. */
+var PM = {"arm":{"n":30,"w":520,"h":720,"r":7,"s":900,"x0":-0.1247,"z1":1.4826,"p":[{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.0316,0.859],"h":[0.0432,0.7748]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.0516,0.8624],"h":[0.0696,0.7794]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.0712,0.8675],"h":[0.0955,0.786]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.0904,0.8741],"h":[0.1208,0.7947]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.109,0.8822],"h":[0.1453,0.8054]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.1269,0.8917],"h":[0.1689,0.818]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.144,0.9027],"h":[0.1914,0.8325]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.1602,0.915],"h":[0.2128,0.8487]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.1754,0.9286],"h":[0.2329,0.8666]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.1895,0.9433],"h":[0.2515,0.886]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2024,0.9591],"h":[0.2685,0.9069]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2141,0.9759],"h":[0.2839,0.9291]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2244,0.9937],"h":[0.2975,0.9525]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2333,1.0121],"h":[0.3093,0.9769]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2408,1.0313],"h":[0.3192,1.0022]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2469,1.051],"h":[0.3272,1.0282]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2513,1.0712],"h":[0.3331,1.0547]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2543,1.0916],"h":[0.3369,1.0817]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2556,1.1123],"h":[0.3387,1.109]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2554,1.133],"h":[0.3384,1.1363]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2536,1.1537],"h":[0.3361,1.1636]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2502,1.1741],"h":[0.3316,1.1906]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2453,1.1943],"h":[0.3251,1.2172]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2389,1.214],"h":[0.3166,1.2432]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.231,1.2332],"h":[0.3062,1.2684]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2216,1.2517],"h":[0.2939,1.2928]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.2109,1.2694],"h":[0.2797,1.3162]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.1989,1.2862],"h":[0.2639,1.3384]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.1856,1.302],"h":[0.2464,1.3593]},{"s":[-0.0134,1.3712],"e":[-0.0047,1.1226],"w":[0.1712,1.3167],"h":[0.2274,1.3787]}]},"s15":{"n":36,"w":292,"h":492,"r":8,"s":300,"x0":-0.4733,"z1":1.62,"len":1.277,"p":[]},"hand":{"n":1,"w":480,"h":480,"r":1,"s":1411.764705882353,"x0":-0.17,"z1":0.17,"p":[{"c":[0,0]}]},"knee":{"n":22,"w":680,"h":532,"r":5,"s":640,"x0":-0.1055,"z1":0.1005,"p":[{"ar":[0.76,-0.339],"kr":[0.371,-0.138]},{"ar":[0.746,-0.364],"kr":[0.371,-0.138]},{"ar":[0.731,-0.389],"kr":[0.371,-0.138]},{"ar":[0.714,-0.413],"kr":[0.371,-0.138]},{"ar":[0.695,-0.435],"kr":[0.371,-0.138]},{"ar":[0.675,-0.457],"kr":[0.371,-0.138]},{"ar":[0.654,-0.476],"kr":[0.371,-0.138]},{"ar":[0.632,-0.494],"kr":[0.371,-0.138]},{"ar":[0.608,-0.511],"kr":[0.371,-0.138]},{"ar":[0.584,-0.526],"kr":[0.371,-0.138]},{"ar":[0.558,-0.539],"kr":[0.371,-0.138]},{"ar":[0.531,-0.551],"kr":[0.371,-0.138]},{"ar":[0.504,-0.561],"kr":[0.371,-0.138]},{"ar":[0.477,-0.568],"kr":[0.371,-0.138]},{"ar":[0.448,-0.574],"kr":[0.371,-0.138]},{"ar":[0.42,-0.578],"kr":[0.371,-0.138]},{"ar":[0.391,-0.58],"kr":[0.371,-0.138]},{"ar":[0.362,-0.58],"kr":[0.371,-0.138]},{"ar":[0.333,-0.578],"kr":[0.371,-0.138]},{"ar":[0.305,-0.574],"kr":[0.371,-0.138]},{"ar":[0.276,-0.569],"kr":[0.371,-0.138]},{"ar":[0.248,-0.561],"kr":[0.371,-0.138]}]},"squat":{"n":34,"w":300,"h":540,"r":8,"s":300,"x0":-0.251,"z1":1.7724,"p":[{"com":[0.03,1.028],"hip":[0.033,0.924],"kr":[0.058,0.505],"ar":[-0.057,0.077]},{"com":[0.029,1.014],"hip":[0.02,0.908],"kr":[0.084,0.498],"ar":[-0.056,0.078]},{"com":[0.033,0.993],"hip":[0.007,0.883],"kr":[0.109,0.49],"ar":[-0.056,0.08]},{"com":[0.037,0.967],"hip":[-0.007,0.851],"kr":[0.132,0.479],"ar":[-0.055,0.081]},{"com":[0.042,0.937],"hip":[-0.021,0.813],"kr":[0.151,0.468],"ar":[-0.055,0.082]},{"com":[0.048,0.904],"hip":[-0.035,0.769],"kr":[0.167,0.455],"ar":[-0.054,0.083]},{"com":[0.053,0.87],"hip":[-0.05,0.721],"kr":[0.179,0.444],"ar":[-0.053,0.084]},{"com":[0.055,0.834],"hip":[-0.064,0.67],"kr":[0.188,0.436],"ar":[-0.052,0.085]},{"com":[0.056,0.793],"hip":[-0.076,0.617],"kr":[0.194,0.429],"ar":[-0.05,0.087]},{"com":[0.057,0.749],"hip":[-0.086,0.564],"kr":[0.199,0.426],"ar":[-0.049,0.089]},{"com":[0.056,0.707],"hip":[-0.094,0.514],"kr":[0.201,0.426],"ar":[-0.047,0.091]},{"com":[0.055,0.668],"hip":[-0.1,0.468],"kr":[0.201,0.43],"ar":[-0.045,0.094]},{"com":[0.052,0.631],"hip":[-0.104,0.424],"kr":[0.197,0.437],"ar":[-0.044,0.097]},{"com":[0.05,0.597],"hip":[-0.106,0.384],"kr":[0.191,0.445],"ar":[-0.043,0.1]},{"com":[0.049,0.568],"hip":[-0.104,0.349],"kr":[0.184,0.453],"ar":[-0.042,0.102]},{"com":[0.048,0.545],"hip":[-0.101,0.322],"kr":[0.177,0.46],"ar":[-0.041,0.103]},{"com":[0.048,0.533],"hip":[-0.098,0.306],"kr":[0.174,0.463],"ar":[-0.04,0.103]},{"com":[0.048,0.532],"hip":[-0.097,0.305],"kr":[0.179,0.462],"ar":[-0.039,0.104]},{"com":[0.047,0.541],"hip":[-0.1,0.317],"kr":[0.186,0.457],"ar":[-0.038,0.103]},{"com":[0.046,0.559],"hip":[-0.105,0.339],"kr":[0.194,0.451],"ar":[-0.038,0.102]},{"com":[0.045,0.584],"hip":[-0.111,0.369],"kr":[0.199,0.447],"ar":[-0.039,0.101]},{"com":[0.043,0.613],"hip":[-0.117,0.405],"kr":[0.202,0.443],"ar":[-0.041,0.099]},{"com":[0.041,0.645],"hip":[-0.123,0.445],"kr":[0.202,0.441],"ar":[-0.043,0.096]},{"com":[0.038,0.68],"hip":[-0.128,0.487],"kr":[0.201,0.44],"ar":[-0.046,0.093]},{"com":[0.036,0.717],"hip":[-0.13,0.532],"kr":[0.199,0.44],"ar":[-0.048,0.091]},{"com":[0.033,0.755],"hip":[-0.13,0.578],"kr":[0.195,0.443],"ar":[-0.05,0.089]},{"com":[0.03,0.793],"hip":[-0.127,0.624],"kr":[0.188,0.447],"ar":[-0.052,0.087]},{"com":[0.027,0.829],"hip":[-0.12,0.67],"kr":[0.18,0.453],"ar":[-0.052,0.086]},{"com":[0.024,0.863],"hip":[-0.108,0.718],"kr":[0.17,0.459],"ar":[-0.054,0.084]},{"com":[0.019,0.897],"hip":[-0.094,0.766],"kr":[0.157,0.467],"ar":[-0.055,0.084]},{"com":[0.014,0.934],"hip":[-0.076,0.814],"kr":[0.137,0.477],"ar":[-0.057,0.083]},{"com":[0.009,0.971],"hip":[-0.057,0.859],"kr":[0.111,0.488],"ar":[-0.059,0.081]},{"com":[0.006,1.004],"hip":[-0.037,0.898],"kr":[0.08,0.5],"ar":[-0.06,0.08]},{"com":[0.007,1.029],"hip":[-0.017,0.926],"kr":[0.045,0.509],"ar":[-0.061,0.08]}]},"s16":{"n":36,"w":280,"h":492,"r":8,"s":300,"x0":-0.5133,"z1":1.6167,"len":1.292,"p":[{"com":[0.007,0.929],"hip":[0.006,0.815],"kr":[0.116,0.466],"ar":[0.196,0.072],"al":[-0.356,0.16],"sr":[-0.018,1.24],"hrp":[-0.009,0.809],"er":[0.167,-0.009],"or":[0.366,0.06],"br":[0.307,0.051],"hlp":[0.021,0.821],"kl":[-0.128,0.489],"el":[-0.425,0.109],"ol":[-0.212,0.056],"bl":[-0.267,0.081],"nk":[0.005,1.336]},{"com":[0.009,0.93],"hip":[0.011,0.816],"kr":[0.125,0.47],"ar":[0.18,0.072],"al":[-0.373,0.177],"sr":[-0.018,1.241],"hrp":[-0.005,0.811],"er":[0.144,-0.005],"or":[0.348,0.043],"br":[0.288,0.04],"hlp":[0.026,0.821],"kl":[-0.124,0.489],"el":[-0.446,0.133],"ol":[-0.24,0.059],"bl":[-0.291,0.089],"nk":[0.005,1.338]},{"com":[0.009,0.932],"hip":[0.014,0.817],"kr":[0.124,0.472],"ar":[0.152,0.071],"al":[-0.388,0.196],"sr":[-0.019,1.243],"hrp":[-0.003,0.815],"er":[0.109,-0.001],"or":[0.317,0.025],"br":[0.257,0.028],"hlp":[0.031,0.82],"kl":[-0.114,0.486],"el":[-0.468,0.165],"ol":[-0.276,0.058],"bl":[-0.322,0.097],"nk":[0.005,1.339]},{"com":[0.01,0.933],"hip":[0.017,0.819],"kr":[0.117,0.472],"ar":[0.122,0.071],"al":[-0.394,0.217],"sr":[-0.019,1.244],"hrp":[0.0,0.818],"er":[0.074,0.002],"or":[0.284,0.013],"br":[0.224,0.02],"hlp":[0.035,0.819],"kl":[-0.095,0.479],"el":[-0.479,0.205],"ol":[-0.317,0.057],"bl":[-0.353,0.105],"nk":[0.007,1.341]},{"com":[0.009,0.935],"hip":[0.018,0.821],"kr":[0.1,0.47],"ar":[0.085,0.07],"al":[-0.391,0.236],"sr":[-0.018,1.247],"hrp":[0.001,0.823],"er":[0.034,0.003],"or":[0.244,0.006],"br":[0.184,0.015],"hlp":[0.035,0.82],"kl":[-0.07,0.471],"el":[-0.476,0.244],"ol":[-0.352,0.062],"bl":[-0.376,0.118],"nk":[0.007,1.343]},{"com":[0.008,0.937],"hip":[0.016,0.824],"kr":[0.078,0.469],"ar":[0.046,0.07],"al":[-0.376,0.251],"sr":[-0.018,1.25],"hrp":[0.001,0.826],"er":[-0.006,0.004],"or":[0.205,0.002],"br":[0.145,0.013],"hlp":[0.032,0.822],"kl":[-0.041,0.465],"el":[-0.46,0.271],"ol":[-0.363,0.073],"bl":[-0.379,0.132],"nk":[0.007,1.346]},{"com":[0.005,0.939],"hip":[0.013,0.827],"kr":[0.054,0.467],"ar":[0.009,0.07],"al":[-0.351,0.256],"sr":[-0.017,1.253],"hrp":[-0.001,0.829],"er":[-0.044,0.004],"or":[0.167,0.001],"br":[0.108,0.013],"hlp":[0.026,0.825],"kl":[-0.011,0.462],"el":[-0.434,0.278],"ol":[-0.34,0.079],"bl":[-0.355,0.138],"nk":[0.005,1.349]},{"com":[0.004,0.94],"hip":[0.008,0.829],"kr":[0.032,0.466],"ar":[-0.025,0.07],"al":[-0.316,0.249],"sr":[-0.015,1.256],"hrp":[-0.004,0.829],"er":[-0.078,0.005],"or":[0.132,0.001],"br":[0.073,0.013],"hlp":[0.021,0.829],"kl":[0.02,0.463],"el":[-0.4,0.262],"ol":[-0.287,0.073],"bl":[-0.308,0.13],"nk":[0.005,1.351]},{"com":[0.003,0.94],"hip":[0.004,0.83],"kr":[0.01,0.464],"ar":[-0.058,0.071],"al":[-0.269,0.228],"sr":[-0.013,1.257],"hrp":[-0.009,0.829],"er":[-0.111,0.005],"or":[0.099,0.001],"br":[0.04,0.013],"hlp":[0.017,0.831],"kl":[0.05,0.467],"el":[-0.355,0.225],"ol":[-0.21,0.06],"bl":[-0.24,0.112],"nk":[0.003,1.352]},{"com":[0.002,0.939],"hip":[-0.001,0.829],"kr":[-0.013,0.462],"ar":[-0.091,0.071],"al":[-0.212,0.197],"sr":[-0.013,1.257],"hrp":[-0.014,0.827],"er":[-0.144,0.006],"or":[0.067,0.001],"br":[0.007,0.013],"hlp":[0.013,0.832],"kl":[0.077,0.472],"el":[-0.296,0.176],"ol":[-0.12,0.045],"bl":[-0.161,0.089],"nk":[0.001,1.351]},{"com":[0.001,0.936],"hip":[-0.004,0.827],"kr":[-0.04,0.461],"ar":[-0.126,0.072],"al":[-0.146,0.159],"sr":[-0.012,1.255],"hrp":[-0.019,0.825],"er":[-0.179,0.007],"or":[0.032,0.002],"br":[-0.028,0.013],"hlp":[0.011,0.83],"kl":[0.099,0.475],"el":[-0.223,0.122],"ol":[-0.025,0.029],"bl":[-0.073,0.065],"nk":[-0.001,1.349]},{"com":[-0.002,0.932],"hip":[-0.009,0.824],"kr":[-0.07,0.46],"ar":[-0.163,0.073],"al":[-0.073,0.122],"sr":[-0.013,1.252],"hrp":[-0.025,0.821],"er":[-0.216,0.008],"or":[-0.006,0.003],"br":[-0.065,0.015],"hlp":[0.008,0.827],"kl":[0.114,0.477],"el":[-0.141,0.071],"ol":[0.071,0.019],"bl":[0.017,0.044],"nk":[-0.004,1.346]},{"com":[-0.005,0.929],"hip":[-0.012,0.821],"kr":[-0.098,0.461],"ar":[-0.2,0.076],"al":[0.005,0.093],"sr":[-0.014,1.249],"hrp":[-0.03,0.817],"er":[-0.253,0.012],"or":[-0.043,0.005],"br":[-0.102,0.017],"hlp":[0.006,0.825],"kl":[0.122,0.478],"el":[-0.052,0.03],"ol":[0.167,0.02],"bl":[0.108,0.034],"nk":[-0.007,1.342]},{"com":[-0.006,0.928],"hip":[-0.014,0.819],"kr":[-0.117,0.463],"ar":[-0.234,0.084],"al":[0.084,0.079],"sr":[-0.013,1.248],"hrp":[-0.033,0.815],"er":[-0.289,0.019],"or":[-0.078,0.011],"br":[-0.137,0.024],"hlp":[0.004,0.824],"kl":[0.124,0.479],"el":[0.039,0.006],"ol":[0.256,0.035],"bl":[0.196,0.038],"nk":[-0.008,1.341]},{"com":[-0.006,0.928],"hip":[-0.015,0.818],"kr":[-0.134,0.466],"ar":[-0.268,0.092],"al":[0.153,0.077],"sr":[-0.013,1.246],"hrp":[-0.034,0.814],"er":[-0.323,0.029],"or":[-0.113,0.017],"br":[-0.171,0.031],"hlp":[0.003,0.822],"kl":[0.125,0.478],"el":[0.12,-0.002],"ol":[0.329,0.061],"bl":[0.27,0.054],"nk":[-0.007,1.339]},{"com":[-0.007,0.926],"hip":[-0.016,0.815],"kr":[-0.149,0.467],"ar":[-0.299,0.101],"al":[0.203,0.081],"sr":[-0.013,1.243],"hrp":[-0.036,0.811],"er":[-0.356,0.039],"or":[-0.146,0.021],"br":[-0.204,0.036],"hlp":[0.003,0.819],"kl":[0.124,0.475],"el":[0.18,-0.002],"ol":[0.38,0.085],"bl":[0.322,0.072],"nk":[-0.008,1.336]},{"com":[-0.009,0.924],"hip":[-0.017,0.812],"kr":[-0.159,0.468],"ar":[-0.331,0.111],"al":[0.227,0.083],"sr":[-0.014,1.24],"hrp":[-0.038,0.809],"er":[-0.39,0.052],"or":[-0.181,0.025],"br":[-0.239,0.043],"hlp":[0.004,0.816],"kl":[0.122,0.471],"el":[0.209,-0.001],"ol":[0.403,0.098],"bl":[0.346,0.081],"nk":[-0.009,1.334]},{"com":[-0.011,0.925],"hip":[-0.017,0.813],"kr":[-0.164,0.469],"ar":[-0.359,0.125],"al":[0.227,0.083],"sr":[-0.015,1.241],"hrp":[-0.041,0.809],"er":[-0.421,0.07],"or":[-0.213,0.031],"br":[-0.27,0.051],"hlp":[0.006,0.817],"kl":[0.123,0.471],"el":[0.208,-0.001],"ol":[0.403,0.096],"bl":[0.346,0.08],"nk":[-0.01,1.335]},{"com":[-0.012,0.929],"hip":[-0.014,0.817],"kr":[-0.163,0.472],"ar":[-0.383,0.143],"al":[0.207,0.08],"sr":[-0.015,1.245],"hrp":[-0.04,0.813],"er":[-0.449,0.093],"or":[-0.244,0.037],"br":[-0.299,0.062],"hlp":[0.011,0.821],"kl":[0.119,0.472],"el":[0.183,-0.002],"ol":[0.384,0.082],"bl":[0.326,0.069],"nk":[-0.011,1.339]},{"com":[-0.01,0.934],"hip":[-0.008,0.822],"kr":[-0.157,0.475],"ar":[-0.403,0.167],"al":[0.181,0.079],"sr":[-0.012,1.25],"hrp":[-0.034,0.816],"er":[-0.475,0.126],"or":[-0.279,0.044],"br":[-0.33,0.076],"hlp":[0.019,0.827],"kl":[0.118,0.475],"el":[0.148,-0.001],"ol":[0.357,0.061],"bl":[0.298,0.055],"nk":[-0.008,1.343]},{"com":[-0.006,0.938],"hip":[0.001,0.825],"kr":[-0.143,0.475],"ar":[-0.417,0.192],"al":[0.154,0.078],"sr":[-0.007,1.253],"hrp":[-0.025,0.818],"er":[-0.495,0.167],"or":[-0.318,0.046],"br":[-0.363,0.087],"hlp":[0.027,0.832],"kl":[0.117,0.478],"el":[0.113,0.003],"ol":[0.327,0.041],"bl":[0.268,0.041],"nk":[-0.004,1.347]},{"com":[-0.0,0.939],"hip":[0.009,0.827],"kr":[-0.121,0.47],"ar":[-0.421,0.216],"al":[0.126,0.078],"sr":[-0.002,1.255],"hrp":[-0.016,0.818],"er":[-0.504,0.214],"or":[-0.364,0.048],"br":[-0.396,0.1],"hlp":[0.034,0.836],"kl":[0.114,0.479],"el":[0.078,0.007],"ol":[0.295,0.026],"bl":[0.236,0.032],"nk":[0.003,1.349]},{"com":[0.004,0.94],"hip":[0.015,0.828],"kr":[-0.092,0.463],"ar":[-0.411,0.235],"al":[0.095,0.078],"sr":[0.001,1.256],"hrp":[-0.009,0.818],"er":[-0.491,0.255],"or":[-0.396,0.058],"br":[-0.415,0.116],"hlp":[0.038,0.839],"kl":[0.107,0.48],"el":[0.043,0.009],"ol":[0.261,0.017],"bl":[0.202,0.026],"nk":[0.008,1.349]},{"com":[0.008,0.941],"hip":[0.017,0.829],"kr":[-0.056,0.457],"ar":[-0.387,0.248],"al":[0.059,0.078],"sr":[0.002,1.256],"hrp":[-0.006,0.819],"er":[-0.464,0.28],"or":[-0.395,0.071],"br":[-0.406,0.131],"hlp":[0.039,0.84],"kl":[0.093,0.478],"el":[0.006,0.011],"ol":[0.224,0.013],"bl":[0.166,0.023],"nk":[0.012,1.35]},{"com":[0.008,0.941],"hip":[0.014,0.83],"kr":[-0.017,0.455],"ar":[-0.35,0.25],"al":[0.022,0.078],"sr":[-0.004,1.257],"hrp":[-0.01,0.82],"er":[-0.427,0.28],"or":[-0.355,0.073],"br":[-0.367,0.133],"hlp":[0.037,0.84],"kl":[0.073,0.476],"el":[-0.032,0.011],"ol":[0.186,0.011],"bl":[0.128,0.022],"nk":[0.011,1.351]},{"com":[0.005,0.942],"hip":[0.009,0.831],"kr":[0.018,0.459],"ar":[-0.305,0.241],"al":[-0.015,0.078],"sr":[-0.013,1.258],"hrp":[-0.017,0.823],"er":[-0.386,0.259],"or":[-0.286,0.064],"br":[-0.306,0.122],"hlp":[0.034,0.84],"kl":[0.05,0.475],"el":[-0.069,0.012],"ol":[0.149,0.011],"bl":[0.09,0.022],"nk":[0.005,1.353]},{"com":[0.004,0.942],"hip":[0.004,0.832],"kr":[0.049,0.466],"ar":[-0.252,0.218],"al":[-0.05,0.079],"sr":[-0.019,1.259],"hrp":[-0.021,0.825],"er":[-0.334,0.216],"or":[-0.195,0.049],"br":[-0.227,0.101],"hlp":[0.03,0.839],"kl":[0.024,0.474],"el":[-0.105,0.013],"ol":[0.113,0.01],"bl":[0.055,0.022],"nk":[0.002,1.353]},{"com":[0.003,0.941],"hip":[0.001,0.832],"kr":[0.073,0.473],"ar":[-0.191,0.183],"al":[-0.084,0.08],"sr":[-0.024,1.258],"hrp":[-0.024,0.826],"er":[-0.271,0.161],"or":[-0.098,0.033],"br":[-0.141,0.076],"hlp":[0.025,0.838],"kl":[-0.004,0.473],"el":[-0.14,0.014],"ol":[0.078,0.009],"bl":[0.02,0.022],"nk":[-0.001,1.353]},{"com":[0.002,0.938],"hip":[-0.002,0.829],"kr":[0.09,0.476],"ar":[-0.122,0.143],"al":[-0.117,0.081],"sr":[-0.027,1.256],"hrp":[-0.024,0.824],"er":[-0.195,0.104],"or":[0.001,0.018],"br":[-0.051,0.051],"hlp":[0.021,0.835],"kl":[-0.033,0.474],"el":[-0.174,0.016],"ol":[0.045,0.009],"bl":[-0.013,0.022],"nk":[-0.002,1.351]},{"com":[0.002,0.934],"hip":[-0.004,0.826],"kr":[0.099,0.476],"ar":[-0.045,0.106],"al":[-0.151,0.083],"sr":[-0.029,1.252],"hrp":[-0.025,0.82],"er":[-0.108,0.051],"or":[0.099,0.01],"br":[0.043,0.032],"hlp":[0.016,0.831],"kl":[-0.052,0.472],"el":[-0.207,0.018],"ol":[0.011,0.011],"bl":[-0.047,0.024],"nk":[-0.005,1.347]},{"com":[-0.0,0.932],"hip":[-0.007,0.823],"kr":[0.099,0.474],"ar":[0.029,0.081],"al":[-0.185,0.087],"sr":[-0.032,1.249],"hrp":[-0.026,0.818],"er":[-0.021,0.013],"or":[0.189,0.017],"br":[0.13,0.026],"hlp":[0.011,0.829],"kl":[-0.071,0.472],"el":[-0.241,0.023],"ol":[-0.023,0.015],"bl":[-0.081,0.028],"nk":[-0.008,1.345]},{"com":[-0.001,0.932],"hip":[-0.009,0.823],"kr":[0.093,0.472],"ar":[0.099,0.07],"al":[-0.217,0.095],"sr":[-0.032,1.249],"hrp":[-0.026,0.818],"er":[0.062,-0.006],"or":[0.267,0.04],"br":[0.207,0.038],"hlp":[0.008,0.829],"kl":[-0.088,0.476],"el":[-0.274,0.032],"ol":[-0.056,0.021],"bl":[-0.114,0.035],"nk":[-0.009,1.344]},{"com":[-0.002,0.931],"hip":[-0.01,0.821],"kr":[0.085,0.467],"ar":[0.155,0.071],"al":[-0.248,0.104],"sr":[-0.03,1.247],"hrp":[-0.026,0.816],"er":[0.13,-0.01],"or":[0.325,0.069],"br":[0.267,0.057],"hlp":[0.006,0.827],"kl":[-0.104,0.479],"el":[-0.306,0.041],"ol":[-0.088,0.028],"bl":[-0.146,0.043],"nk":[-0.008,1.343]},{"com":[-0.001,0.928],"hip":[-0.009,0.817],"kr":[0.091,0.464],"ar":[0.194,0.075],"al":[-0.278,0.112],"sr":[-0.027,1.242],"hrp":[-0.024,0.811],"er":[0.177,-0.009],"or":[0.363,0.09],"br":[0.305,0.073],"hlp":[0.006,0.824],"kl":[-0.118,0.48],"el":[-0.337,0.051],"ol":[-0.12,0.032],"bl":[-0.177,0.048],"nk":[-0.006,1.338]},{"com":[0.002,0.926],"hip":[-0.006,0.814],"kr":[0.102,0.463],"ar":[0.212,0.076],"al":[-0.305,0.122],"sr":[-0.024,1.239],"hrp":[-0.02,0.807],"er":[0.197,-0.008],"or":[0.381,0.096],"br":[0.324,0.077],"hlp":[0.009,0.821],"kl":[-0.13,0.483],"el":[-0.367,0.063],"ol":[-0.15,0.037],"bl":[-0.206,0.055],"nk":[-0.002,1.335]},{"com":[0.004,0.927],"hip":[-0.001,0.814],"kr":[0.104,0.462],"ar":[0.212,0.074],"al":[-0.33,0.138],"sr":[-0.021,1.238],"hrp":[-0.015,0.807],"er":[0.193,-0.009],"or":[0.382,0.085],"br":[0.324,0.069],"hlp":[0.013,0.821],"kl":[-0.133,0.487],"el":[-0.394,0.082],"ol":[-0.179,0.045],"bl":[-0.235,0.066],"nk":[0.001,1.335]}]},"heel":{"n":12,"w":180,"h":396,"r":5,"s":620,"x0":-0.0955,"z1":0.62,"p":[{"com":[0.025,1.03],"hl":[0.023,0.935],"hr":[-0.023,0.924],"kr":[0.029,0.505],"kl":[0.069,0.515],"ar":[-0.018,0.067],"al":[0.018,0.076],"nk":[0.023,1.486],"pv":[0.01,0.935],"er":[-0.071,-0.004],"or":[0.144,-0.006],"br":[0.105,-0.01],"tr":[-0.067,0.038],"mr":[-0.033,0.343],"el":[-0.036,0.005],"ol":[0.179,0.003],"bl":[0.142,-0.001],"tl":[-0.031,0.046],"ml":[0.006,0.353]},{"com":[0.028,1.036],"hl":[0.026,0.942],"hr":[-0.019,0.931],"kr":[0.033,0.512],"kl":[0.073,0.522],"ar":[-0.014,0.074],"al":[0.021,0.083],"nk":[0.026,1.493],"pv":[0.014,0.942],"er":[-0.072,0.006],"or":[0.143,-0.008],"br":[0.104,-0.01],"tr":[-0.065,0.048],"mr":[-0.029,0.35],"el":[-0.036,0.015],"ol":[0.179,0.0],"bl":[0.141,-0.001],"tl":[-0.029,0.056],"ml":[0.009,0.359]},{"com":[0.032,1.043],"hl":[0.03,0.949],"hr":[-0.015,0.938],"kr":[0.037,0.519],"kl":[0.077,0.529],"ar":[-0.01,0.081],"al":[0.025,0.09],"nk":[0.03,1.5],"pv":[0.018,0.949],"er":[-0.071,0.017],"or":[0.143,-0.011],"br":[0.104,-0.01],"tr":[-0.062,0.057],"mr":[-0.025,0.357],"el":[-0.036,0.025],"ol":[0.178,-0.002],"bl":[0.141,-0.001],"tl":[-0.026,0.066],"ml":[0.014,0.366]},{"com":[0.036,1.05],"hl":[0.035,0.956],"hr":[-0.01,0.944],"kr":[0.041,0.525],"kl":[0.081,0.535],"ar":[-0.005,0.087],"al":[0.03,0.096],"nk":[0.035,1.506],"pv":[0.023,0.955],"er":[-0.07,0.027],"or":[0.142,-0.013],"br":[0.103,-0.009],"tr":[-0.059,0.067],"mr":[-0.021,0.363],"el":[-0.035,0.035],"ol":[0.177,-0.004],"bl":[0.14,-0.0],"tl":[-0.023,0.075],"ml":[0.018,0.373]},{"com":[0.041,1.056],"hl":[0.04,0.962],"hr":[-0.006,0.951],"kr":[0.046,0.531],"kl":[0.086,0.541],"ar":[-0.001,0.093],"al":[0.035,0.102],"nk":[0.04,1.513],"pv":[0.027,0.961],"er":[-0.069,0.037],"or":[0.141,-0.015],"br":[0.102,-0.009],"tr":[-0.055,0.076],"mr":[-0.016,0.369],"el":[-0.033,0.046],"ol":[0.176,-0.006],"bl":[0.139,-0.0],"tl":[-0.02,0.085],"ml":[0.023,0.379]},{"com":[0.046,1.062],"hl":[0.045,0.968],"hr":[-0.001,0.957],"kr":[0.051,0.537],"kl":[0.091,0.547],"ar":[0.004,0.1],"al":[0.04,0.108],"nk":[0.045,1.519],"pv":[0.033,0.967],"er":[-0.067,0.047],"or":[0.14,-0.017],"br":[0.102,-0.009],"tr":[-0.051,0.085],"mr":[-0.011,0.375],"el":[-0.031,0.056],"ol":[0.175,-0.008],"bl":[0.139,-0.0],"tl":[-0.015,0.094],"ml":[0.028,0.385]},{"com":[0.052,1.067],"hl":[0.05,0.973],"hr":[0.005,0.962],"kr":[0.057,0.543],"kl":[0.097,0.553],"ar":[0.01,0.105],"al":[0.045,0.114],"nk":[0.05,1.524],"pv":[0.038,0.973],"er":[-0.064,0.057],"or":[0.139,-0.018],"br":[0.101,-0.009],"tr":[-0.046,0.094],"mr":[-0.005,0.381],"el":[-0.029,0.065],"ol":[0.174,-0.01],"bl":[0.138,0.0],"tl":[-0.011,0.103],"ml":[0.033,0.39]},{"com":[0.057,1.072],"hl":[0.056,0.979],"hr":[0.011,0.967],"kr":[0.062,0.548],"kl":[0.103,0.558],"ar":[0.016,0.11],"al":[0.051,0.119],"nk":[0.056,1.53],"pv":[0.044,0.978],"er":[-0.061,0.066],"or":[0.138,-0.02],"br":[0.1,-0.009],"tr":[-0.041,0.102],"mr":[0.001,0.386],"el":[-0.026,0.075],"ol":[0.173,-0.012],"bl":[0.137,0.0],"tl":[-0.005,0.111],"ml":[0.039,0.396]},{"com":[0.063,1.077],"hl":[0.062,0.983],"hr":[0.017,0.972],"kr":[0.068,0.553],"kl":[0.109,0.563],"ar":[0.022,0.115],"al":[0.057,0.124],"nk":[0.062,1.534],"pv":[0.05,0.983],"er":[-0.057,0.076],"or":[0.136,-0.022],"br":[0.1,-0.008],"tr":[-0.035,0.111],"mr":[0.007,0.391],"el":[-0.022,0.084],"ol":[0.172,-0.013],"bl":[0.137,0.001],"tl":[0.0,0.119],"ml":[0.045,0.401]},{"com":[0.07,1.082],"hl":[0.068,0.988],"hr":[0.023,0.977],"kr":[0.075,0.558],"kl":[0.115,0.568],"ar":[0.028,0.12],"al":[0.063,0.129],"nk":[0.068,1.539],"pv":[0.056,0.988],"er":[-0.053,0.085],"or":[0.135,-0.024],"br":[0.099,-0.008],"tr":[-0.029,0.119],"mr":[0.013,0.396],"el":[-0.018,0.094],"ol":[0.17,-0.015],"bl":[0.136,0.001],"tl":[0.006,0.127],"ml":[0.051,0.405]},{"com":[0.076,1.086],"hl":[0.075,0.992],"hr":[0.03,0.981],"kr":[0.081,0.562],"kl":[0.121,0.572],"ar":[0.035,0.124],"al":[0.07,0.133],"nk":[0.075,1.543],"pv":[0.063,0.992],"er":[-0.048,0.094],"or":[0.134,-0.025],"br":[0.099,-0.008],"tr":[-0.022,0.126],"mr":[0.019,0.4],"el":[-0.013,0.103],"ol":[0.169,-0.017],"bl":[0.136,0.001],"tl":[0.013,0.135],"ml":[0.058,0.409]},{"com":[0.083,1.09],"hl":[0.082,0.996],"hr":[0.036,0.985],"kr":[0.088,0.566],"kl":[0.128,0.576],"ar":[0.041,0.128],"al":[0.077,0.137],"nk":[0.082,1.547],"pv":[0.069,0.996],"er":[-0.043,0.102],"or":[0.132,-0.027],"br":[0.098,-0.007],"tr":[-0.015,0.133],"mr":[0.026,0.404],"el":[-0.008,0.111],"ol":[0.167,-0.018],"bl":[0.135,0.002],"tl":[0.02,0.142],"ml":[0.065,0.413]}]},"tlean":{"n":22,"w":300,"h":532,"r":6,"s":300,"x0":-0.4833,"z1":1.7433,"p":[{"com":[-0.079,1.007],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[-0.187,1.44],"pv":[0.01,0.917],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[-0.068,1.01],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[-0.163,1.448],"pv":[0.01,0.917],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[-0.058,1.013],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[-0.14,1.454],"pv":[0.01,0.917],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[-0.048,1.016],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[-0.116,1.46],"pv":[0.01,0.917],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[-0.037,1.017],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[-0.091,1.464],"pv":[0.01,0.916],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[-0.027,1.018],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[-0.067,1.468],"pv":[0.01,0.916],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[-0.016,1.019],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[-0.042,1.47],"pv":[0.011,0.916],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[-0.005,1.019],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[-0.018,1.471],"pv":[0.011,0.916],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.005,1.019],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.007,1.47],"pv":[0.011,0.915],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.016,1.018],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.032,1.469],"pv":[0.011,0.915],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.026,1.017],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.056,1.466],"pv":[0.011,0.915],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.037,1.015],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.081,1.462],"pv":[0.011,0.915],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.047,1.012],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.105,1.457],"pv":[0.011,0.914],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.058,1.01],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.129,1.45],"pv":[0.011,0.914],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.068,1.006],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.152,1.443],"pv":[0.011,0.914],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.078,1.002],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.176,1.434],"pv":[0.011,0.913],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.087,0.998],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.198,1.425],"pv":[0.011,0.913],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.097,0.993],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.221,1.414],"pv":[0.011,0.913],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.106,0.988],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.242,1.402],"pv":[0.011,0.913],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.115,0.982],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.263,1.389],"pv":[0.012,0.912],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.124,0.976],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.284,1.375],"pv":[0.012,0.912],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]},{"com":[0.132,0.97],"hl":[0.023,0.916],"hr":[-0.023,0.905],"kr":[0.117,0.506],"kl":[-0.077,0.506],"ar":[0.147,0.066],"al":[-0.375,0.185],"nk":[0.303,1.36],"pv":[0.012,0.912],"er":[0.094,-0.005],"or":[0.305,-0.008],"br":[0.267,-0.011],"tr":[0.099,0.037],"mr":[0.085,0.336],"el":[-0.459,0.16],"ol":[-0.284,0.03],"bl":[-0.316,0.05],"tl":[-0.431,0.19],"ml":[-0.223,0.414]}]},"tren":{"n":10,"w":260,"h":584,"r":5,"s":330,"x0":-0.3624,"z1":1.7479,"p":[{"com":[0.0,1.028],"hl":[-0.115,0.915],"hr":[0.102,0.915],"kr":[0.092,0.535],"kl":[-0.063,0.503],"ar":[0.087,0.315],"al":[-0.0,0.072],"nk":[-0.006,1.473],"pv":[-0.006,0.92],"er":[0.087,0.336],"or":[0.087,0.135],"br":[0.091,0.169],"tr":[0.087,0.348],"mr":[0.091,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.037,0.346]},{"com":[0.0,1.028],"hl":[-0.11,0.917],"hr":[0.107,0.912],"kr":[0.097,0.532],"kl":[-0.06,0.504],"ar":[0.092,0.312],"al":[-0.0,0.072],"nk":[-0.013,1.473],"pv":[-0.001,0.92],"er":[0.092,0.333],"or":[0.092,0.133],"br":[0.096,0.167],"tr":[0.092,0.346],"mr":[0.096,0.487],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.036,0.346]},{"com":[0.0,1.027],"hl":[-0.105,0.92],"hr":[0.112,0.91],"kr":[0.102,0.529],"kl":[-0.057,0.505],"ar":[0.097,0.31],"al":[-0.0,0.072],"nk":[-0.02,1.472],"pv":[0.004,0.92],"er":[0.097,0.331],"or":[0.097,0.13],"br":[0.101,0.164],"tr":[0.097,0.343],"mr":[0.101,0.485],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.034,0.346]},{"com":[0.0,1.027],"hl":[-0.1,0.922],"hr":[0.117,0.907],"kr":[0.107,0.527],"kl":[-0.054,0.507],"ar":[0.102,0.307],"al":[-0.0,0.072],"nk":[-0.026,1.47],"pv":[0.009,0.92],"er":[0.102,0.328],"or":[0.102,0.128],"br":[0.106,0.162],"tr":[0.102,0.341],"mr":[0.106,0.482],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.032,0.347]},{"com":[0.0,1.026],"hl":[-0.095,0.925],"hr":[0.122,0.905],"kr":[0.112,0.524],"kl":[-0.051,0.508],"ar":[0.107,0.305],"al":[-0.0,0.072],"nk":[-0.033,1.468],"pv":[0.014,0.92],"er":[0.107,0.326],"or":[0.107,0.125],"br":[0.11,0.159],"tr":[0.107,0.338],"mr":[0.111,0.479],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.03,0.347]},{"com":[0.0,1.025],"hl":[-0.09,0.927],"hr":[0.126,0.902],"kr":[0.116,0.522],"kl":[-0.048,0.509],"ar":[0.111,0.302],"al":[-0.0,0.072],"nk":[-0.04,1.466],"pv":[0.019,0.92],"er":[0.111,0.323],"or":[0.111,0.123],"br":[0.115,0.157],"tr":[0.111,0.336],"mr":[0.115,0.477],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.028,0.347]},{"com":[0.0,1.024],"hl":[-0.084,0.929],"hr":[0.132,0.901],"kr":[0.122,0.52],"kl":[-0.045,0.51],"ar":[0.117,0.301],"al":[-0.0,0.072],"nk":[-0.047,1.463],"pv":[0.024,0.92],"er":[0.117,0.322],"or":[0.117,0.121],"br":[0.12,0.155],"tr":[0.117,0.334],"mr":[0.121,0.475],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.026,0.347]},{"com":[0.0,1.022],"hl":[-0.078,0.929],"hr":[0.138,0.901],"kr":[0.128,0.52],"kl":[-0.042,0.51],"ar":[0.123,0.301],"al":[-0.0,0.072],"nk":[-0.055,1.46],"pv":[0.031,0.92],"er":[0.123,0.322],"or":[0.123,0.121],"br":[0.127,0.155],"tr":[0.123,0.334],"mr":[0.127,0.475],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.024,0.347]},{"com":[0.0,1.021],"hl":[-0.071,0.929],"hr":[0.144,0.901],"kr":[0.135,0.52],"kl":[-0.039,0.51],"ar":[0.129,0.301],"al":[-0.0,0.072],"nk":[-0.064,1.456],"pv":[0.037,0.92],"er":[0.129,0.322],"or":[0.129,0.121],"br":[0.133,0.155],"tr":[0.129,0.334],"mr":[0.134,0.475],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.022,0.347]},{"com":[0.0,1.019],"hl":[-0.065,0.929],"hr":[0.151,0.901],"kr":[0.141,0.52],"kl":[-0.036,0.51],"ar":[0.136,0.301],"al":[-0.0,0.072],"nk":[-0.072,1.452],"pv":[0.044,0.92],"er":[0.136,0.322],"or":[0.136,0.121],"br":[0.14,0.155],"tr":[0.136,0.334],"mr":[0.14,0.475],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.02,0.347]}]},"coxa":{"n":10,"w":260,"h":584,"r":5,"s":330,"x0":-0.3745,"z1":1.7479,"p":[{"com":[0.0,1.028],"hl":[-0.115,0.915],"hr":[0.102,0.915],"kr":[0.092,0.535],"kl":[-0.063,0.503],"ar":[0.087,0.315],"al":[-0.0,0.072],"nk":[-0.006,1.473],"pv":[-0.006,0.92],"er":[0.087,0.336],"or":[0.087,0.135],"br":[0.091,0.169],"tr":[0.087,0.348],"mr":[0.091,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.037,0.346]},{"com":[0.0,1.028],"hl":[-0.109,0.915],"hr":[0.109,0.915],"kr":[0.099,0.535],"kl":[-0.06,0.503],"ar":[0.094,0.315],"al":[-0.0,0.072],"nk":[-0.015,1.473],"pv":[0.0,0.92],"er":[0.094,0.336],"or":[0.094,0.135],"br":[0.098,0.169],"tr":[0.094,0.348],"mr":[0.098,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.035,0.346]},{"com":[0.0,1.028],"hl":[-0.102,0.915],"hr":[0.116,0.915],"kr":[0.106,0.535],"kl":[-0.056,0.503],"ar":[0.101,0.315],"al":[-0.0,0.072],"nk":[-0.024,1.472],"pv":[0.007,0.92],"er":[0.101,0.336],"or":[0.101,0.135],"br":[0.104,0.169],"tr":[0.101,0.348],"mr":[0.105,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.034,0.346]},{"com":[0.0,1.027],"hl":[-0.095,0.915],"hr":[0.122,0.915],"kr":[0.112,0.535],"kl":[-0.053,0.503],"ar":[0.107,0.315],"al":[-0.0,0.072],"nk":[-0.032,1.471],"pv":[0.013,0.92],"er":[0.107,0.336],"or":[0.107,0.135],"br":[0.111,0.169],"tr":[0.107,0.348],"mr":[0.111,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.031,0.347]},{"com":[0.0,1.026],"hl":[-0.089,0.915],"hr":[0.129,0.915],"kr":[0.119,0.535],"kl":[-0.05,0.503],"ar":[0.114,0.315],"al":[-0.0,0.072],"nk":[-0.041,1.469],"pv":[0.02,0.92],"er":[0.114,0.336],"or":[0.114,0.135],"br":[0.117,0.169],"tr":[0.114,0.348],"mr":[0.118,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.029,0.347]},{"com":[0.0,1.026],"hl":[-0.082,0.915],"hr":[0.135,0.915],"kr":[0.125,0.535],"kl":[-0.046,0.503],"ar":[0.12,0.315],"al":[-0.0,0.072],"nk":[-0.049,1.466],"pv":[0.026,0.92],"er":[0.12,0.336],"or":[0.12,0.135],"br":[0.124,0.169],"tr":[0.12,0.348],"mr":[0.124,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.027,0.347]},{"com":[0.0,1.025],"hl":[-0.076,0.915],"hr":[0.142,0.915],"kr":[0.132,0.535],"kl":[-0.043,0.503],"ar":[0.127,0.315],"al":[-0.0,0.072],"nk":[-0.058,1.463],"pv":[0.033,0.92],"er":[0.127,0.336],"or":[0.127,0.135],"br":[0.131,0.169],"tr":[0.127,0.348],"mr":[0.131,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.025,0.347]},{"com":[0.0,1.023],"hl":[-0.069,0.915],"hr":[0.148,0.915],"kr":[0.138,0.535],"kl":[-0.04,0.503],"ar":[0.133,0.315],"al":[-0.0,0.072],"nk":[-0.066,1.46],"pv":[0.04,0.92],"er":[0.133,0.336],"or":[0.133,0.135],"br":[0.137,0.169],"tr":[0.133,0.348],"mr":[0.137,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.023,0.347]},{"com":[0.0,1.022],"hl":[-0.063,0.915],"hr":[0.155,0.915],"kr":[0.145,0.535],"kl":[-0.037,0.503],"ar":[0.14,0.315],"al":[-0.0,0.072],"nk":[-0.074,1.456],"pv":[0.046,0.92],"er":[0.14,0.336],"or":[0.14,0.135],"br":[0.143,0.169],"tr":[0.14,0.348],"mr":[0.144,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.021,0.347]},{"com":[0.0,1.02],"hl":[-0.057,0.915],"hr":[0.161,0.915],"kr":[0.151,0.535],"kl":[-0.034,0.503],"ar":[0.146,0.315],"al":[-0.0,0.072],"nk":[-0.082,1.451],"pv":[0.052,0.92],"er":[0.146,0.336],"or":[0.146,0.135],"br":[0.15,0.169],"tr":[0.146,0.348],"mr":[0.15,0.49],"el":[0.004,0.0],"ol":[-0.013,0.0],"bl":[-0.014,-0.004],"tl":[0.004,0.042],"ml":[-0.019,0.348]}]}};
+var PI = {}, PCYC = { run: 1, fast: 1, walk: 1, carry: 1, haul: 1, up: 1, down: 1, upfast: 1, bound: 1, climb: 1, hop: 1, s16: 1, s15: 1 };
+/* the sheets are only fetched for the slides around the one that is shown, and the others are let go again */
+var PLOAD = {}, PUSE = {}, PON = false, PALL = /print-pdf/i.test(location.search);
+function pnear() { var all = window.Reveal && Reveal.getSlides ? Reveal.getSlides() : [], i = all.indexOf(window.Reveal && Reveal.getCurrentSlide ? Reveal.getCurrentSlide() : null), q = PALL || i < 0 ? all : all.slice(Math.max(0, i - 1), i + 3), o = []; q.forEach(function (s) { Array.prototype.push.apply(o, s.querySelectorAll('.iplot')); }); return o; }
+function pdraw() { pnear().forEach(function (n) { if (n._draw) { try { n._draw(); } catch (e) {} } }); }
+var pagain = (function () { var w = 0; return function () { clearTimeout(w); w = setTimeout(pdraw, 30); }; })();
+function pimg(f) { PUSE[f] = 1; if (PI[f] || PLOAD[f] || !PON) return PI[f]; var im = PLOAD[f] = new Image(); im.onload = function () { delete PLOAD[f]; PI[f] = im; pagain(); }; im.onerror = function () { delete PLOAD[f]; }; im.src = 'assets/people/' + f + '.webp?v=20261226d'; }
+function pslide() { PON = true; PUSE = {}; pdraw(); if (!PALL) setTimeout(function () { Object.keys(PI).forEach(function (f) { if (!PUSE[f] && Object.keys(PI).length > 9) delete PI[f]; }); }, 1500); }
+if (window.Reveal) { Reveal.on('ready', pslide); Reveal.on('slidechanged', pslide); if (Reveal.isReady && Reveal.isReady()) setTimeout(pslide, 0); } window.addEventListener('load', function () { setTimeout(pslide, 60); });
+function pframe(name, u) { var m = PM[name]; return PCYC[name] ? Math.floor(((u % 1) + 1) % 1 * m.n) % m.n : Math.max(0, Math.min(m.n - 1, Math.round(u * (m.n - 1)))); }
+/* a moment between two pictures: everything that has a number goes smoothly from one to the next */
+function pmix(a, b, t) { if (typeof a === 'number') return typeof b === 'number' ? a + (b - a) * t : a; if (Array.isArray(a)) return Array.isArray(b) && b.length === a.length ? a.map(function (v, i) { return pmix(v, b[i], t); }) : a; if (a && typeof a === 'object') { var o = {}; Object.keys(a).forEach(function (k) { o[k] = b && b[k] != null ? pmix(a[k], b[k], t) : a[k]; }); return o; } return a; }
+/* the 3D bodies of ../../hub/people.js; where they cannot be drawn, the pictures in assets/people take over */
+var PNM = {}; window.CAST = {"arm": "samuel", "knee": "kenji", "squat": "amara", "tlean": "mateo", "tren": "marcus", "coxa": "kenji", "heel": "arjun"};
+function p3on(name) { return !!(window.P3 && P3.ok(PNM[name] || name)); }
+function pri(v, name) { return p3on(name || 'arm') ? v : Math.round(v); }
+/* all points of the body at the moment u (or only the point k) */
+function pat(name, u, o, k) {
+  var m = PM[name]; if (!p3on(name)) return m.p[pframe(name, u)] || {}; var n = m.n, cy = PCYC[name], f = cy ? ((u % 1) + 1) % 1 * n : Math.max(0, Math.min(1, u)) * (n - 1), i = Math.min(Math.floor(f), n - 1), P = m.p.length ? pmix(m.p[i] || {}, m.p[cy ? (i + 1) % n : Math.min(n - 1, i + 1)] || {}, f - i) : {}, q = PNM[name] || name; (k ? [k] : P3.keys(q, o)).forEach(function (j) { var v = P3.pt(q, u, j, o); if (v) P[j] = v; }); return P;
+}
+/* the person of one moment in the frame of its picture */
+function pblit(c, name, u, dx, dy, dw, dh, o) {
+  if (window.P3 && P3.wait) return; if (!PON) return; var m = PM[name]; o = o || {}; if (p3on(name) && P3.blit(c, PNM[name] || name, u, dx, dy, dw, dh, m.x0, m.z1, dw / (m.w / m.s), o)) return; var i = pframe(name, u), im = pimg(name + (o.alt && m.alt ? '-o' : '')); if (im) c.drawImage(im, (i % m.r) * m.w, Math.floor(i / m.r) * m.h, m.w, m.h, dx, dy, dw, dh);
+}
+document.addEventListener('people-ready', function () { pagain(); });
+/* draw a person: u is the part of the cycle or of the clip, x and gy the place of the origin, S pixels per metre.
+   o: flip, alpha, alt (somebody else in an orange shirt), who, wide, floor (y of the ground, for a shadow). Gives back a function: name of a point -> [x, y] */
+function who(c, name, u, x, gy, S, o) {
+  o = o || {}; var m = PM[name], k = S / m.s, f = o.flip ? -1 : 1, wd = o.wide || 1, P = pat(name, u, o);
+  if (o.floor != null && P.com) { var q = Math.max(0, Math.min(1, 1 - (o.floor - gy) / S / .8)); c.save(); c.fillStyle = light() ? '#0f172a' : '#000'; c.globalAlpha = (light() ? .10 : .35) * q * (o.alpha || 1); c.beginPath(); c.ellipse(x + f * P.com[0] * S, o.floor + .012 * S, .30 * S * wd, .035 * S, 0, 0, 7); c.fill(); c.restore(); }
+  c.save(); c.imageSmoothingQuality = 'high'; if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(x, gy); c.scale(f * wd, 1); pblit(c, name, u, m.x0 * S, -m.z1 * S, m.w * k, m.h * k, o); c.restore();
+  var J = function (n) { var a = P[n]; return a ? [x + f * wd * a[0] * S, gy - a[1] * S] : [x, gy]; }; J.again = function (k, part) { var z = {}, q; for (q in o) z[q] = o[q]; z.part = part; z.alpha = null; z.floor = null; who(k, name, u, x, gy, S, z); }; return J;
 }
 
-/* a joint marker */
-function pin(c, x, y, r, o) {
-  o = o || {};
-  c.save();
-  c.fillStyle = o.fill || C().PLATE; c.strokeStyle = o.color || C().INK;
-  c.lineWidth = o.width || 2;
-  c.beginPath(); c.arc(x, y, r || 5, 0, 7); c.fill(); c.stroke();
-  c.restore();
+
+/* ---------------- small tools of this lecture ---------------------------- */
+var DEG = Math.PI / 180, TAU = 2 * Math.PI;
+/* a part of a circle, angles counterclockwise in radians; head: a point at the end */
+function bow(c, x, y, r, a0, a1, col, w, head) {
+  if (Math.abs(a1 - a0) < .004) return; var h = head ? Math.min(Math.abs(a1 - a0) * r * .6, 6 + w * 2.4) / r * (a1 > a0 ? 1 : -1) : 0, e = a1 - h * .8; c.save(); c.strokeStyle = c.fillStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, -a0, -e, a1 > a0); c.stroke();
+  if (head) { var b = a1 - h, k = 4 + w * 1.25; c.beginPath(); c.moveTo(x + r * Math.cos(a1), y - r * Math.sin(a1)); c.lineTo(x + (r + k) * Math.cos(b), y - (r + k) * Math.sin(b)); c.lineTo(x + (r - k) * Math.cos(b), y - (r - k) * Math.sin(b)); c.closePath(); c.fill(); } c.restore();
 }
-
-/* ------------------- the measured walking trial ---------------------- */
-var KIN = window.KIN15 || null;
-var JI = {};
-if (KIN) KIN.j.forEach(function (n, i) { JI[n] = i; });
-
-/* joint position at marker frame f, in centimetres */
-function jpos(s, f, name) {
-  var j = JI[name], k = (f * 20 + j) * 2;
-  return [s.p[k], s.p[k + 1]];
+function pie(c, x, y, r, a0, a1, col) { c.save(); c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, -a0, -a1, a1 > a0); c.closePath(); c.fill(); c.restore(); }
+function on(x, y, r, a) { return [x + r * Math.cos(a), y - r * Math.sin(a)]; }
+function ring(c, x, y, r, col, w, dash) { c.save(); c.strokeStyle = col; c.lineWidth = w || 1.5; if (dash) c.setLineDash(dash); c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.restore(); }
+/* a picture turned about one of its own points: px pz in metres of the picture, th counterclockwise */
+function turned(c, name, i, px, pz, x, y, S, th, al) {
+  var m = PM[name], k = S / m.s; c.save(); c.imageSmoothingQuality = 'high'; if (al != null) c.globalAlpha *= al; c.translate(x, y); c.rotate(-th); pblit(c, name, PCYC[name] ? i / m.n : m.n > 1 ? i / (m.n - 1) : 0, (m.x0 - px) * S, (pz - m.z1) * S, m.w * k, m.h * k); c.restore();
 }
-/* joint position at force-plate sample i, interpolated onto the marker clock */
-function jat(s, i, name) {
-  var tf = i / s.ghz * s.kinfs, f = Math.floor(tf), a = tf - f;
-  var f1 = Math.min(f + 1, s.nf - 1);
-  var p0 = jpos(s, Math.min(f, s.nf - 1), name), p1 = jpos(s, f1, name);
-  return [p0[0] + (p1[0] - p0[0]) * a, p0[1] + (p1[1] - p0[1]) * a];
+/* somebody seen from above who turns about the point x, y with a bat or with a hammer */
+var HAND = .42;
+function above(c, x, y, S, th, R, bat, o) {
+  o = o || {}; var g = on(x, y, HAND * S, th), e = on(x, y, R * S, th); c.save(); c.fillStyle = light() ? 'rgba(15,23,42,.10)' : 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(x + 6, y + 9, .33 * S, .33 * S, 0, 0, 7); c.fill(); c.restore();
+  if (bat) { c.save(); c.translate(x, y); c.rotate(-th); var a = (HAND - .06) * S, b = R * S, q = c.createLinearGradient(0, -.035 * S, 0, .035 * S); q.addColorStop(0, '#e2b77c'); q.addColorStop(.5, '#c8924f'); q.addColorStop(1, '#8a5c2c'); c.fillStyle = q; c.beginPath(); c.moveTo(a, -.022 * S); c.lineTo(a + .03 * S, -.012 * S); c.lineTo(a + .30 * S, -.014 * S); c.quadraticCurveTo(a + .5 * S, -.034 * S, b - .05 * S, -.036 * S); c.quadraticCurveTo(b, -.036 * S, b, 0); c.quadraticCurveTo(b, .036 * S, b - .05 * S, .036 * S); c.quadraticCurveTo(a + .5 * S, .034 * S, a + .30 * S, .014 * S); c.lineTo(a + .03 * S, .012 * S); c.lineTo(a, .022 * S); c.closePath(); c.fill(); c.restore(); }
+  else if (!o.free) line(c, [g, e], light() ? '#475569' : '#cbd5e1', 2.4); turned(c, 'top', 0, 0, 0, x, y, S, th); if (!bat && !o.free) sphere(c, e[0], e[1], Math.max(8, .062 * S), '#59626f'); return { g: g, e: e };
 }
-/* force-plate sample index for a given percentage of the gait cycle */
-function gidx(s, pc) {
-  var i = Math.round(pc / 100 * s.cycle_s * s.ghz);
-  return Math.max(0, Math.min(s.ng - 1, i));
+/* the name of the x axis for a graph that is not at the bottom of the canvas */
+function xname(ax, s) { label(ax.c, s, (ax.pl + ax.W - ax.pr) / 2, ax.H - ax.pb + 44, { size: 16, align: 'center' }); }
+function deg(v) { return d0(Math.round(v) || 0) + '°'; }
+function text2(c, a, b, x, y, col, sz) { label(c, a, x, y, { size: sz, color: C().MUT }); label(c, b, x, y + sz * 1.45, { size: sz * 1.45, color: col }); }
+
+/* ============================================================
+   THE MUSCLE MODEL: one place for every curve of the lecture
+   ============================================================ */
+var M = { L0: .084, F0: 1871, VX: 10, AF: .30, TAU_A: 10, TAU_D: 40, SIGMA: 20 };
+/* active force against length, from the overlap of the filaments (the corners of the curve on the slide) */
+var FLP = [[.58, 0], [.77, .80], [.92, 1], [1.07, 1], [1.70, 0]];
+function flA(x) { if (x <= FLP[0][0] || x >= FLP[4][0]) return 0; for (var i = 1; i < 5; i++) if (x <= FLP[i][0]) { var a = FLP[i - 1], b = FLP[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return 0; }
+function flP(x) { if (x <= 1) return 0; return Math.min(1.6, (Math.exp(3.2 * (x - 1) / .6) - 1) / (Math.exp(3.2) - 1)); }
+/* force against velocity: v is a part of vmax, positive when the muscle shortens */
+function fvA(v, af) { af = af || M.AF; return v >= 0 ? Math.max(0, (1 - v) / (1 + v / af)) : 1.8 - .8 * (1 + v) / (1 - 7.56 * .21 * v); }
+function activate(E, dt, ta, td) { var a = [0], i; for (i = 1; i < E.length; i++) { var u = E[i - 1], p = a[i - 1]; a.push(u + (p - u) * Math.exp(-dt / (u >= p ? ta : td))); } return a; }
+function MC() { var K = C(); return { l: K.BLUE, v: K.ACC, t: K.GRN, a: K.ORG, p: K.VIO, m: light() ? '#a63d33' : '#d9695d' }; }
+function curve(ax, f, a, b, o) { var L = [], i; for (i = 0; i <= 120; i++) { var x = a + (b - a) * i / 120; L.push([x, f(x)]); } ax.poly(L, o); }
+function txt(c, s, x, y, w, o) { var a = s.split(' '), l = '', n = 0; a.forEach(function (q) { if (l && wtext(c, l + ' ' + q, o.size) > w) { label(c, l, x, y + n * o.size * 1.35, o); l = q; n++; } else l = l ? l + ' ' + q : q; }); label(c, l, x, y + n * o.size * 1.35, o); return n + 1; }
+
+/* ---------------- pictures: a sarcomere, a muscle belly, the arm ---------- */
+/* one sarcomere of S micrometres in the middle at x, y; k pixels per micrometre. Thin filament 1.0, thick 1.6 */
+function sarc(c, x, y, S, k, h, o) {
+  o = o || {}; var K = C(), z = S / 2 * k, n = o.rows || 2, thin = light() ? '#c07a1c' : '#f0b45a', thick = light() ? '#a63d33' : '#e07a6e', i, j; for (i = 0; i <= n; i++) { var yy = y - h / 2 + h * i / n; [-1, 1].forEach(function (s) { line(c, [[x + s * z, yy], [x + s * (z - k), yy]], thin, o.thin || 4); }); }
+  for (i = 0; i < n; i++) { var ym = y - h / 2 + h * (i + .5) / n; line(c, [[x - .8 * k, ym], [x + .8 * k, ym]], thick, o.thick || 9); if (o.heads !== 0) for (j = 0; j < 8; j++) [-1, 1].forEach(function (s) { var u = .13 + j * .087, on_ = u >= S / 2 - 1 && u <= S / 2 && !(S < 2 && u < 1 - S / 2 + .02), hx = x + s * u * k, g = h / n / 2 - (o.thin || 4) / 2 - 1; [-1, 1].forEach(function (d) { line(c, [[hx, ym], [hx - s * k * .035, ym + d * g * (on_ ? 1 : .55)]], on_ ? thick : K.MUT, o.head || 2.4); if (on_) { c.save(); c.fillStyle = thick; c.beginPath(); c.arc(hx - s * k * .035, ym + d * (g - 2), (o.head || 2.4) * 1.5, 0, 7); c.fill(); c.restore(); } }); }); }
+  [-1, 1].forEach(function (s) { var L = [], m = 9; for (i = 0; i <= m; i++) L.push([x + s * z + (i % 2 ? 3 : -3), y - h / 2 - 8 + (h + 16) * i / m]); line(c, L, K.INK, o.z || 5); });
 }
-/* is there enough load on the plate for the geometry to mean anything? */
-function loaded(s, i) { return s.fy[i] > 0.05 * s.mass_kg * 9.81; }
-
-/* The moment the ground reaction force alone makes about a joint, as an
-   INTERNAL moment per kilogram -- positive extensor at hip and knee,
-   positive plantarflexor at the ankle.  The ankle takes the opposite sign
-   because plantarflexion and extension are opposite senses in the sagittal
-   plane of a right leg viewed with the direction of travel to the right. */
-function grfMoment(s, i, joint) {
-  var j = jat(s, i, joint === 'ank' ? 'ankR' : joint === 'knee' ? 'kneeR' : 'hipR');
-  var Mz = moment(j[0], j[1], s.cx[i], s.cy[i], s.fx[i], s.fy[i]) / 100;   /* cm -> m */
-  return (joint === 'ank' ? 1 : -1) * Mz / s.mass_kg;
+/* a muscle belly between two points, with tendons. w is the half width at rest, L0 the rest length: it gets thicker when it gets shorter */
+/* ---------------- muscles that lie in the body ------------------------------
+   The muscle follows a curved path (px) through the points Q: a spindle between two tendons, thicker when it is shorter.
+   w is half its width, rest the length of the belly at that width, t0 and t1 the parts of the path that are tendon. */
+function belly3(c, Q, w, o) {
+  o = o || {}; var P = [], n = Q.length, i, j, k, N = 14; for (i = 0; i < n - 1; i++) for (j = 0; j < N; j++) { var a = Q[Math.max(0, i - 1)], b = Q[i], e = Q[i + 1], f = Q[Math.min(n - 1, i + 2)], t = j / N, h = function (z) { return .5 * (2 * b[z] + (e[z] - a[z]) * t + (2 * a[z] - 5 * b[z] + 4 * e[z] - f[z]) * t * t + (3 * b[z] - a[z] - 3 * e[z] + f[z]) * t * t * t); }; P.push([h(0), h(1)]); } P.push(Q[n - 1]);
+  var L = [0]; for (i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); var T = L[L.length - 1], at = function (s) { s = Math.max(0, Math.min(T - .01, s)); for (k = 1; L[k] < s; k++); var u = (s - L[k - 1]) / (L[k] - L[k - 1] || 1), p = P[k - 1], q = P[k], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, -(q[1] - p[1]) / l, (q[0] - p[0]) / l]; };
+  var s0 = T * (o.t0 == null ? .08 : o.t0), s1 = T * (1 - (o.t1 == null ? .22 : o.t1)), l = s1 - s0, W = w * Math.sqrt(Math.max(.55, Math.min(1.7, (o.rest || l) / l))), M = 26, G = [], tw = o.tw || w * .42; for (i = 0; i <= M; i++) { var g = at(s0 + l * i / M), y = Math.pow(Math.sin(Math.PI * i / M), .72); g.push(W * y * (1 + .14 * Math.cos(Math.PI * i / M))); G.push(g); }
+  c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.lineCap = 'round'; c.lineJoin = 'round'; var ten = function (a, b) { var i; [[tw, '#cfc6b2'], [tw * .62, '#ece6d8']].forEach(function (z) { c.strokeStyle = z[1]; c.lineWidth = z[0]; c.beginPath(); for (i = 0; i <= 10; i++) { var g = at(a + (b - a) * i / 10); c[i ? 'lineTo' : 'moveTo'](g[0], g[1]); } c.stroke(); }); }; if (s0 > 2) ten(0, s0 + l * .05); if (T - s1 > 2) ten(s1 - l * .05, T);
+  var B = o.col || '#b3463b', strip = function (u, v, col) { var i; c.fillStyle = c.strokeStyle = col; c.lineWidth = .6; c.beginPath(); G.forEach(function (g, i) { c[i ? 'lineTo' : 'moveTo'](g[0] + g[2] * g[4] * u, g[1] + g[3] * g[4] * u); }); for (i = M; i >= 0; i--) c.lineTo(G[i][0] + G[i][2] * G[i][4] * v, G[i][1] + G[i][3] * G[i][4] * v); c.closePath(); c.fill(); c.stroke(); };
+  for (i = 0; i < 14; i++) { var u = -1 + i / 7, m = u + 1 / 14, z = Math.sqrt(Math.max(0, 1 - m * m)), d = .10 + .62 * Math.max(0, z * .72 - m * (o.lit || 1) * .55) - .34 * (1 - z); strip(u, u + 1 / 7 + .004, shade(B, Math.max(-.42, Math.min(.42, d - .28)))); }
+  c.strokeStyle = 'rgba(255,226,214,.30)'; c.lineWidth = Math.min(1.3, Math.max(.5, W * .035)); for (j = -4; j <= 4; j++) { c.beginPath(); G.forEach(function (g, i) { c[i ? 'lineTo' : 'moveTo'](g[0] + g[2] * g[4] * j / 5, g[1] + g[3] * g[4] * j / 5); }); c.stroke(); } c.restore(); return P;
 }
-/* signed moment arm in centimetres; + means the line passes in FRONT of
-   (ahead of, in the direction of travel) the joint */
-function grfArm(s, i, joint) {
-  var j = jat(s, i, joint === 'ank' ? 'ankR' : joint === 'knee' ? 'kneeR' : 'hipR');
-  var F = Math.hypot(s.fx[i], s.fy[i]);
-  if (F < 1) return 0;
-  return moment(j[0], j[1], s.cx[i], s.cy[i], s.fx[i], s.fy[i]) / F;
+/* paints something on a body: it stays inside the outline of the body (mask draws the body again), and what over draws comes on top of it */
+var FL = [];
+function flesh(c, paint, mask, over, alpha) {
+  if (!window.P3 || !P3.body || P3.wait || !PON || !c.canvas || !P3.ok()) { c.save(); if (alpha != null) c.globalAlpha *= alpha; paint(c); c.restore(); return; }
+  var W = c.canvas.width, H = c.canvas.height, layer = function (i) { var q = FL[i] || (FL[i] = document.createElement('canvas')); if (q.width !== W || q.height !== H) { q.width = W; q.height = H; } var k = q.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; k.clearRect(0, 0, W, H); k.setTransform(c.getTransform()); return k; }, put = function (i, a) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (a != null) c.globalAlpha *= a; c.drawImage(FL[i], 0, 0); c.restore(); };
+  var k = layer(0); paint(k); k.globalCompositeOperation = 'destination-in'; mask(k); put(0, alpha); if (over) { k = layer(1); mask(k); k.globalCompositeOperation = 'destination-in'; over(k); put(1, alpha); }
 }
-
-var LIMB = [['hipR', 'kneeR'], ['kneeR', 'ankR'], ['ankR', 'heelR'], ['ankR', 'toeR'], ['heelR', 'toeR']];
-var LIMBL = [['hipL', 'kneeL'], ['kneeL', 'ankL'], ['ankL', 'heelL'], ['ankL', 'toeL'], ['heelL', 'toeL']];
-var TRUNK = [['pelvis', 'trunk'], ['trunk', 'neck'], ['neck', 'head'],
-             ['neck', 'shR'], ['shR', 'elR'], ['elR', 'wrR'],
-             ['neck', 'shL'], ['shL', 'elL'], ['elL', 'wrL'],
-             ['pelvis', 'hipR'], ['pelvis', 'hipL']];
-
-/* draw the body at marker frame f (may be fractional) */
-function body(c, s, sc, f, o) {
-  o = o || {};
-  var fa = Math.floor(f), t = f - fa, fb = Math.min(fa + 1, s.nf - 1);
-  function P(n) {
-    var a = jpos(s, Math.min(fa, s.nf - 1), n), b = jpos(s, fb, n);
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  }
-  function seg(list, col, w) {
-    c.save(); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
-    list.forEach(function (e) {
-      var a = P(e[0]), b = P(e[1]);
-      c.beginPath(); c.moveTo(sc.X(a[0]), sc.Y(a[1])); c.lineTo(sc.X(b[0]), sc.Y(b[1])); c.stroke();
-    });
-    c.restore();
-  }
-  seg(LIMBL, o.far || C().GRID, o.wfar || 3);
-  seg(TRUNK, o.trunk || C().MUT, o.wtrunk || 3.4);
-  seg(LIMB, o.near || C().INK, o.wnear || 4.4);
-  var h = P('head');
-  c.save(); c.strokeStyle = o.trunk || C().MUT; c.lineWidth = o.wtrunk || 3.4;
-  c.beginPath(); c.arc(sc.X(h[0]), sc.Y(h[1] + 6), sc.L(9), 0, 7); c.stroke(); c.restore();
-  return P;
+/* the path of the biceps in metres: s the shoulder, e the elbow, I where it is attached to the forearm; it lies in the front of the upper arm */
+function bicepsPath(s, e, I) { var x = s[0] - e[0], y = s[1] - e[1], l = Math.hypot(x, y), u = [x / l, y / l], n = [u[1], -u[0]], a = function (h, f) { return [e[0] + u[0] * h + n[0] * f, e[1] + u[1] * h + n[1] * f]; }; return [a(l + .02, .010), a(.190, .021), a(.125, .031), a(.065, .035), I]; }
+function belly(c, a, b, w, o) {
+  o = o || {}; var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), t0 = o.t0 == null ? .10 : o.t0, t1 = o.t1 == null ? .22 : o.t1, l = L * (1 - t0 - t1), W = w * Math.sqrt(Math.max(.4, (o.rest || l) / l)), Q = MC(), i; c.save(); if (o.alpha != null) c.globalAlpha = o.alpha; c.translate(a[0], a[1]); c.rotate(Math.atan2(dy, dx)); c.strokeStyle = light() ? '#e9e2d2' : '#d8d2c4'; c.lineCap = 'round'; c.lineWidth = o.tw || 7; c.beginPath(); c.moveTo(0, 0); c.lineTo(L * t0 + 6, 0); c.moveTo(L * (1 - t1) - 6, 0); c.lineTo(L, 0); c.stroke(); c.strokeStyle = 'rgba(90,80,60,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, (o.tw || 7) / 2); c.lineTo(L * t0, (o.tw || 7) / 2); c.moveTo(L * (1 - t1), (o.tw || 7) / 2); c.lineTo(L, (o.tw || 7) / 2); c.stroke();
+  var g = c.createLinearGradient(0, -W, 0, W); g.addColorStop(0, shade('#b5483c', .18)); g.addColorStop(.4, '#b5483c'); g.addColorStop(1, shade('#b5483c', -.35)); var x0 = L * t0, x1 = L * (1 - t1), path = function (k) { c.beginPath(); c.moveTo(x0, 0); c.bezierCurveTo(x0 + l * .22, -W * 1.33 * k, x1 - l * .22, -W * 1.33 * k, x1, 0); c.bezierCurveTo(x1 - l * .22, W * 1.33 * k, x0 + l * .22, W * 1.33 * k, x0, 0); }; c.fillStyle = g; path(1); c.fill(); c.strokeStyle = 'rgba(255,235,225,' + (W < 18 ? .22 : .35) + ')'; c.lineWidth = Math.min(1.4, Math.max(.6, W * .04)); for (i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(x0, 0); c.bezierCurveTo(x0 + l * .22, W * 1.33 * i / 5, x1 - l * .22, W * 1.33 * i / 5, x1, 0); c.stroke(); } c.restore();
 }
+/* the arm: f is the bend of the elbow in degrees (0 straight). Gives the points and the geometry of the muscle, in metres and in pixels */
+var AF0 = .10 / DEG, AF1 = 2.36 / DEG;
+function geo(f) { var p = PM.arm.p[0], s = p.s, e = p.e, r = Math.max(AF0, Math.min(AF1, f)) * DEG + .04, d = [Math.sin(r) * .978, -Math.cos(r)], n = [Math.cos(r) * .978, Math.sin(r)], O = [s[0] + .026, s[1] - .012], I = [e[0] + d[0] * .045 + n[0] * .011, e[1] + d[1] * .045 + n[1] * .011], L = Math.hypot(I[0] - O[0], I[1] - O[1]), m = Math.abs((O[0] - e[0]) * (I[1] - e[1]) - (O[1] - e[1]) * (I[0] - e[0])) / L, u = ((e[0] - O[0]) * (I[0] - O[0]) + (e[1] - O[1]) * (I[1] - O[1])) / L / L; return { O: O, I: I, e: e, s: s, L: L, r: m, foot: [O[0] + (I[0] - O[0]) * u, O[1] + (I[1] - O[1]) * u], x: 1 + (L - GX) / .14 }; }
+var GX = 1; GX = geo(70).L;
+function arm(c, f, x, y, S, o) { o = o || {}; var m = PM.arm, i = Math.max(0, Math.min(m.n - 1, pri((f - AF0) / (AF1 - AF0) * (m.n - 1)))), g = geo(f), P = function (a) { return [x + (a[0] - g.e[0]) * S, y - (a[1] - g.e[1]) * S]; }; turned(c, 'arm', i, g.e[0], g.e[1], x, y, S, 0, o.alpha); var g3 = window.P3 && P3.body ? 1 : 0; if (g3) flesh(c, function (k) { belly3(k, bicepsPath(g.s, g.e, g.I).map(P), .023 * S, { rest: .150 * S, t0: .10, t1: .058 / (.058 + Math.max(.09, g.L - .03)), tw: .010 * S }); }, function (k) { turned(k, 'arm', i, g.e[0], g.e[1], x, y, S, 0); }, null, o.ma); else belly(c, P(g.O), P(g.I), .021 * S, { rest: .165 * S, t0: .08, t1: .20, tw: .010 * S, alpha: o.ma }); return { g: g, P: P, O: P(g.O), I: P(g.I), e: P(g.e), foot: P(g.foot), h: P(pat('arm', i / (m.n - 1)).h) }; }
 
-/* A second set of plot axes sharing one canvas.  Constructing another Axes
-   on the same element resets cv.width, which blanks everything already
-   drawn and re-scales the context -- so build a view that borrows the
-   context instead of taking the canvas over. */
-function sub(ax, pl, pt, pr, pb) {
-  var v = Object.create(Axes.prototype);
-  v.cv = ax.cv; v.c = ax.c; v.o = {};
-  v.W = ax.W; v.H = ax.H; v.portrait = ax.portrait;
-  v.pl = pl; v.pt = pt; v.pr = pr; v.pb = pb;
-  v.setRange(0, 1, 0, 1);
-  return v;
+
+function bend(s) { return 72 - 58 * Math.cos(s * .9); }
+/* force red, moment arm orange, moment violet, the other force blue, internal (muscles) green */
+function QT() { var K = C(); return { f: K.ACC, d: K.ORG, t: K.VIO, l: K.BLUE, m: K.GRN }; }
+function ink3() { return light() ? '#5b6675' : '#9fb0c6'; }
+function steel(c, x, y, w, h, r) { c.save(); var g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, light() ? '#9fb0c2' : '#7f92ab'); g.addColorStop(.35, light() ? '#d5dee8' : '#a9bacf'); g.addColorStop(1, light() ? '#76879a' : '#566a84'); c.fillStyle = g; c.beginPath(); c.roundRect(x, y, w, h, r == null ? 5 : r); c.fill(); c.restore(); }
+function pinD(c, x, y, r) { var K = C(); c.save(); c.fillStyle = K.INK; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = light() ? '#fff' : '#0f1a2c'; c.beginPath(); c.arc(x, y, r * .42, 0, 7); c.fill(); c.restore(); }
+/* the foot of the perpendicular from p onto the line through a with direction u (a unit vector) */
+function footOf(p, a, u) { var t = (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]; return [a[0] + u[0] * t, a[1] + u[1] * t]; }
+function rightA(c, f, p, u, s, col) { var d = [p[0] - f[0], p[1] - f[1]], L = Math.hypot(d[0], d[1]); if (L < s * 1.6) return; d = [d[0] / L * s, d[1] / L * s]; line(c, [[f[0] + d[0], f[1] + d[1]], [f[0] + d[0] + u[0] * s, f[1] + d[1] + u[1] * s], [f[0] + u[0] * s, f[1] + u[1] * s]], col, 1.8); }
+/* a turning arrow about x, y: sg +1 counterclockwise, -1 clockwise; a0 is where its middle is */
+function curl2(c, x, y, r, sg, col, w, mid) { mid = mid == null ? Math.PI / 2 : mid; var h = 1.05; bow(c, x, y, r, mid - sg * h, mid + sg * h, col, w, true); }
+function meter(c, x, y, w, h, v, col, name, val, sz) { var K = C(); label(c, name, x, y - sz * .8, { size: sz, color: col }); if (val) label(c, val, x + w, y - sz * .8, { size: sz, align: 'right' }); c.fillStyle = tint(col, .14); c.fillRect(x, y, w, h); c.fillStyle = col; c.fillRect(x, y, w * Math.max(0, Math.min(1, v)), h); }
+
+/* ============================================================
+   WHAT A TORQUE IS
+   ============================================================ */
+D.register('spin', function (node) {
+  var b = fig(node, 660, 250, 430, 230, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, z = still() ? 5.4 : s % 7.2, k = z < 3.6 ? 0 : 1, t = Math.max(0, z - k * 3.6 - .6), y0 = H - (p ? 46 : 56), dy = -Math.min(1, t / 2.2), y = y0 + dy * (p ? 78 : 88), th = k ? -Math.min(1.25, t * .52) : 0, w = p ? 190 : 270, h = p ? 26 : 34, x = W / 2, off = k ? w * .36 : 0; ax.clear(); label(c, k ? 'pushed away from the middle: it also rotates' : 'pushed through the middle: translation only', x, 14, { size: sz, align: 'center', color: k ? Q.t : K.INK }); c.save(); c.globalAlpha = .22; steel(c, x - w / 2, y0 - h / 2, w, h); c.restore(); c.save(); c.translate(x, y); c.rotate(th); steel(c, -w / 2, -h / 2, w, h); dot(c, 0, 0, p ? 5 : 6, K.INK); c.restore(); var q = [x + off * Math.cos(th) - h / 2 * -Math.sin(th) * 0, y + off * Math.sin(th) + h / 2]; arrow(c, q[0], q[1] + (p ? 44 : 54), q[0], q[1] + 3, { color: Q.f, width: p ? 7 : 10 }); if (k && t > .1) curl2(c, x, y, p ? 34 : 44, 1, Q.t, p ? 4 : 6);
+  }, 5.4);
+});
+D.register('foot', function (node) {
+  var b = fig(node, 660, 330, 430, 330, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, u = still() ? 0 : .5 - .5 * Math.cos(s * .9), S = p ? 640 : 690, gy = H - (p ? 62 : 66), x = W * (p ? .40 : .36); ax.clear(); ground(c, 8, W - 8, gy, K); var P = who(c, 'heel', u, x, gy, S), a = P('ar'), t = P('tr'), m = P('mr'), B = P('br'), L = Math.hypot(m[0] - t[0], m[1] - t[1]), v = [(m[0] - t[0]) / L, (m[1] - t[1]) / L], f = footOf(a, t, v), h = Math.hypot(a[0] - f[0], a[1] - f[1]), Hh = B[0] - a[0], F = p ? 54 : 62, A = Math.min(p ? 170 : 200, F * Hh / h); arrow(c, B[0], gy + 2, B[0], gy - F, { color: Q.l, width: p ? 6 : 9 }); label(c, 'F', B[0] + 14, gy - F * .75, { size: sz + 4, color: Q.l }); arrow(c, t[0], t[1], t[0] + v[0] * A, t[1] + v[1] * A, { color: Q.f, width: p ? 6 : 9 }); label(c, 'f', t[0] + v[0] * A - (p ? 20 : 24), t[1] + v[1] * A * .8, { size: sz + 4, color: Q.f }); line(c, [a, f], Q.d, p ? 4 : 5); pinD(c, a[0], a[1], p ? 7 : 9); label(c, 'h', (a[0] + f[0]) / 2, a[1] - 16, { size: sz + 2, align: 'center', color: Q.d, plate: true }); var y = gy + (p ? 26 : 28); span(c, a[0], y, B[0], y, Q.d); line(c, [[a[0], a[1] + 8], [a[0], y]], K.MUT, 1.4, [4, 4]); label(c, 'H', (a[0] + B[0]) / 2, y + (p ? 18 : 20), { size: sz + 2, align: 'center', color: Q.d });
+    var X = W - 10; label(c, 'H · F = h · f', X, p ? 24 : 30, { size: sz + 6, align: 'right' }); label(c, 'H is ' + fmt(Hh / h, 1) + ' × h', X, p ? 52 : 64, { size: sz, align: 'right', color: Q.d }); label(c, 'so f is ' + fmt(Hh / h, 1) + ' × F', X, p ? 76 : 92, { size: sz, align: 'right', color: Q.f });
+  }, 0);
+});
+/* a spanner on a nut: the three things that change the torque */
+D.register('infl', function (node) {
+  var b = fig(node, 660, 560, 430, 470, false), ax = b.ax, N = ['its magnitude', 'the line of action (direction)', 'its point of application'];
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 17 : 21, k = still() ? 1 : Math.floor(s / 4) % 3, u = still() ? .8 : .5 - .5 * Math.cos((s % 4) / 4 * TAU), F = k === 0 ? .35 + .65 * u : .75, th = k === 1 ? -Math.PI / 2 + 1.15 * u : -Math.PI / 2, r = k === 2 ? .95 - .6 * u : .95, x0 = W * .16, y = p ? 250 : 300, L = W * .72, a = [x0 + L * r, y], d = [Math.cos(th), Math.sin(th)], A = F * (p ? 130 : 170); ax.clear(); label(c, 'Torque is influenced by', W / 2, 16, { size: sz - 1, align: 'center', color: K.MUT }); N.forEach(function (n, i) { label(c, n, W / 2, (p ? 42 : 50) + i * (p ? 25 : 31), { size: sz, align: 'center', color: i === k ? Q.f : K.MUT }); });
+    steel(c, x0, y - (p ? 9 : 12), L, p ? 18 : 24, 10); c.save(); c.fillStyle = light() ? '#8a99aa' : '#71849d'; c.beginPath(); c.arc(x0, y, p ? 26 : 36, 0, 7); c.fill(); c.fillStyle = light() ? '#40505f' : '#26364d'; c.beginPath(); for (var i = 0; i < 6; i++) { var q = i / 6 * TAU + .26; i ? c.lineTo(x0 + (p ? 15 : 21) * Math.cos(q), y + (p ? 15 : 21) * Math.sin(q)) : c.moveTo(x0 + (p ? 15 : 21) * Math.cos(q), y + (p ? 15 : 21) * Math.sin(q)); } c.fill(); c.restore(); pinD(c, x0, y, p ? 5 : 7);
+    line(c, [[a[0] - d[0] * 400, a[1] - d[1] * 400], [a[0] + d[0] * 400, a[1] + d[1] * 400]].map(function (q) { return [q[0], q[1]]; }), 'rgba(0,0,0,0)', .1); c.save(); c.beginPath(); c.rect(0, p ? 118 : 146, W, (p ? 372 : 452) - (p ? 118 : 146)); c.clip(); line(c, [[a[0] - d[0] * 500, a[1] - d[1] * 500], [a[0] + d[0] * 500, a[1] + d[1] * 500]], K.MUT, 1.8, [7, 6]); c.restore(); var f = footOf([x0, y], a, d); line(c, [[x0, y], f], Q.d, p ? 5 : 7); rightA(c, f, [x0, y], d, p ? 11 : 15, Q.d); arrow(c, a[0], a[1], a[0] + d[0] * A, a[1] + d[1] * A, { color: Q.f, width: p ? 7 : 11 }); label(c, 'F', a[0] + d[0] * A + 16, a[1] + d[1] * A + 4, { size: sz + 5, color: Q.f }); var D_ = Math.hypot(f[0] - x0, f[1] - y); subt(c, ['d', '⊥'], (x0 + f[0]) / 2, (y + f[1]) / 2 + (p ? 26 : 34), { size: sz + 4, align: 'center', color: Q.d, plate: true }); curl2(c, x0, y, p ? 42 : 58, 1, Q.t, (p ? 3 : 4) + 5 * F * D_ / L); meter(c, 14, H - (p ? 34 : 42), W - 28, p ? 22 : 28, F * D_ / L, Q.t, 'torque  T = F · d', d0(100 * F * D_ / L) + ' %', sz);
+  }, 1);
+});
+D.register('marm', function (node) {
+  var b = fig(node, 660, 560, 430, 470, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, x0 = W * .22, y = H * .56, a = [W * .74, H * .56 - (p ? 60 : 80)], b0 = Math.atan2(y - a[1], x0 - a[0]), th = still() ? b0 + 1.1 : b0 + 1.35 * Math.sin(s * .75 + 1), d = [-Math.cos(th), -Math.sin(th)], A = p ? 110 : 150; ax.clear(); c.save(); c.translate(x0, y); c.rotate(Math.atan2(a[1] - y, a[0] - x0)); var L = Math.hypot(a[0] - x0, a[1] - y); steel(c, -16, -(p ? 11 : 15), L + (p ? 50 : 70), p ? 22 : 30, 12); c.restore(); line(c, [[a[0] - d[0] * 700, a[1] - d[1] * 700], [a[0] + d[0] * 700, a[1] + d[1] * 700]], K.MUT, 2, [8, 6]); var f = footOf([x0, y], a, d), D_ = Math.hypot(f[0] - x0, f[1] - y), zero = D_ < (p ? 9 : 12), sg = (x0 - a[0]) * d[1] - (y - a[1]) * d[0] > 0 ? 1 : -1; line(c, [[x0, y], f], Q.d, p ? 6 : 8); rightA(c, f, [x0, y], d, p ? 12 : 16, Q.d); arrow(c, a[0], a[1], a[0] + d[0] * A, a[1] + d[1] * A, { color: Q.f, width: p ? 7 : 11 }); label(c, 'F', a[0] + d[0] * (A + 20), a[1] + d[1] * (A + 20), { size: sz + 5, align: 'center', color: Q.f }); pinD(c, x0, y, p ? 9 : 12); label(c, 'axis', x0, y + (p ? 28 : 36), { size: sz, align: 'center' }); if (!zero) { curl2(c, x0, y, p ? 34 : 46, sg, Q.t, p ? 5 : 7, Math.PI); label(c, 'moment arm', (x0 + f[0]) / 2, (y + f[1]) / 2 - (f[1] < y ? 18 : -20), { size: sz, align: 'center', color: Q.d, plate: true }); } label(c, 'line of action', W - 12, H - (p ? 62 : 76), { size: sz - 1, align: 'right', color: K.MUT }); label(c, zero ? 'the line goes through the axis: no torque' : 'moment arm: ' + d0(100 * D_ / L) + ' % of the distance', W / 2, H - (p ? 24 : 30), { size: sz + 1, align: 'center', color: zero ? Q.t : Q.d });
+  }, 1);
+});
+/* the example of the lecture: 75 N at the top of a bar of 3 m, th from the perpendicular */
+function barEx(c, x, y, k, th, F, o) {
+  var K = C(), Q = QT(), p = o.p, sz = o.sz, L = 3 * k, top = [x, y - L], d = [Math.cos(th), Math.sin(th)], A = F / 75 * (p ? 92 : 124); steel(c, x - (p ? 8 : 11), y - L - 8, p ? 16 : 22, L + 16, 7); c.save(); line(c, [[top[0] - d[0] * (A + 20), top[1] - d[1] * (A + 20)], [top[0] + d[0] * L * 1.0, top[1] + d[1] * L * 1.0]], K.MUT, 1.8, [7, 6]); line(c, [[top[0] - A * 1.1, top[1]], [top[0], top[1]]], K.MUT, 1.4, [4, 5]); c.restore();
+  var arcL = function () { if (th < .10) return; bow(c, top[0], top[1], p ? 46 : 62, Math.PI, Math.PI - th, K.INK, 2, false); var r = th < .33 ? (p ? 108 : 146) : (p ? 66 : 88); label(c, deg(th / DEG), top[0] - r * Math.cos(th / 2), top[1] - r * Math.sin(th / 2), { size: sz - 1, align: 'center' }); };
+  if (o.dist) { var f = footOf([x, y], top, d); line(c, [[x, y], f], Q.d, p ? 5 : 7); rightA(c, f, [x, y], d, p ? 11 : 15, Q.d); subt(c, ['d', '⊥', o.dv || ''], (x + f[0]) / 2 + 18, (y + f[1]) / 2 + 14, { size: sz + 3, color: Q.d, plate: true }); }
+  if (o.comp) { arrow(c, top[0] - A * Math.cos(th), top[1], top[0] - (p ? 8 : 11), top[1], { color: Q.m, width: p ? 6 : 9 }); if (Math.abs(Math.sin(th)) > .08) arrow(c, top[0] - A * Math.cos(th), top[1] - A * Math.sin(th), top[0] - A * Math.cos(th), top[1], { color: ink3(), width: p ? 5 : 7 }); subt(c, ['F', '⊥'], top[0] - A * Math.cos(th) * .5 - (p ? 6 : 8), top[1] + (p ? 20 : 26), { size: sz + 3, align: 'center', color: Q.m }); subt(c, ['F', '∥'], top[0] - A * Math.cos(th) - (p ? 30 : 38), top[1] - A * Math.sin(th) / 2, { size: sz + 1, color: ink3() }); }
+  arrow(c, top[0] - d[0] * A, top[1] - d[1] * A, top[0], top[1], { color: Q.f, width: p ? 6 : 9 }); label(c, d0(F) + ' N', top[0] - d[0] * A - (p ? 4 : 6), top[1] - d[1] * A - (p ? 16 : 20), { size: sz + 2, align: 'center', color: Q.f }); if (o.len !== false) { var xx = x + (p ? 26 : 36) * (o.side || -1); span(c, xx, y, xx, y - L, K.INK); label(c, '3 m', xx + 12 * (o.side || -1), y - L * .45, { size: sz + 1, align: (o.side || -1) < 0 ? 'right' : 'left', plate: true }); } arcL(); pinD(c, x, y, p ? 8 : 11); label(c, 'O', x + (p ? 16 : 22), y + (p ? 14 : 18), { size: sz + 2 }); return top;
 }
-
-/* ======================================================================
-   1. TORQUE — the two routes to the same number
-
-   His slides 3, 4, 8, 9 and 10.  The geometry is his: a vertical post with
-   the axis O at its foot, and a force striking it a distance r up, at an
-   angle theta to the horizontal — that is, to the perpendicular to the
-   post.  Writing the angle that way reproduces his algebra symbol for
-   symbol, d = r cos(theta) and F_perp = F cos(theta), rather than making
-   the student translate.
-
-   Both constructions are drawn and both products printed every frame:
-
-       route A    M = F * (r cos theta)      resolve the distance
-       route B    M = (F cos theta) * r      resolve the force
-
-   The component along the post, F sin(theta), is drawn as well: its line
-   runs through O, so it has no moment arm and no moment, and all it does
-   is compress the post.
-   ====================================================================== */
-
-/* a torque printed the way a student should write it: enough figures to be
-   honest, not so many that 195 looks like 194.9 for no reason */
-function mfmt(v) {
-  var a = Math.abs(v);
-  return minus(a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2));
-}
-
-D.register('torque', function (node, d) {
-  var port = D.portrait(), still = !!d.still;
-  var u = build(node, {});
-  var S = { th: 30, F: 75, r: 3.0 };
-  var L = 3.4;                                  /* the post, metres */
-
-  var W = still ? (port ? 420 : 430) : (port ? 460 : 1090);
-  var Hh = still ? (port ? 430 : 450) : (port ? 580 : 432);
-  var ax = new Axes(u.cv, { w: W, h: Hh, padl: 0, padr: 0, padt: 0, padb: 0, fluid: !still });
-  var c = ax.c;
-
+D.register('torque', function (node) {
+  var b = fig(node, 1180, 500, 430, 700), ax = b.ax, a = 30, F = 75;
   function draw() {
-    var K = C();
-    ax.clear();
-    var stack = port && !still;
-    var split = still ? ax.W : (stack ? ax.H * 0.58 : ax.W * 0.44);
-    var box = still ? { x: 4, y: 4, w: ax.W - 8, h: ax.H - 34 }
-            : stack ? { x: 6, y: 4, w: ax.W - 12, h: split - 8 }
-                    : { x: 4, y: 6, w: split - 10, h: ax.H - 12 };
-    /* the world box is the drawn content and nothing more: a generous one
-       shrinks the figure to a postage stamp in the middle of empty canvas */
-    var s = new Scene(c, box).fit(-1.52, -0.28, 1.62, L + 0.42, 12);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    var th = S.th * Math.PI / 180;
-    var r = S.r, F = S.F;
-    var apx = 0, apy = r;                       /* point of application */
-    var ux = Math.cos(th), uy = -Math.sin(th);  /* rightward, th below horizontal */
-    var fx = F * ux, fy = F * uy;
-    var dperp = r * Math.cos(th);
-    var Fperp = F * Math.cos(th);               /* across the post */
-    var Falong = F * Math.sin(th);              /* along it, towards O */
-    var M = moment(0, 0, apx, apy, fx, fy);
-
-    var scl = 0.0165;                           /* metres of picture per newton */
-
-    /* --- the post ---------------------------------------------------- */
-    c.save();
-    c.strokeStyle = K.MUT; c.lineWidth = 10; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(s.X(0), s.Y(-0.12)); c.lineTo(s.X(0), s.Y(L)); c.stroke();
-    c.restore();
-
-    /* --- line of action, and the perpendicular from O ----------------- */
-    loa(c, s, apx, apy, ux, uy, { len: Math.max(box.w, box.h), color: K.MUT });
-    dropPerp(c, s, 0, 0, apx, apy, ux, uy,
-             { color: K.ORG, label: 'd⊥ = ' + fmt(dperp, 2) + ' m', size: 13 });
-
-    /* --- resolved components ------------------------------------------ */
-    if (Math.abs(Fperp) > 1.5) {
-      arrow(c, s.X(apx), s.Y(apy), s.X(apx + Fperp * scl), s.Y(apy),
-            { color: K.BLUE, width: 2.3, head: 9, dash: [5, 4] });
-      label(c, 'F⊥ ' + fmt(Fperp, 0) + ' N', s.X(apx + Fperp * scl / 2), s.Y(apy) - 13,
-            { color: K.BLUE, size: 12, plate: true });
-    }
-    if (Math.abs(Falong) > 1.5) {
-      arrow(c, s.X(apx), s.Y(apy), s.X(apx), s.Y(apy - Falong * scl),
-            { color: K.GRN, width: 2.3, head: 9, dash: [5, 4] });
-      label(c, 'F∥ ' + fmt(Math.abs(Falong), 1) + ' N', s.X(apx) + 20,
-            s.Y(apy - Falong * scl) + 11, { color: K.GRN, size: 12, align: 'left', plate: true });
-    }
-
-    /* --- the force ---------------------------------------------------- */
-    arrow(c, s.X(apx - ux * F * scl), s.Y(apy - uy * F * scl), s.X(apx), s.Y(apy),
-          { color: K.ACC, width: 3.3, head: 13 });
-    label(c, fmt(F, 0) + ' N', s.X(apx - ux * F * scl) - 7, s.Y(apy - uy * F * scl) - 11,
-          { color: K.ACC, size: 13.5, align: 'right', plate: true });
-
-    /* the horizontal that theta is measured from, and the arc */
-    c.save();
-    c.strokeStyle = K.GRID; c.lineWidth = 1.2; c.setLineDash([3, 3]);
-    c.beginPath(); c.moveTo(s.X(apx), s.Y(apy)); c.lineTo(s.X(apx) - 86, s.Y(apy)); c.stroke();
-    c.strokeStyle = K.INK; c.setLineDash([]); c.lineWidth = 1.4; c.globalAlpha = .85;
-    c.beginPath(); c.arc(s.X(apx), s.Y(apy), 30, Math.PI, Math.PI + th, th < 0); c.stroke();
-    c.restore();
-    label(c, fmt(Math.abs(S.th), 0) + '°', s.X(apx) - 44, s.Y(apy) + (th >= 0 ? 15 : -15),
-          { size: 12.5, plate: true });
-
-    /* --- the axis, and r ---------------------------------------------- */
-    pin(c, s.X(0), s.Y(0), 7);
-    label(c, 'O', s.X(0) + 15, s.Y(0) + 14, { size: 15 });
-    if (Math.abs(M) > 1) spin(c, s.X(0), s.Y(0), 25, M > 0, { color: K.VIO });
-    c.save();
-    c.strokeStyle = K.MUT; c.lineWidth = 1.2; c.setLineDash([3, 3]); c.globalAlpha = .9;
-    c.beginPath(); c.moveTo(s.X(0) + 30, s.Y(0)); c.lineTo(s.X(0) + 30, s.Y(r)); c.stroke();
-    c.restore();
-    label(c, 'r = ' + fmt(r, 2) + ' m', s.X(0) + 36, s.Y(r / 2),
-          { size: 12.5, color: K.MUT, align: 'left', plate: true });
-
-    c.restore();                       /* end diagram clip */
-
-    if (still) {
-      label(c, 'the moment arm is the perpendicular from the axis to the LINE,',
-            ax.W / 2, ax.H - 22, { size: 12, color: K.MUT });
-      label(c, 'not the distance to where the force happens to be applied',
-            ax.W / 2, ax.H - 6, { size: 12, color: K.MUT });
-      return;
-    }
-
-    /* --- the two routes ------------------------------------------------ */
-    var px = stack ? 8 : split, pw = stack ? ax.W - 16 : ax.W - split - 8;
-    var fs = still ? 12.5 : 14.5, lh = fs * 1.58;
-    var nl = 9.6 + (Math.abs(Falong) > 1.5 ? 2 : 0);
-    var ph = stack ? ax.H - split - 8 : Math.min(ax.H - 16, nl * lh + 26);
-    var py = stack ? split + 2 : (ax.H - ph) / 2;
-    c.save();
-    c.fillStyle = K.PANEL; c.fillRect(px, py, pw, ph);
-    c.strokeStyle = K.GRID; c.lineWidth = 1; c.strokeRect(px + .5, py + .5, pw - 1, ph - 1);
-    c.restore();
-
-    var y = py + 15;
-    function line(txt, o) {
-      o = o || {};
-      label(c, txt, px + 12, y, { align: 'left', size: o.size || fs,
-                                  color: o.color || K.INK, weight: o.weight || 600 });
-      y += (o.gap || lh);
-    }
-    line('A — resolve the distance', { color: K.ORG, weight: 700 });
-    line('d⊥ = r cos θ = ' + fmt(r, 2) + ' × ' + fmt(Math.cos(th), 3) + ' = ' + fmt(dperp, 3) + ' m');
-    line('M = F · d⊥ = ' + fmt(F, 0) + ' × ' + fmt(dperp, 3) + ' = ' + mfmt(Math.abs(M)) + ' N·m',
-         { gap: lh * 1.3 });
-    line('B — resolve the force', { color: K.BLUE, weight: 700 });
-    line('F⊥ = F cos θ = ' + fmt(F, 0) + ' × ' + fmt(Math.cos(th), 3) + ' = ' + fmt(Fperp, 1) + ' N');
-    line('M = F⊥ · r = ' + fmt(Fperp, 1) + ' × ' + fmt(r, 2) + ' = ' + mfmt(Math.abs(M)) + ' N·m',
-         { gap: lh * 1.25 });
-    c.save();
-    c.strokeStyle = K.GRID; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(px + 10, y - lh * 0.45); c.lineTo(px + pw - 10, y - lh * 0.45); c.stroke();
-    c.restore();
-    line('M₀ = ' + mfmt(M) + ' N·m', { color: K.VIO, weight: 700, size: fs + 1.5, gap: lh * 0.92 });
-    line(Math.abs(M) < 1 ? 'the line runs through O — nothing turns'
-         : M > 0 ? 'counter-clockwise, out of the page' : 'clockwise, into the page',
-         { color: K.VIO, size: fs - 1.5, weight: 600 });
-    if (Math.abs(Falong) > 1.5) {
-      line('F∥ = ' + fmt(Math.abs(Falong), 1) + ' N runs through O.', { color: K.MUT, size: fs - 1.5 });
-      line('No moment arm, no moment — it only compresses.', { color: K.MUT, size: fs - 1.5 });
-    }
-  }
-
-  if (!still) {
-    u.ctl.className = 'ictls g2';
-    var sA = slider(u.ctl, 'Angle θ from the&nbsp;perpendicular', -80, 80, 1, S.th,
-                    function (v) { return fmt(v, 0) + '°'; },
-                    function (v) { S.th = v; draw(); });
-    var sF = slider(u.ctl, 'Force F', 10, 150, 1, S.F,
-                    function (v) { return fmt(v, 0) + ' N'; },
-                    function (v) { S.F = v; draw(); });
-    var sR = slider(u.ctl, 'Distance r', 0.4, 3.4, 0.05, S.r,
-                    function (v) { return fmt(v, 2) + ' m'; },
-                    function (v) { S.r = v; draw(); });
-    sA.quiet(S.th); sF.quiet(S.F); sR.quiet(S.r);
-    var rd = readout(u.ctl);
-    rd.innerHTML = 'As set up, this is his worked example: <b>75 N</b> striking a post <b>3 m</b> ' +
-      'above the axis at <b>30°</b> to the perpendicular, giving <b>195 N·m clockwise</b> by either ' +
-      'route. Push θ to <b>±80°</b> and the force nearly runs along the post, through O: the moment ' +
-      'arm all but disappears and a large force achieves almost nothing.';
-  }
-
-  node._draw = draw;
-  draw();
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, th = a * DEG, k = p ? 58 : 98; ax.clear(); [0, 1].forEach(function (i) { var x = p ? 152 : 210 + i * 600, y = p ? 258 + i * 340 : 434, tx = p ? 250 : x + 190, ty = p ? y - 186 : 60, cs = Math.cos(th); label(c, i ? 'resolve the force' : 'resolve the distance', tx, ty - (p ? 34 : 36), { size: sz + 2, color: i ? Q.m : Q.d }); barEx(c, x, y, k, th, F, { p: p, sz: sz, dist: !i, comp: !!i, len: false }); var R = i ? [[['F', '⊥', ' = F cos θ'], Q.m], [[fmt(F * cs, 1) + ' N'], Q.m], [['M = F', '⊥', ' × 3 m'], K.INK]] : [[['d', '⊥', ' = 3 m · cos θ'], Q.d], [[fmt(3 * cs, 2) + ' m'], Q.d], [['M = F × d', '⊥'], K.INK]]; R.forEach(function (r, n) { subt(c, r[0], tx, ty + n * (p ? 28 : 36), { size: sz + 1, color: r[1] }); }); label(c, d0(F * 3 * cs) + ' N·m', tx, ty + (p ? 96 : 124), { size: sz + 10, color: Q.t }); }); if (p) line(c, [[10, 304], [W - 10, 304]], K.GRID, 1.5); else line(c, [[590, 10], [590, H - 10]], K.GRID, 1.5); }
+  selfslide(node, b.ctl, 'Angle θ from the perpendicular', 80, 30, function (v) { return d0(v) + '°'; }, function (v) { a = v; draw(); }, function (q) { return 38 - 38 * Math.cos(q * .5 + 1.36); }); slider(b.ctl, 'Force F', 20, 100, 5, 75, function (v) { return d0(v) + ' N'; }, function (v) { F = v; draw(); }); node._draw = draw; draw();
+});
+D.register('hand', function (node) {
+  var b = fig(node, 660, 560, 430, 620, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 18 : 22; ax.clear(); var t = still() ? .3 : s * 1.3, hh = H / 2, m = PM.hand; [[1, 'Counterclockwise = positive', Q.m, 'thumb out of the page'], [-1, 'Clockwise = negative', Q.f, 'thumb into the page']].forEach(function (r, i) { var y = hh * i, dx = p ? 96 : 150, cy = y + hh * .60, rr = p ? 74 : 86; if (i) line(c, [[10, y], [W - 10, y]], K.GRID, 1.6); label(c, r[1], 14, y + (p ? 22 : 26), { size: sz, color: r[2] }); ring(c, dx, cy, rr, K.INK, 2.4); [0, 1, 2].forEach(function (n) { var a = r[0] * t + n * TAU / 3; line(c, [[dx, cy], on(dx, cy, rr, a)], K.MUT, 2); }); bow(c, dx, cy, rr + (p ? 12 : 16), r[0] > 0 ? -.4 : Math.PI + .4, r[0] > 0 ? 1.9 : Math.PI - 1.9, r[2], p ? 6 : 8, true); label(c, r[0] > 0 ? '+' : '−', dx, cy + 1, { size: p ? 34 : 44, align: 'center', color: r[2], plate: true }); var S = p ? 720 : 800, hy = y + hh * (i ? .48 : .62), x = p ? 306 : 470, k = m.w * S / m.s; { c.save(); c.translate(x, hy); if (i) c.rotate(Math.PI); pblit(c, 'hand', 0, -k / 2, -k / 2, k, k); c.restore(); } var u = i ? 1 : -1, tx = i ? x + (p ? 24 : 27) : x - (p ? 24 : 27), ty = hy + u * k * .27; arrow(c, tx, ty, tx, ty + u * (p ? 36 : 44), { color: r[2], width: p ? 6 : 8 }); label(c, r[3], W - 12, y + hh - (p ? 14 : 16), { size: p ? 14 : 17, align: 'right', color: K.MUT }); });
+  }, 0);
 });
 
-
-/* ======================================================================
-   1b. EX — the worked examples as still free body diagrams
-
-   Five steps, one function.  Nothing is interactive: the point is that the
-   diagram and the arithmetic in the column beside it come from the same
-   numbers, so they cannot drift apart.
-   ====================================================================== */
+/* ============================================================
+   LEVERS
+   ============================================================ */
+function plank(c, x, y, L, th, K, p) { c.save(); c.translate(x, y); c.rotate(-th); steel(c, -L, -(p ? 7 : 10), 2 * L, p ? 14 : 20, 5); c.restore(); c.save(); c.fillStyle = light() ? '#40505f' : '#8ea0b8'; c.beginPath(); c.moveTo(x, y + (p ? 7 : 10)); c.lineTo(x - (p ? 24 : 34), y + (p ? 54 : 76)); c.lineTo(x + (p ? 24 : 34), y + (p ? 54 : 76)); c.closePath(); c.fill(); c.restore(); }
+function crate(c, x, y, s, th, txt_, sz) { c.save(); c.translate(x, y); c.rotate(-th); c.fillStyle = '#2f66a8'; c.beginPath(); c.roundRect(-s / 2, -s, s, s, 6); c.fill(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.strokeRect(-s / 2 + 5, -s + 5, s - 10, s - 10); c.restore(); if (txt_) label(c, txt_, x, y - s * .5, { size: sz, align: 'center', color: '#fff' }); }
+D.register('add', function (node) {
+  var b = fig(node, 660, 560, 430, 470, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, z = still() ? 6 : s % 8.4, n = z < 1 ? 0 : z < 3.6 ? 1 : 2, u2 = ease((z - 3.6) / 1), L = W * .45, k = L / 2.1, M = -300 + (n > 0 ? 180 * ease((z - 1) / .5) : 0) + 120 * u2, th = still() ? 0 : -.12 * (n < 2 ? 1 - .0 * n : 1 - ease((z - 4.2) / 1)), x = W / 2, y = p ? 190 : 236, P = function (m) { return [x + m * k * Math.cos(th), y - m * k * Math.sin(th)]; }; ax.clear(); plank(c, x, y, L, th, K, p); var r = P(1.0), g = p ? 46 : 64; crate(c, r[0], r[1] - (p ? 7 : 10), g, th, '300 N', p ? 13.5 : 18);
+    [[-1.8, n > 0, ['F', 'A1'], '100 N'], [-1.2, n > 1, ['F', 'A2'], '100 N']].forEach(function (f) { if (!f[1]) return; var q = P(f[0]), A = p ? 62 : 84; arrow(c, q[0], q[1] - (p ? 8 : 11) - A, q[0], q[1] - (p ? 8 : 11), { color: Q.f, width: p ? 6 : 9 }); label(c, f[3], q[0], q[1] - A - (p ? 22 : 30), { size: sz - 1, align: 'center', color: Q.f }); }); var yy = y + (p ? 72 : 104); [[1.0, 'RA = 1.0 m', 0, Q.l, 1], [-1.8, 'FA1 = 1.8 m', 0, Q.f, n > 0], [-1.2, 'FA2 = 1.2 m', 1, Q.f, n > 1]].forEach(function (d) { if (!d[4]) return; var Y = yy + d[2] * (p ? 36 : 44); span(c, x, Y, x + d[0] * k, Y, Q.d); label(c, d[1], x + d[0] * k / 2, Y + (p ? 15 : 18), { size: sz - 2, align: 'center', color: Q.d, plate: true }); });
+    var Y = p ? 366 : 442; label(c, 'net torque about the fulcrum', x, Y, { size: sz, align: 'center', color: K.MUT }); label(c, (n > 0 ? '+180' : '') + (n > 1 ? '  +120' : '') + '  −300  =  ' + (Math.abs(M) < 1 ? '0' : num(M, 0)) + ' N·m', x, Y + (p ? 32 : 40), { size: sz + 5, align: 'center', color: Q.t }); label(c, Math.abs(M) < 1 ? 'the object will not rotate' : 'the object will rotate clockwise', x, Y + (p ? 66 : 82), { size: sz, align: 'center', color: Math.abs(M) < 1 ? Q.m : Q.f });
+  }, 6);
+});
+D.register('lever', function (node) {
+  var b = fig(node, 1180, 440, 430, 560), ax = b.ax, d1 = 18, W2 = 600, W1 = 400, d2 = 1.2;
+  function draw() {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 21, D1 = d1 / 10, M1 = W1 * D1, M2 = -W2 * d2, M = M1 + M2, th = Math.max(-.11, Math.min(.11, M * .00035)), L = p ? 200 : 480, k = L / 2.4, x = W / 2, y = p ? 180 : 178, P = function (m) { return [x + m * k * Math.cos(th), y - m * k * Math.sin(th)]; }; ax.clear(); plank(c, x, y, L, th, K, p); [[-D1, W1, Q.f], [d2, W2, Q.l]].forEach(function (r) { var q = P(r[0]), A = r[1] / 900 * (p ? 130 : 150); arrow(c, q[0], q[1] - (p ? 8 : 11) - A, q[0], q[1] - (p ? 8 : 11), { color: r[2], width: p ? 7 : 11 }); label(c, d0(r[1]) + ' N', q[0], q[1] - A - (p ? 24 : 30), { size: sz + 1, align: 'center', color: r[2] }); var yy = y + (p ? 76 : 98); span(c, x + (r[0] < 0 ? -4 : 4), yy, x + r[0] * k, yy, Q.d); label(c, fmt(Math.abs(r[0]), 1) + ' m', x + r[0] * k / 2, yy + (p ? 18 : 22), { size: sz, align: 'center', color: Q.d }); }); var Y = p ? 340 : 350, z = Math.abs(M) < 6; if (p) { label(c, '400 × ' + fmt(D1, 1) + ' = +' + d0(M1), 14, Y, { size: sz, color: Q.f }); label(c, d0(W2) + ' × 1.2 = −' + d0(-M2), 14, Y + 28, { size: sz, color: Q.l }); label(c, 'ΣM = ' + (z ? '0' : (M > 0 ? '+' : '') + num(M, 0)) + ' N·m', 14, Y + 66, { size: sz + 6, color: Q.t }); label(c, z ? 'balanced' : M > 0 ? 'turns counterclockwise' : 'turns clockwise', 14, Y + 98, { size: sz, color: z ? Q.m : Q.t }); label(c, 'the pin carries ' + d0(W1 + W2) + ' N', 14, Y + 128, { size: sz, color: K.MUT }); } else { label(c, '400 N × ' + fmt(D1, 1) + ' m = +' + d0(M1) + ' N·m', 110, Y, { size: sz, color: Q.f }); label(c, d0(W2) + ' N × 1.2 m = −' + d0(-M2) + ' N·m', W - 110, Y, { size: sz, align: 'right', color: Q.l }); label(c, 'ΣM = ' + (z ? '0' : (M > 0 ? '+' : '') + num(M, 0)) + ' N·m', W / 2, Y, { size: sz + 8, align: 'center', color: Q.t }); label(c, z ? 'balanced' : M > 0 ? 'turns counterclockwise' : 'turns clockwise', W / 2, Y + 36, { size: sz, align: 'center', color: z ? Q.m : Q.t }); label(c, 'the pin carries ' + d0(W1 + W2) + ' N, balanced or not', W / 2, Y + 68, { size: sz - 2, align: 'center', color: K.MUT }); }
+  }
+  selfslide(node, b.ctl, 'Distance of the 400 N', 23, 18, function (v) { return fmt(Math.max(1, v) / 10, 1) + ' m'; }, function (v) { d1 = Math.max(1, Math.round(v)); draw(); }, function (q) { return 16 - 7 * Math.cos(q * .6 + 1.9); }); slider(b.ctl, 'Weight on the right', 200, 800, 50, 600, function (v) { return d0(v) + ' N'; }, function (v) { W2 = v; draw(); }); node._draw = draw; draw();
+});
 D.register('ex', function (node, d) {
-  var port = D.portrait(), step = d.step || '1a';
-  var u = build(node, {});
-  var bar = step.charAt(0) === '1';
-  var ax = new Axes(u.cv, bar ? { w: port ? 330 : 350, h: port ? 400 : 352,
-                                  padl: 0, padr: 0, padt: 0, padb: 0, fluid: false }
-                              : { w: port ? 440 : 580, h: port ? 300 : 300,
-                                  padl: 0, padr: 0, padt: 0, padb: 0, fluid: false });
-  var c = ax.c;
-
-  function drawBar() {
-    var K = C();
-    /* 75 N striking a 3 m post 30 degrees below the horizontal */
-    var F = 75, r = 3, th = 30 * Math.PI / 180;
-    var ux = Math.cos(th), uy = -Math.sin(th);
-    var dperp = r * Math.cos(th), Fperp = F * Math.cos(th), Falong = F * Math.sin(th);
-    var M = moment(0, 0, 0, r, F * ux, F * uy);
-    var s = new Scene(c, { x: 6, y: 20, w: ax.W - 12, h: ax.H - 56 })
-              .fit(-1.28, -0.18, 1.52, 3.78, 12);
-    var scl = 0.0165;
-
-    c.save(); c.strokeStyle = K.MUT; c.lineWidth = 10; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(s.X(0), s.Y(-0.12)); c.lineTo(s.X(0), s.Y(3.4)); c.stroke(); c.restore();
-    loa(c, s, 0, r, ux, uy, { len: 460, color: K.MUT });
-
-    if (step === '1a' || step === '1c') {
-      dropPerp(c, s, 0, 0, 0, r, ux, uy,
-               { color: K.ORG, label: step === '1a' ? 'd⊥ = 2.6 m' : '2.6 m', size: 13 });
-    }
-    if (step === '1b') {
-      arrow(c, s.X(0), s.Y(r), s.X(Fperp * scl), s.Y(r),
-            { color: K.BLUE, width: 2.5, head: 10, dash: [5, 4] });
-      label(c, 'F⊥ = 65 N', s.X(Fperp * scl / 2), s.Y(r) - 14,
-            { color: K.BLUE, size: 13, plate: true });
-      arrow(c, s.X(0), s.Y(r), s.X(0), s.Y(r - Falong * scl),
-            { color: K.GRN, width: 2.5, head: 10, dash: [5, 4] });
-      label(c, 'F∥ = 37.5 N', s.X(0) - 10, s.Y(r - Falong * scl / 2),
-            { color: K.GRN, size: 12.5, align: 'right', plate: true });
-      c.save(); c.strokeStyle = K.BLUE; c.lineWidth = 1.3; c.setLineDash([3, 3]);
-      c.beginPath(); c.moveTo(s.X(0) + 26, s.Y(0)); c.lineTo(s.X(0) + 26, s.Y(r)); c.stroke();
-      c.restore();
-      label(c, 'r = 3 m', s.X(0) + 32, s.Y(r / 2),
-            { color: K.BLUE, size: 12.5, align: 'left', plate: true });
-    }
-    if (step === '1c') {
-      spin(c, s.X(0), s.Y(0), 29, false, { color: K.VIO, width: 3 });
-      label(c, 'M₀ = −195 N·m', ax.W / 2, ax.H - 30,
-            { color: K.VIO, size: 16, weight: 700 });
-      label(c, 'clockwise → into the page', ax.W / 2, ax.H - 12,
-            { color: K.VIO, size: 12 });
-    } else {
-      label(c, 'M₀ = ' + fmt(Math.abs(M), 0) + ' N·m', ax.W / 2, ax.H - 20,
-            { color: step === '1a' ? K.ORG : K.BLUE, size: 16, weight: 700 });
-    }
-
-    arrow(c, s.X(-ux * F * scl), s.Y(r - uy * F * scl), s.X(0), s.Y(r),
-          { color: K.ACC, width: 3.4, head: 13 });
-    label(c, '75 N', s.X(-ux * F * scl) - 7, s.Y(r - uy * F * scl) - 12,
-          { color: K.ACC, size: 14, align: 'right', plate: true });
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 1.2; c.setLineDash([3, 3]);
-    c.beginPath(); c.moveTo(s.X(0), s.Y(r)); c.lineTo(s.X(0) - 92, s.Y(r)); c.stroke();
-    c.strokeStyle = K.INK; c.setLineDash([]); c.lineWidth = 1.4;
-    c.beginPath(); c.arc(s.X(0), s.Y(r), 32, Math.PI, Math.PI + th); c.stroke(); c.restore();
-    label(c, '30°', s.X(0) - 54, s.Y(r) + 16, { size: 12.5, plate: true });
-
-    pin(c, s.X(0), s.Y(0), 7);
-    label(c, 'point O', s.X(0) + 14, s.Y(0) + 15, { size: 13, align: 'left', color: K.MUT });
-  }
-
-  function drawElbow() {
-    var K = C();
-    /* 780 N, inserting 0.03 m from the axis, 55 degrees to the forearm */
-    var F = 780, r = 0.03, th = 55 * Math.PI / 180;
-    var dperp = r * Math.sin(th), M = F * dperp;
-    var ux = Math.cos(th), uy = Math.sin(th);
-    var s = new Scene(c, { x: 6, y: 6, w: ax.W - 12, h: ax.H - 30 })
-              .fit(-0.048, -0.040, 0.168, 0.066, 12);
-    var scl = 0.000072;
-
-    c.save(); c.strokeStyle = K.MUT; c.lineWidth = 10; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(s.X(0), s.Y(0)); c.lineTo(s.X(0.158), s.Y(0)); c.stroke();
-    c.strokeStyle = K.GRID; c.lineWidth = 9;
-    c.beginPath(); c.moveTo(s.X(0), s.Y(0)); c.lineTo(s.X(-0.038), s.Y(0.060)); c.stroke();
-    c.restore();
-
-    loa(c, s, r, 0, ux, uy, { len: 440, color: K.MUT });
-    var dp = dropPerp(c, s, 0, 0, r, 0, ux, uy, { color: K.ORG });
-    label(c, step === '2a' ? 'd⊥ = 0.0246 m' : 'd⊥', s.X(r * 0.52) - 4, s.Y(dperp * 0.62) - 12,
-          { color: K.ORG, size: 12.5, align: 'right', plate: true });
-
-    if (step === '2b') {
-      spin(c, s.X(0), s.Y(0) - 2, 20, true, { color: K.VIO, width: 3 });
-      label(c, 'M = +19.17 N·m', ax.W / 2, ax.H - 30, { color: K.VIO, size: 16, weight: 700 });
-      label(c, 'check: 780 sin 55° = 639 N, × 0.03 m = 19.17 N·m', ax.W / 2, ax.H - 11,
-            { color: K.MUT, size: 11.5 });
-    } else {
-      label(c, 'd⊥ = r sin 55° = 0.03 × 0.819 = 0.0246 m', ax.W / 2, ax.H - 18,
-            { color: K.ORG, size: 14, weight: 700 });
-    }
-
-    arrow(c, s.X(r), s.Y(0), s.X(r + ux * F * scl), s.Y(uy * F * scl),
-          { color: K.ACC, width: 3.4, head: 13 });
-    label(c, '780 N', s.X(r + ux * F * scl) + 8, s.Y(uy * F * scl) - 11,
-          { color: K.ACC, size: 14, align: 'left', plate: true });
-    c.save(); c.strokeStyle = K.INK; c.lineWidth = 1.4; c.globalAlpha = .85;
-    c.beginPath(); c.arc(s.X(r), s.Y(0), 25, 0, -th, true); c.stroke(); c.restore();
-    label(c, '55°', s.X(r) + 37 * Math.cos(th / 2), s.Y(0) - 37 * Math.sin(th / 2),
-          { size: 12.5, plate: true });
-
-    c.save(); c.strokeStyle = K.MUT; c.lineWidth = 1.2; c.setLineDash([3, 3]);
-    c.beginPath(); c.moveTo(s.X(0), s.Y(0) + 33); c.lineTo(s.X(r), s.Y(0) + 33); c.stroke();
-    c.beginPath(); c.moveTo(s.X(0), s.Y(0) + 28); c.lineTo(s.X(0), s.Y(0) + 38); c.stroke();
-    c.beginPath(); c.moveTo(s.X(r), s.Y(0) + 28); c.lineTo(s.X(r), s.Y(0) + 38); c.stroke();
-    c.restore();
-    label(c, 'r = 0.03 m', s.X(r / 2) + 30, s.Y(0) + 33, { size: 11.5, color: K.MUT, align: 'left' });
-
-    pin(c, s.X(0), s.Y(0), 7);
-    label(c, 'elbow axis', s.X(0) - 14, s.Y(0) + 22, { size: 12.5, align: 'right', color: K.MUT });
-    arrow(c, s.X(0.150), s.Y(0), s.X(0.150), s.Y(-0.030),
-          { color: K.BLUE, width: 2.2, head: 9 });
-    label(c, 'load', s.X(0.150) + 8, s.Y(-0.020), { size: 12, color: K.BLUE, align: 'left' });
-  }
-
-  function draw() { ax.clear(); if (bar) drawBar(); else drawElbow(); }
-  node._draw = draw;
-  draw();
+  var b = fig(node, 660, 560, 430, 470, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 17 : 22, k = p ? 98 : 136, x = W * (d.q === 'a' ? .46 : .52), y = H - (p ? 54 : 58), z = still() ? 4 : s % 5.4; ax.clear(); barEx(c, x, y, k, 30 * DEG, 75, { p: p, sz: sz, dist: d.q === 'a' && z > 1, comp: d.q === 'b' && z > 1, dv: z > 2 ? ' = 2.6 m' : '', side: d.q === 'b' ? 1 : -1 }); if (d.q === 'b' && z > 2) label(c, '65 N', x - (p ? 50 : 66), y - 3 * k + (p ? 48 : 60), { size: sz + 2, align: 'center', color: Q.m }); if (d.q === 'c') { var u = still() ? .4 : (s % 1.8) / 1.8; curl2(c, x, y, p ? 50 : 70, -1, Q.t, p ? 6 : 9); c.save(); c.globalAlpha = .28; c.translate(x, y); c.rotate(.30 * u); steel(c, -(p ? 8 : 11), -3 * k, p ? 16 : 22, 3 * k, 7); c.restore(); label(c, 'clockwise', x + (p ? 66 : 92), y - (p ? 26 : 34), { size: sz + 1, color: Q.t }); label(c, 'into the page', x + (p ? 66 : 92), y, { size: sz - 2, color: K.MUT }); }
+  }, 4);
 });
 
-/* ======================================================================
-   2. RHR — the right-hand rule, both senses side by side
-
-   His slide 6.  Two copies of the same bar with the force reversed, so the
-   only difference on screen is the one that changes the sign.
-   ====================================================================== */
-D.register('rhr', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var ax = new Axes(u.cv, { w: port ? 440 : 560, h: port ? 330 : 300,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: false });
-  var c = ax.c;
-
-  function panel(x0, w, ccw) {
-    var K = C();
-    var s = new Scene(c, { x: x0, y: 26, w: w, h: ax.H - 78 })
-              .fit(-1.35, -1.15, 1.35, 1.35, 10);
-    /* the bar, pivoted at the centre */
-    c.save(); c.strokeStyle = K.MUT; c.lineWidth = 8; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(s.X(-1.1), s.Y(0)); c.lineTo(s.X(1.1), s.Y(0)); c.stroke();
-    c.restore();
-    var fx = 1.0, fy = ccw ? 0.78 : -0.78;
-    arrow(c, s.X(fx), s.Y(0), s.X(fx), s.Y(fy), { color: K.ACC, width: 3.2, head: 12 });
-    label(c, 'F', s.X(fx) + 11, s.Y(fy * 0.6), { color: K.ACC, size: 15, align: 'left' });
-    spin(c, s.X(0), s.Y(0), 30, ccw, { color: K.VIO, width: 2.8 });
-    pin(c, s.X(0), s.Y(0), 7);
-
-    /* the torque vector, seen end-on */
-    var vx = s.X(-0.74), vy = s.Y(0.86), R = 13;
-    c.save();
-    c.strokeStyle = K.VIO; c.lineWidth = 2.2; c.fillStyle = K.VIO;
-    c.beginPath(); c.arc(vx, vy, R, 0, 7); c.stroke();
-    if (ccw) { c.beginPath(); c.arc(vx, vy, 4, 0, 7); c.fill(); }
-    else {
-      c.lineWidth = 2;
-      c.beginPath(); c.moveTo(vx - 8, vy - 8); c.lineTo(vx + 8, vy + 8);
-      c.moveTo(vx + 8, vy - 8); c.lineTo(vx - 8, vy + 8); c.stroke();
-    }
-    c.restore();
-    label(c, ccw ? 'out of the page' : 'into the page', vx + R + 7, vy,
-          { size: 12, align: 'left', color: K.VIO });
-
-    label(c, ccw ? 'Counter-clockwise' : 'Clockwise', x0 + w / 2, 15,
-          { size: 14.5, weight: 700, color: K.INK });
-    label(c, ccw ? 'M is POSITIVE' : 'M is NEGATIVE', x0 + w / 2, ax.H - 32,
-          { size: 15, weight: 700, color: ccw ? K.GRN : K.ACC });
-    label(c, 'thumb ' + (ccw ? 'towards you' : 'away from you'), x0 + w / 2, ax.H - 13,
-          { size: 11.5, color: K.MUT });
-  }
-
-  function draw() {
-    var K = C();
-    ax.clear();
-    var half = ax.W / 2;
-    panel(4, half - 10, true);
-    panel(half + 6, half - 10, false);
-    c.save();
-    c.strokeStyle = K.GRID; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(half, 18); c.lineTo(half, ax.H - 42); c.stroke();
-    c.restore();
-  }
-  node._draw = draw;
-  draw();
+/* ============================================================
+   MUSCLES
+   ============================================================ */
+function armF(c, f, x, y, S, K, Q, p, o) { var q = arm(c, f, x, y, S, { alpha: o.al, ma: o.al }), u = Math.hypot(q.O[0] - q.I[0], q.O[1] - q.I[1]); line(c, [[q.I[0] - (q.O[0] - q.I[0]) * .22, q.I[1] - (q.O[1] - q.I[1]) * .22], [q.O[0] + (q.O[0] - q.I[0]) * .05, q.O[1] + (q.O[1] - q.I[1]) * .05]], K.MUT, 2, [7, 6]); var A = o.A || (p ? 90 : 124); arrow(c, q.I[0], q.I[1], q.I[0] + (q.O[0] - q.I[0]) / u * A, q.I[1] + (q.O[1] - q.I[1]) / u * A, { color: Q.f, width: p ? 7 : 10 }); line(c, [q.e, q.foot], Q.d, p ? 5 : 8); pinD(c, q.e[0], q.e[1], p ? 7 : 10); return q; }
+D.register('muscle', function (node) {
+  var b = fig(node, 660, 570, 430, 480, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, f = still() ? 86 : 86 + 26 * Math.sin(s * .8), S = p ? 600 : 860; ax.clear(); var q = armF(c, f, W * (p ? .18 : .19), H * (p ? .60 : .58), S, K, Q, p, {}), y = q.e[1] + (p ? 92 : 130); arrow(c, q.h[0], q.h[1] + (p ? 18 : 26), q.h[0], q.h[1] + (p ? 84 : 116), { color: Q.l, width: p ? 7 : 10 }); label(c, 'weight', q.h[0] - 14, q.h[1] + (p ? 74 : 100), { size: sz, align: 'right', color: Q.l }); label(c, 'muscle', q.I[0] + (p ? 26 : 40), q.I[1] - (p ? 70 : 96), { size: sz, color: Q.f }); label(c, 'elbow axis', q.e[0] - 4, q.e[1] + (p ? 24 : 32), { size: sz, align: 'center' }); var D_ = (q.h[0] - q.e[0]) / S; span(c, q.e[0], y, q.h[0], y, Q.d); label(c, d0(D_ * 100) + ' cm', (q.e[0] + q.h[0]) / 2, y + (p ? 16 : 20), { size: sz + 1, align: 'center', color: Q.d }); label(c, fmt(q.g.r * 100, 1) + ' cm', q.foot[0] - (p ? 34 : 50), q.foot[1] - (p ? 20 : 26), { size: sz + 1, align: 'center', color: Q.d, plate: true }); label(c, 'the weight’s arm is ' + d0(D_ / q.g.r) + ' times longer', W / 2, H - (p ? 14 : 18), { size: sz, align: 'center', color: K.MUT });
+  }, 0);
 });
-
-
-/* ======================================================================
-   3. EXTINT — the external moment and the internal moment that answers it
-
-   His slide 17, and the idea the rest of the lecture leans on.  Drawn at a
-   real instant of the measured stride (loading response), so the geometry
-   is not an artist's impression: the vector, the joint centres and the
-   moment arm are the recorded ones, and the moment printed is computed
-   from them.
-   ====================================================================== */
-D.register('extint', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var ax = new Axes(u.cv, { w: port ? 440 : 490, h: port ? 440 : 406,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: false });
-  var c = ax.c;
-  var s0 = KIN ? KIN.subs[0] : null;
-
-  function draw() {
-    var K = C();
-    ax.clear();
-    if (!s0) { label(c, 'measured stride unavailable', ax.W / 2, ax.H / 2, { color: K.MUT }); return; }
-    var i = gidx(s0, 10);                        /* loading response */
-    var f = i / s0.ghz * s0.kinfs;
-    var hip = jat(s0, i, 'hipR'), knee = jat(s0, i, 'kneeR'), ank = jat(s0, i, 'ankR');
-    var xs = [hip[0], knee[0], ank[0], s0.cx[i]], ys = [0, hip[1] + 18];
-    var x0 = Math.min.apply(null, xs) - 26, x1 = Math.max.apply(null, xs) + 26;
-    var sc = new Scene(c, { x: 4, y: 20, w: ax.W - 8, h: ax.H - 76 })
-               .fit(x0, -4, x1, hip[1] + 14, 8);
-
-    /* leg only: thigh, shank, foot */
-    c.save();
-    c.strokeStyle = K.INK; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round';
-    var heel = jat(s0, i, 'heelR'), toe = jat(s0, i, 'toeR');
-    [[hip, knee], [knee, ank], [ank, heel], [ank, toe], [heel, toe]].forEach(function (e) {
-      c.beginPath(); c.moveTo(sc.X(e[0][0]), sc.Y(e[0][1])); c.lineTo(sc.X(e[1][0]), sc.Y(e[1][1])); c.stroke();
-    });
-    /* the ground */
-    c.strokeStyle = K.MUT; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(sc.X(x0), sc.Y(0)); c.lineTo(sc.X(x1), sc.Y(0)); c.stroke();
-    c.restore();
-
-    /* the measured force, and its line */
-    var F = Math.hypot(s0.fx[i], s0.fy[i]), fsc = 26 / (s0.mass_kg * 9.81);
-    loa(c, sc, s0.cx[i], s0.cy[i], s0.fx[i], s0.fy[i], { len: ax.H, color: K.MUT });
-    arrow(c, sc.X(s0.cx[i]), sc.Y(s0.cy[i]),
-          sc.X(s0.cx[i] + s0.fx[i] * fsc), sc.Y(s0.cy[i] + s0.fy[i] * fsc),
-          { color: K.ACC, width: 3.4, head: 12 });
-    label(c, 'GRF ' + fmt(F, 0) + ' N', sc.X(s0.cx[i]) - 14, sc.Y(s0.cy[i] + 12),
-          { color: K.ACC, size: 12.5, align: 'right', plate: true });
-
-    /* the knee: moment arm, and the two senses */
-    var arm = grfArm(s0, i, 'knee');
-    dropPerp(c, sc, knee[0], knee[1], s0.cx[i], s0.cy[i], s0.fx[i], s0.fy[i], { color: K.ORG });
-    label(c, 'd⊥ ' + fmt(Math.abs(arm), 1) + ' cm', sc.X(knee[0]) - 18, sc.Y(knee[1]) - 30,
-          { color: K.ORG, size: 12, align: 'right', plate: true });
-    pin(c, sc.X(knee[0]), sc.Y(knee[1]), 6);
-    pin(c, sc.X(hip[0]), sc.Y(hip[1]), 6);
-    pin(c, sc.X(ank[0]), sc.Y(ank[1]), 6);
-
-    var Mint = grfMoment(s0, i, 'knee');          /* internal, extensor positive */
-    var kx = sc.X(knee[0]), ky = sc.Y(knee[1]);
-    spin(c, kx - 52, ky - 6, 18, Mint > 0, { color: K.BLUE, width: 2.8 });
-    spin(c, kx + 52, ky - 6, 18, Mint < 0, { color: K.ACC, width: 2.8 });
-    label(c, 'internal', kx - 52, ky + 20, { color: K.BLUE, size: 11.5, plate: true });
-    label(c, 'external', kx + 52, ky + 20, { color: K.ACC, size: 11.5, plate: true });
-
-    label(c, 'Loading response, ' + s0.subject + ' — measured', ax.W / 2, 12,
-          { size: 12.5, color: K.MUT });
-
-    /* the sentence, spelled out */
-    var y = ax.H - 62;
-    label(c, 'the line passes ' + fmt(Math.abs(arm), 1) + ' cm ' +
-             (arm > 0 ? 'in front of' : 'behind') + ' the knee, so the ground makes an',
-          ax.W / 2, y, { size: 12, color: K.MUT });
-    label(c, 'EXTERNAL ' + (Mint > 0 ? 'FLEXOR' : 'EXTENSOR') + ' moment',
-          ax.W / 2, y + 17, { size: 13.5, color: K.ACC, weight: 700 });
-    label(c, 'and the ' + (Mint > 0 ? 'quadriceps' : 'hamstrings') + ' answer with an',
-          ax.W / 2, y + 36, { size: 12, color: K.MUT });
-    label(c, 'INTERNAL ' + (Mint > 0 ? 'EXTENSOR' : 'FLEXOR') + ' moment of ' +
-             fmt(Math.abs(Mint), 2) + ' N·m/kg',
-          ax.W / 2, y + 53, { size: 13, color: K.BLUE, weight: 700 });
-  }
-  node._draw = draw;
-  draw();
+D.register('elbow5', function (node) {
+  var b = fig(node, 660, 570, 430, 500, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, f = still() ? 80 : bend(s), S = p ? 420 : 560; ax.clear(); var q = armF(c, f, W * (p ? .19 : .20), p ? 190 : 240, S, K, Q, p, { A: p ? 66 : 92 }); /* the same thing without the arm, larger */ var k = p ? 1500 : 2050, e = [W * (p ? .64 : .66), p ? 200 : 250], T = function (z) { return [e[0] + (z[0] - q.g.e[0]) * k, e[1] - (z[1] - q.g.e[1]) * k]; }, I = T(q.g.I), O = T(q.g.O), u = Math.hypot(O[0] - I[0], O[1] - I[1]), v = [(O[0] - I[0]) / u, (O[1] - I[1]) / u], ft = footOf(e, I, v), a = (f * DEG + .04), dr = [Math.sin(a) * .978, Math.cos(a)]; line(c, [e, [e[0] + dr[0] * (p ? 110 : 150), e[1] + dr[1] * (p ? 110 : 150)]], K.INK, p ? 5 : 7); line(c, [[I[0] - v[0] * 60, I[1] - v[1] * 60], [I[0] + v[0] * (p ? 170 : 220), I[1] + v[1] * (p ? 170 : 220)]], K.MUT, 1.8, [7, 6]); arrow(c, I[0], I[1], I[0] + v[0] * (p ? 96 : 130), I[1] + v[1] * (p ? 96 : 130), { color: Q.f, width: p ? 6 : 9 }); line(c, [e, ft], Q.d, p ? 5 : 7); rightA(c, ft, e, v, p ? 10 : 13, Q.d); pinD(c, e[0], e[1], p ? 7 : 10); label(c, 'd', (e[0] + ft[0]) / 2, (e[1] + ft[1]) / 2 - (p ? 16 : 20), { size: sz + 3, align: 'center', color: Q.d, plate: true }); label(c, 'F', I[0] + v[0] * (p ? 112 : 150) + 8, I[1] + v[1] * (p ? 112 : 150), { size: sz + 3, color: Q.f });
+    var y = p ? 372 : 430; [['the same force F', 1, Q.f, ''], ['moment arm d', q.g.r / .052, Q.d, fmt(q.g.r * 100, 1) + ' cm'], ['torque', q.g.r / .052, Q.t, d0(100 * q.g.r / .052) + ' %']].forEach(function (r, i) { meter(c, 14, y + i * (p ? 46 : 52), W - 28, p ? 16 : 18, r[1], r[2], r[0], r[3], sz - 1); });
+  }, 1);
 });
-
-
-/* ======================================================================
-   4. SIGNS — what a moment graph's sign is telling you
-
-   His slide 20.  His own figure is a drawn S-curve with no data behind it;
-   this is the measured knee moment from the same stride used everywhere
-   else in the lecture, with the two sides of zero named.
-   ====================================================================== */
-D.register('signs', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var ax = new Axes(u.cv, { w: port ? 440 : 540, h: port ? 360 : 312,
-                            padl: 58, padr: 14, padt: 20, padb: 66, fluid: false });
-  var c = ax.c;
-  var s0 = KIN ? KIN.subs[0] : null;
-
-  function draw() {
-    var K = C();
-    ax.clear();
-    if (!s0) { label(c, 'measured stride unavailable', ax.W / 2, ax.H / 2, { color: K.MUT }); return; }
-    var m = s0.mom.knee;
-    ax.setRange(0, 100, -0.45, 0.65);
-    /* stance shading, so "which part of the step" is readable off the axis */
-    ax.rect(0, -0.45, s0.stance_pc, 0.65, { fill: K.FILL0 });
-    ax.frame({ grid: true, zero: true,
-               xticks: [0, 20, 40, 60, 80, 100],
-               yticks: [-0.4, -0.2, 0, 0.2, 0.4, 0.6],
-               yfmt: function (v) { return minus(v.toFixed(1)); },
-               xlabel: 'Gait cycle (%)', ylabel: 'Internal knee moment (N·m/kg)', ysize: 13.5 });
-
-    var pts = m.map(function (v, k) { return [k, v]; });
-    /* fill each side of zero in its own colour */
-    function band(sign, col) {
-      c.save(); c.fillStyle = col; c.globalAlpha = .3; c.beginPath();
-      c.moveTo(ax.X(0), ax.Y(0));
-      m.forEach(function (v, k) { c.lineTo(ax.X(k), ax.Y(sign > 0 ? Math.max(0, v) : Math.min(0, v))); });
-      c.lineTo(ax.X(100), ax.Y(0)); c.closePath(); c.fill(); c.restore();
-    }
-    band(1, K.BLUE); band(-1, K.ACC);
-    ax.poly(pts, { color: K.INK, width: 2.6 });
-
-    label(c, 'positive — EXTENSOR', ax.X(30), ax.Y(0.50), { color: K.BLUE, size: 12.5, align: 'left' });
-    label(c, 'the quadriceps are working', ax.X(30), ax.Y(0.50) + 15,
-          { color: K.BLUE, size: 11, align: 'left', weight: 600 });
-    label(c, 'negative — FLEXOR', ax.X(30), ax.Y(-0.29), { color: K.ACC, size: 12.5, align: 'left' });
-    label(c, 'the flexors are working', ax.X(30), ax.Y(-0.29) + 15,
-          { color: K.ACC, size: 11, align: 'left', weight: 600 });
-    label(c, 'stance', ax.X(s0.stance_pc / 2), ax.Y(0.62), { color: K.MUT, size: 11.5 });
-    label(c, 'swing', ax.X((100 + s0.stance_pc) / 2), ax.Y(0.62), { color: K.MUT, size: 11.5 });
-
-    label(c, 'Measured · ' + s0.subject + ' · divided by body mass, so a 55 kg and a 90 kg',
-          ax.W / 2, ax.H - 30, { size: 11, color: K.MUT });
-    label(c, 'subject can be plotted on one axis. Peak here is ' +
-             fmt(Math.max.apply(null, m), 2) + ' N·m/kg = ' +
-             fmt(Math.max.apply(null, m) * s0.mass_kg, 0) + ' N·m.',
-          ax.W / 2, ax.H - 15, { size: 11, color: K.MUT });
-  }
-  node._draw = draw;
-  draw();
-});
-
-/* ======================================================================
-   5. LEVER — adding torques about one axis
-
-   His slides 2 and 7.  A plank on a fulcrum with a weight either side.
-   The plank tilts in proportion to the net moment, so balance is something
-   you can see as well as read, and the pin force is printed underneath to
-   make the point that balancing the moments does nothing whatever to
-   relieve the joint.
-   ====================================================================== */
-D.register('lever', function (node, d) {
-  var port = D.portrait(), still = !!d.still;
-  var u = build(node, {});
-  var S = { d1: 1.8, d2: 1.2, W2: 600 };
-  var W1 = 400;                                  /* N, the left-hand weight */
-  var L = 2.3;                                   /* half-plank, metres */
-
-  var ax = new Axes(u.cv, { w: still ? (port ? 440 : 560) : (port ? 460 : 820),
-                            h: still ? (port ? 330 : 340) : (port ? 470 : 400),
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: !still });
-  var c = ax.c;
-
-  function draw() {
-    var K = C();
-    ax.clear();
-    var M1 = W1 * S.d1, M2 = -S.W2 * S.d2, net = M1 + M2;
-    var tilt = Math.max(-0.16, Math.min(0.16, net / 2600));   /* radians, for show */
-    var ct = Math.cos(tilt), st = Math.sin(tilt);
-
-    var s = new Scene(c, { x: 4, y: 16, w: ax.W - 8, h: ax.H - (still ? 78 : 92) })
-              .fit(-L - 0.35, -0.72, L + 0.35, 1.05, 8);
-
-    function on(x) { return [x * ct, x * st]; }   /* a point on the tilted plank */
-
-    /* fulcrum */
-    c.save();
-    c.fillStyle = K.MUT;
-    c.beginPath();
-    c.moveTo(s.X(0), s.Y(0)); c.lineTo(s.X(-0.32), s.Y(-0.62)); c.lineTo(s.X(0.32), s.Y(-0.62));
-    c.closePath(); c.fill();
-    c.strokeStyle = K.MUT; c.lineWidth = 2.5;
-    c.beginPath(); c.moveTo(s.X(-0.55), s.Y(-0.64)); c.lineTo(s.X(0.55), s.Y(-0.64)); c.stroke();
-    /* plank */
-    var a = on(-L), b = on(L);
-    c.strokeStyle = K.INK; c.lineWidth = 11; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(s.X(a[0]), s.Y(a[1])); c.lineTo(s.X(b[0]), s.Y(b[1])); c.stroke();
-    c.restore();
-
-    function weight(x, W, col, nm) {
-      /* the load arrives from above and lands on the plank, so the arrow's
-         length is the weight and the space above the plank is used */
-      var p = on(x), sc = 0.00105, top = p[1] + 0.07 + W * sc;
-      arrow(c, s.X(p[0]), s.Y(top), s.X(p[0]), s.Y(p[1] + 0.07),
-            { color: col, width: 3.2, head: 11 });
-      label(c, nm + ' = ' + fmt(W, 0) + ' N', s.X(p[0]), s.Y(top) - 12,
-            { color: col, size: 13, plate: true });
-      /* the moment arm, measured horizontally from the axis */
-      c.save();
-      c.strokeStyle = col; c.lineWidth = 1.4; c.setLineDash([4, 3]); c.globalAlpha = .9;
-      var yr = x < 0 ? -0.26 : -0.44;
-      c.beginPath(); c.moveTo(s.X(0), s.Y(yr)); c.lineTo(s.X(p[0]), s.Y(yr)); c.stroke();
-      c.beginPath(); c.moveTo(s.X(p[0]), s.Y(yr + 0.05)); c.lineTo(s.X(p[0]), s.Y(yr - 0.05)); c.stroke();
-      c.restore();
-      label(c, fmt(Math.abs(x), 2) + ' m', s.X(p[0] / 2), s.Y(yr) + 14,
-            { color: col, size: 12, plate: true });
-    }
-    weight(-S.d1, W1, K.BLUE, 'W₁');
-    weight(S.d2, S.W2, K.ORG, 'W₂');
-    pin(c, s.X(0), s.Y(0), 7);
-
-    /* the numbers */
-    var bal = Math.abs(net) < 12;
-    var y = ax.H - (still ? 58 : 70), fs = still ? 13 : 15;
-    label(c, 'M₁ = +' + fmt(M1, 0) + ' N·m', ax.W * 0.21, y, { color: K.BLUE, size: fs, weight: 700 });
-    label(c, 'M₂ = ' + mfmt(M2) + ' N·m', ax.W * 0.5, y, { color: K.ORG, size: fs, weight: 700 });
-    label(c, 'ΣM = ' + mfmt(net) + ' N·m', ax.W * 0.79, y,
-          { color: bal ? K.GRN : K.VIO, size: fs, weight: 700 });
-    label(c, bal ? 'balanced — no tendency to rotate'
-                 : (net > 0 ? 'turns counter-clockwise' : 'turns clockwise'),
-          ax.W / 2, y + 21, { color: bal ? K.GRN : K.VIO, size: fs - 2 });
-    label(c, 'The pin carries W₁ + W₂ = ' + fmt(W1 + S.W2, 0) +
-             ' N whether it balances or not.',
-          ax.W / 2, y + 41, { color: K.MUT, size: fs - 2.5 });
-  }
-
-  if (!still) {
-    u.ctl.className = 'ictls g2';
-    var s1 = slider(u.ctl, 'W₁ at', 0.2, 2.3, 0.05, S.d1,
-                    function (v) { return fmt(v, 2) + ' m'; },
-                    function (v) { S.d1 = v; draw(); });
-    var s2 = slider(u.ctl, 'W₂ at', 0.2, 2.3, 0.05, S.d2,
-                    function (v) { return fmt(v, 2) + ' m'; },
-                    function (v) { S.d2 = v; draw(); });
-    var s3 = slider(u.ctl, 'W₂ weight', 100, 1200, 10, S.W2,
-                    function (v) { return fmt(v, 0) + ' N'; },
-                    function (v) { S.W2 = v; draw(); });
-    s1.quiet(S.d1); s2.quiet(S.d2); s3.quiet(S.W2);
-    var rd = readout(u.ctl);
-    rd.innerHTML = 'W₁ is fixed at <b>400 N</b>. Balance is <b>W₁d₁ = W₂d₂</b> — a product, ' +
-      'so halving a distance exactly doubles the weight it takes. Find a balance with very ' +
-      'unequal weights and read the distance ratio: that is the lever’s mechanical advantage, ' +
-      'and the same number turns up as a muscle’s effective mechanical advantage later on.';
-  }
-
-  node._draw = draw;
-  draw();
-});
-
-/* ======================================================================
-   6. ELBOW — the biceps through the range
-
-   His slides 5, 11, 12, 13 and 14, made continuous.
-
-   The model is deliberately the simplest one that shows the effect: the
-   tendon is a straight line from a point on the humerus to its insertion
-   r = 3 cm from the elbow axis, so the moment arm is r sin(theta) where
-   theta is the angle between tendon and forearm.  That is exactly the
-   geometry his figure draws.
-
-   Its one real failure is stated on the figure rather than hidden: a
-   straight line sends the moment arm to zero at full extension, whereas a
-   real biceps tendon is held off the joint by the radial tuberosity and
-   keeps about 1.5 to 2 cm there.  The shape of the curve is right from
-   about 20 degrees of flexion upwards; treat the ends as the model, not
-   the man.
-   ====================================================================== */
 D.register('elbow', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var S = { phi: 90, F: 780, load: 0 };
-  var R_INS = 0.03;              /* insertion, metres from the axis */
-  var A_ORG = 0.30;              /* effective origin, metres up the humerus */
-  var R_HAND = 0.32;             /* hand, metres from the axis */
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1070, h: port ? 580 : 430,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  /* ---- the geometry, in one place so figure and curve cannot disagree -- */
-  function geom(phiDeg) {
-    var p = phiDeg * Math.PI / 180;
-    var ux = Math.sin(p), uy = -Math.cos(p);          /* along the forearm */
-    var ins = [R_INS * ux, R_INS * uy];
-    var org = [0, A_ORG];
-    var tx = org[0] - ins[0], ty = org[1] - ins[1];
-    var tm = Math.hypot(tx, ty);
-    var cth = (tx * ux + ty * uy) / tm;
-    var th = Math.acos(Math.max(-1, Math.min(1, cth)));
-    var dperp = R_INS * Math.sin(th);
-    return { p: p, ux: ux, uy: uy, ins: ins, org: org, tx: tx / tm, ty: ty / tm,
-             th: th, d: dperp };
-  }
-  function torque(phiDeg) { return S.F * geom(phiDeg).d; }
-  function loadArm(phiDeg) { return R_HAND * Math.abs(Math.sin(phiDeg * Math.PI / 180)); }
-  function needed(phiDeg) {
-    var g = geom(phiDeg);
-    return g.d > 1e-4 ? S.load * loadArm(phiDeg) / g.d : Infinity;
-  }
-
-  function draw() {
-    var K = C();
-    ax.clear();
-    var stack = port;
-    var split = stack ? ax.H * 0.52 : ax.W * 0.47;
-    var g = geom(S.phi);
-
-    /* ------------------------- the arm ------------------------------- */
-    var box = stack ? { x: 6, y: 2, w: ax.W - 12, h: split - 6 }
-                    : { x: 2, y: 6, w: split - 8, h: ax.H - 26 };
-    var s = new Scene(c, box).fit(-0.085, -0.355, 0.365, 0.355, 8);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    /* humerus and forearm */
-    c.save();
-    c.strokeStyle = K.GRID; c.lineWidth = 11; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(s.X(0), s.Y(0)); c.lineTo(s.X(0), s.Y(A_ORG + 0.02)); c.stroke();
-    c.strokeStyle = K.MUT; c.lineWidth = 11;
-    c.beginPath(); c.moveTo(s.X(0), s.Y(0));
-    c.lineTo(s.X(R_HAND * g.ux), s.Y(R_HAND * g.uy)); c.stroke();
-    c.restore();
-
-    /* the tendon's line of action, and the muscle */
-    loa(c, s, g.ins[0], g.ins[1], g.tx, g.ty, { len: Math.max(box.w, box.h), color: K.MUT });
-    c.save();
-    c.strokeStyle = K.ACC; c.lineWidth = 4.5; c.lineCap = 'round'; c.globalAlpha = .45;
-    c.beginPath(); c.moveTo(s.X(g.org[0]), s.Y(g.org[1]));
-    c.lineTo(s.X(g.ins[0]), s.Y(g.ins[1])); c.stroke(); c.restore();
-    arrow(c, s.X(g.ins[0]), s.Y(g.ins[1]),
-          s.X(g.ins[0] + g.tx * 0.11), s.Y(g.ins[1] + g.ty * 0.11),
-          { color: K.ACC, width: 3.2, head: 12 });
-    label(c, fmt(S.F, 0) + ' N', s.X(g.ins[0] + g.tx * 0.11) + 8,
-          s.Y(g.ins[1] + g.ty * 0.11) - 10, { color: K.ACC, size: 13, align: 'left', plate: true });
-
-    /* the moment arm */
-    dropPerp(c, s, 0, 0, g.ins[0], g.ins[1], g.tx, g.ty, { color: K.ORG });
-    label(c, 'd⊥ = ' + fmt(g.d * 100, 2) + ' cm',
-          s.X(g.ins[0] * 0.5) - 6, s.Y(g.ins[1] * 0.5) - 16,
-          { color: K.ORG, size: 12.5, align: 'right', plate: true });
-
-    /* the load, if any */
-    if (S.load > 0) {
-      var hx = R_HAND * g.ux, hy = R_HAND * g.uy, lsc = 0.0013;
-      arrow(c, s.X(hx), s.Y(hy), s.X(hx), s.Y(hy - S.load * lsc),
-            { color: K.BLUE, width: 2.8, head: 10 });
-      label(c, fmt(S.load, 0) + ' N', s.X(hx) + 8, s.Y(hy - S.load * lsc / 2),
-            { color: K.BLUE, size: 12.5, align: 'left', plate: true });
-      c.save();
-      c.strokeStyle = K.BLUE; c.lineWidth = 1.3; c.setLineDash([4, 3]);
-      c.beginPath(); c.moveTo(s.X(0), s.Y(hy)); c.lineTo(s.X(hx), s.Y(hy)); c.stroke();
-      c.restore();
-      label(c, fmt(loadArm(S.phi) * 100, 1) + ' cm', s.X(hx / 2), s.Y(hy) - 12,
-            { color: K.BLUE, size: 11.5, plate: true });
-    }
-
-    /* the angle at the insertion, and the joint */
-    c.save(); c.strokeStyle = K.INK; c.lineWidth = 1.3; c.globalAlpha = .8;
-    var a0 = Math.atan2(-g.uy, g.ux), a1 = Math.atan2(-g.ty, g.tx);
-    c.beginPath(); c.arc(s.X(g.ins[0]), s.Y(g.ins[1]), 24, a0, a1, true); c.stroke();
-    c.restore();
-    label(c, 'θ ' + fmt(g.th * 180 / Math.PI, 0) + '°',
-          s.X(g.ins[0]) + 36 * Math.cos((a0 + a1) / 2),
-          s.Y(g.ins[1]) + 36 * Math.sin((a0 + a1) / 2), { size: 12, plate: true });
-    pin(c, s.X(0), s.Y(0), 7);
-    label(c, 'elbow', s.X(0) - 13, s.Y(0) + 15, { size: 12, align: 'right', color: K.MUT });
-    label(c, fmt(S.phi, 0) + '° of flexion', box.x + box.w / 2, box.y + 14,
-          { size: 13, color: K.MUT });
-    c.restore();
-
-    /* ------------------------ the curve ------------------------------ */
-    var px = stack ? 0 : split, py = stack ? split : 0;
-    var pw = stack ? ax.W : ax.W - split, ph = stack ? ax.H - split : ax.H;
-    var a2 = sub(ax, px + 66, py + 22, ax.W - (px + pw) + 16, ax.H - (py + ph) + 92);
-    var showF = S.load > 0;
-    var ymax = showF ? 1600 : Math.max(26, S.F * R_INS * 1.12);
-    a2.setRange(0, 150, 0, ymax);
-    var yt = showF ? [0, 400, 800, 1200, 1600]
-                   : axisTicks(0, ymax);
-    a2.frame({ grid: true, xticks: [0, 30, 60, 90, 120, 150],
-               yticks: yt,
-               xlabel: 'Elbow flexion (°)',
-               ylabel: showF ? 'Muscle force needed (N)' : 'Joint torque (N·m)',
-               ysize: 14, ylabelx: px + 15 });
-
-    var pts = [], i;
-    for (i = 0; i <= 150; i += 1.5) pts.push([i, showF ? Math.min(needed(i), ymax * 1.4) : torque(i)]);
-    a2.poly(pts, { color: showF ? K.BLUE : K.VIO, width: 2.8 });
-    var here = showF ? needed(S.phi) : torque(S.phi);
-    c.save();
-    c.strokeStyle = K.MUT; c.lineWidth = 1.2; c.setLineDash([4, 4]);
-    c.beginPath(); c.moveTo(a2.X(S.phi), a2.Y(0)); c.lineTo(a2.X(S.phi), a2.Y(Math.min(here, ymax)));
-    c.stroke(); c.restore();
-    a2.dots([[S.phi, Math.min(here, ymax)]], { color: showF ? K.BLUE : K.VIO, r: 5 });
-    label(c, (showF ? fmt(Math.min(here, 99999), 0) + ' N' : fmt(here, 1) + ' N·m'),
-          a2.X(S.phi) + (S.phi > 100 ? -10 : 10), a2.Y(Math.min(here, ymax)) - 14,
-          { color: showF ? K.BLUE : K.VIO, size: 13.5, weight: 700,
-            align: S.phi > 100 ? 'right' : 'left', plate: true });
-
-    /* Axes.frame puts the x label at the very foot of the canvas, so the
-       model note has to sit above it rather than share the line */
-    label(c, 'Straight-line tendon model: d⊥ = r sin θ. A real biceps tendon is held off the joint by the',
-          ax.W / 2, ax.H - 46, { size: 11.5, color: K.MUT });
-    label(c, 'radial tuberosity and keeps 1.5–2 cm of moment arm even at full extension.',
-          ax.W / 2, ax.H - 30, { size: 11.5, color: K.MUT });
-  }
-
-  u.ctl.className = 'ictls g2';
-  var sP = slider(u.ctl, 'Elbow flexion', 0, 150, 1, S.phi,
-                  function (v) { return fmt(v, 0) + '°'; },
-                  function (v) { S.phi = v; draw(); });
-  var sF = slider(u.ctl, 'Muscle force', 100, 1200, 10, S.F,
-                  function (v) { return fmt(v, 0) + ' N'; },
-                  function (v) { S.F = v; draw(); });
-  var sL = slider(u.ctl, 'Load in the hand', 0, 120, 5, S.load,
-                  function (v) { return v > 0 ? fmt(v, 0) + ' N' : 'none'; },
-                  function (v) { S.load = v; draw(); });
-  sP.quiet(S.phi); sF.quiet(S.F); sL.quiet(S.load);
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'With no load the right-hand panel is the <b>torque this muscle force can make</b> ' +
-    'at each joint angle — the same 780 N doing very different work. Add a load and the panel ' +
-    'switches to the <b>muscle force the load demands</b>: two moment arms are now changing at ' +
-    'once, and their ratio is the effective mechanical advantage.';
-
-  node._draw = draw;
-  draw();
+  var b = fig(node, 1180, 500, 430, 730), ax = b.ax, f = 80, m = 'a', F = 780;
+  function T(x) { return F * geo(x).r; } function L(x) { var g = geo(x), a = x * DEG + .04; return 49 * (Math.sin(a) * .345) / g.r; }
+  function draw() { var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, A = m === 'a', g = A ? T : L, hi = A ? 45 : 600; ax.clear(); var q = armF(c, f, p ? 110 : 190, p ? 206 : 300, p ? 500 : 800, K, Q, p, { A: (p ? 90 : 130) * (A ? 1 : Math.max(.12, L(f) / 450)) }); if (!A) { arrow(c, q.h[0], q.h[1] + 20, q.h[0], q.h[1] + (p ? 66 : 92), { color: Q.l, width: p ? 6 : 9 }); label(c, '49 N', q.h[0] + 12, q.h[1] + (p ? 58 : 82), { size: sz, color: Q.l }); } label(c, 'd = ' + fmt(q.g.r * 100, 1) + ' cm', p ? 14 : 30, p ? 332 : H - 26, { size: sz + 1, color: Q.d }); label(c, 'elbow ' + deg(f), p ? W - 14 : 330, p ? 332 : H - 26, { size: sz + 1, align: p ? 'right' : 'left' });
+    part(ax, p ? 50 : 700, p ? 410 : 70, W - (p ? 12 : 24), H - (p ? 54 : 62), 5, 135, 0, hi); ax.frame({ grid: true, xticks: [10, 40, 70, 100, 130], yticks: A ? [0, 10, 20, 30, 40] : [0, 200, 400, 600], xlabel: 'Elbow bend (°)', yfmt: d0 }); label(c, A ? 'torque of a muscle force of 780 N (N·m)' : 'muscle force that holds 5 kg (N)', p ? 12 : 660, p ? 380 : 34, { size: p ? 16 : 19, color: A ? Q.t : Q.f }); curve(ax, g, 6, 134, { color: A ? Q.t : Q.f, width: 5 }); line(c, [[ax.X(f), ax.Y(0)], [ax.X(f), ax.Y(g(f))]], K.MUT, 1.6, [5, 4]); dot(c, ax.X(f), ax.Y(g(f)), 9, A ? Q.t : Q.f); label(c, d0(g(f)) + (A ? ' N·m' : ' N'), W - 24, p ? 402 : 34, { size: sz + 6, align: 'right', color: A ? Q.t : Q.f }); }
+  selfslide(node, b.ctl, 'Elbow bend', 128, 74, function (v) { return d0(6 + v) + '°'; }, function (v) { f = 6 + v; draw(); }, function (q) { return 64 - 60 * Math.cos(q * .6 + 1.75); }); keepOut(seg(ctlRow(b.ctl), [['a', 'Same force, what torque?'], ['b', 'Hold 5 kg, what force?']], 'a', function (v) { m = v; draw(); })); node._draw = draw; draw();
+});
+/* the example problem: 780 N at 55°, inserted 3 cm from the axis */
+function fbd(c, x, y, k, o) { var K = C(), Q = QT(), p = o.p, sz = o.sz, th = 55 * DEG, I = [x + .03 * k, y], v = [-Math.cos(th), -Math.sin(th)], A = o.A, f = footOf([x, y], I, v); line(c, [[x, y], [x + .03 * k + (p ? 90 : 160), y]], K.INK, p ? 7 : 10); line(c, [[I[0] - v[0] * (p ? 40 : 60), I[1] - v[1] * (p ? 40 : 60)], [I[0] + v[0] * (A + 40), I[1] + v[1] * (A + 40)]], K.MUT, 1.8, [7, 6]); if (o.d) { line(c, [[x, y], f], Q.d, p ? 6 : 8); rightA(c, f, [x, y], v, p ? 12 : 16, Q.d); subt(c, ['d', '⊥'], (x + f[0]) / 2 - (p ? 6 : 10), (y + f[1]) / 2 - (p ? 18 : 24), { size: sz + 3, align: 'right', color: Q.d }); if (o.dv) label(c, '0.0246 m', (x + f[0]) / 2 - (p ? 4 : 8), (y + f[1]) / 2 + (p ? 6 : 6), { size: sz, align: 'right', color: Q.d, plate: true }); } arrow(c, I[0], I[1], I[0] + v[0] * A, I[1] + v[1] * A, { color: Q.f, width: p ? 8 : 12 }); label(c, '780 N', I[0] + v[0] * A + (p ? 14 : 20), I[1] + v[1] * A + 6, { size: sz + 4, color: Q.f }); bow(c, I[0], I[1], p ? 38 : 54, Math.PI, Math.PI - th, K.INK, 2.4, false); label(c, '55°', I[0] - (p ? 52 : 74), I[1] - (p ? 22 : 30), { size: sz + 2, align: 'center', plate: true }); pinD(c, x, y, p ? 10 : 14); var yy = y + (p ? 30 : 42); span(c, x, yy, I[0], yy, K.INK); label(c, '0.03 m', (x + I[0]) / 2, yy + (p ? 20 : 26), { size: sz + 1, align: 'center' }); return { I: I, f: f }; }
+D.register('biceps', function (node, d) {
+  var b = fig(node, 660, 570, 430, 480, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, z = still() ? 5 : s % 6; ax.clear(); if (!d.q) { var S = p ? 380 : 480, q = armF(c, 92, W * .30, p ? 160 : 196, S, K, Q, p, { A: p ? 58 : 78 }); ring(c, q.e[0] + 12, q.e[1] - 6, p ? 40 : 54, K.ACC, 2.5); label(c, 'free body diagram', 12, p ? 236 : 288, { size: sz, color: K.MUT }); fbd(c, W * .36, H - (p ? 78 : 96), p ? 3300 : 4600, { p: p, sz: sz, A: p ? 128 : 170, d: true }); return; }
+    fbd(c, W * .34, H * .66, p ? 4600 : 6600, { p: p, sz: sz, A: p ? 190 : 270, d: z > .8, dv: d.q === 'a' && z > 1.6 || d.q === 'b' }); if (d.q === 'b' && z > 1.4) { curl2(c, W * .34, H * .66, p ? 60 : 84, 1, Q.t, p ? 6 : 9, .1); label(c, '+19.17 N·m', W - 12, H * .66 - (p ? 60 : 84), { size: sz + 8, align: 'right', color: Q.t }); label(c, 'counterclockwise', W - 12, H * .66 - (p ? 30 : 46), { size: sz, align: 'right', color: Q.t }); }
+  }, 5);
+});
+/* crouching puts the ground force further from the knee */
+D.register('ema', function (node) {
+  var b = fig(node, 660, 570, 430, 490, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, u = still() ? .36 : .5 - .5 * Math.cos(s * 1.1), S = p ? 170 : 214, gy = p ? 336 : 410, x = W * (p ? .34 : .34); ax.clear(); ground(c, 8, W - 8, gy, K); var P = who(c, 'squat', u * .5, x, gy, S), g = P('com')[0], k = P('kr'), A = p ? 150 : 200; line(c, [[g, gy], [g, gy - 1.85 * S]], K.MUT, 1.8, [7, 6]); arrow(c, g, gy, g, gy - A * .62, { color: Q.l, width: p ? 7 : 10 }); line(c, [[g, k[1]], k], Q.d, p ? 5 : 7); pinD(c, k[0], k[1], p ? 7 : 9); label(c, 'ground reaction force', g - 12, gy - (p ? 16 : 18), { size: p ? 14 : 17, align: 'right', color: Q.l, plate: true }); var Lb = Math.max(0, (k[0] - g) / S), X = p ? 14 : 14, y = p ? 398 : 482; var x2 = W * .60; if (!p) { label(c, 'The further the force is', x2, 60, { size: sz, color: K.INK }); label(c, 'from the joint, the harder', x2, 88, { size: sz, color: K.INK }); label(c, 'the muscle has to pull', x2, 116, { size: sz, color: K.INK }); } meter(c, X, y, W - 28, p ? 18 : 20, Lb / .30, Q.d, 'moment arm of the ground force at the knee', d0(Lb * 100) + ' cm', p ? 14.5 : sz - 1); meter(c, X, y + (p ? 52 : 58), W - 28, p ? 18 : 20, Lb / .30, Q.f, 'force of the quadriceps, each leg', fmt(Lb * .5 / .045, 1) + ' × body weight', p ? 14.5 : sz - 1);
+  }, 1);
 });
 
-/* ======================================================================
-   7. GRFV — the measured force vector, and the moment it makes
-
-   His slides 18, 21 and 22, with his diagrams replaced by the recording.
-
-   Everything on the left panel is measured: the joint centres are markers
-   at 60 Hz, the arrow is the force plate at 960 Hz drawn from the measured
-   centre of pressure, and the moment arm is the perpendicular from the
-   chosen joint centre onto that line, measured off the figure.  The number
-   printed is F * d_perp, computed each frame, and the curve on the right
-   is that same calculation swept through stance.
-
-   The second trace is the authors' own inverse-dynamics result for the
-   same trial.  Where the two agree, the ground is the whole story; where
-   they part company, the limb's own weight and acceleration are the rest
-   of it, and that difference is the argument for inverse dynamics.
-   ====================================================================== */
+/* ============================================================
+   A MEASURED STRIDE, with the force of the ground on it
+   ============================================================ */
+var KN = window.KIN15 || { j: [], subs: [] }, GN = ['s16', 's15'], IX = {}; KN.j.forEach(function (n, i) { IX[n] = i; });
+var JT = { ank: ['ankR', 'ar', 'ankle', 'plantarflexor', 'dorsiflexor'], knee: ['kneeR', 'kr', 'knee', 'extensor', 'flexor'], hip: ['hipR', 'hrp', 'hip', 'extensor', 'flexor'] };
+function mk(S, name, u) { var f = u * S.cycle_s * S.kinfs, a = Math.min(S.nf - 2, Math.floor(f)), w = Math.min(1, f - a), k = IX[name], g = function (i, q) { return S.p[(i * KN.j.length + k) * 2 + q]; }; return [g(a, 0) * (1 - w) + g(a + 1, 0) * w, g(a, 1) * (1 - w) + g(a + 1, 1) * w]; }
+function grfAt(S, u) { var i = Math.round(u * S.cycle_s * S.ghz); if (i >= S.ng || u < 0) return null; var F = Math.hypot(S.fx[i], S.fy[i]); return F < .06 * S.mass_kg * G ? null : { fx: S.fx[i], fy: S.fy[i], F: F, cx: S.cx[i], bw: F / S.mass_kg / G }; }
+/* moment arm in cm: positive when the line passes in front of the joint. And the internal moment from the ground alone, N·m per kg */
+function armAt(S, u, j) { var g = grfAt(S, u); if (!g) return 0; var q = mk(S, JT[j][0], u); return (g.cx + q[1] * g.fx / g.fy - q[0]) * g.fy / g.F; }
+function mGrf(S, u, j) { var g = grfAt(S, u); return g ? armAt(S, u, j) / 100 * g.F / S.mass_kg * (j === 'knee' ? -1 : 1) : 0; }
+/* the walker with the force under the foot. Gives the points; the line goes through the same part of the foot as in the measurement */
+function gstep(c, u, x, gy, Sc, o) { o = o || {}; var S = KN.subs[0], K = C(), Q = QT(), P = who(c, 's16', u, x, gy, Sc, { alpha: o.al }), g = grfAt(S, u), R = { P: P, g: g }; if (!g) return R; var h = mk(S, 'heelR', u), t = mk(S, 'toeR', u), f = (g.cx - h[0]) / (t[0] - h[0]), e = P('er'), a = P('or'), cx = e[0] + (a[0] - e[0]) * f, v = [g.fx / g.F, -g.fy / g.F], L = o.L || .55 * Sc; R.c = [cx, gy]; R.v = v; line(c, [[cx, gy], [cx + v[0] * Sc * 1.75, gy + v[1] * Sc * 1.75]], K.MUT, o.p ? 1.8 : 2.2, [8, 6]); arrow(c, cx, gy, cx + v[0] * L * g.bw, gy + v[1] * L * g.bw, { color: Q.f, width: o.w || (o.p ? 6 : 9) }); return R; }
+function phaseOf(u) { u *= 100; return u < 2 ? 'initial contact' : u < 12 ? 'loading response' : u < 31 ? 'midstance' : u < 50 ? 'terminal stance' : u < 61 ? 'preswing' : 'swing'; }
+D.register('inv', function (node) {
+  var b = fig(node, 660, 570, 430, 510, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, z = still() ? 5 : s % 7, u = .42, S = p ? 236 : 304, gy = H - (p ? 40 : 46), x = W * (p ? .30 : .30), SB = KN.subs[0]; ax.clear(); ground(c, 8, W * .60, gy, K); var r = gstep(c, u, x, gy, S, { p: p, L: .4 * S }), P = r.P; label(c, 'force plate', x + (p ? 12 : 20), gy + (p ? 26 : 30), { size: sz - 1, color: Q.f }); [['ank', 'ar', '1'], ['knee', 'kr', '2'], ['hip', 'hrp', '3']].forEach(function (j, i) { if (z < 1 + i * 1.4) return; var q = P(j[1]), M = SB.mom[j[0]][42] * SB.mass_kg, X = W * .60, y = q[1] - (i === 0 ? (p ? 10 : 16) : 0); if (i) { var a = P(i === 1 ? 'ar' : 'kr'); line(c, [a, q], '#fbbf24', p ? 5 : 7); } else line(c, [P('er'), q, P('or')], '#fbbf24', p ? 4 : 6); pinD(c, q[0], q[1], p ? 8 : 11); curl2(c, q[0], q[1], p ? 24 : 32, (j[0] === 'knee' ? M > 0 : M < 0) ? 1 : -1, Q.m, p ? 4 : 6, 0); line(c, [[q[0] + (p ? 26 : 36), q[1]], [X - 8, y]], K.MUT, 1.4, [4, 4]); label(c, j[2] + '  ' + JT[j[0]][2], X, y - (p ? 10 : 13), { size: sz + 1, color: Q.m, plate: true }); label(c, d0(Math.abs(M)) + ' N·m ' + (M > 0 ? JT[j[0]][3] : JT[j[0]][4]), X, y + (p ? 13 : 16), { size: p ? 14 : 18, plate: true }); });
+  }, 5);
+});
+D.register('extint', function (node) {
+  var b = fig(node, 660, 570, 430, 500, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 17 : 22, k = still() ? 2 : Math.floor(s / 2.8) % 3, u = .115, S = p ? 440 : 520, gy = H - (p ? 30 : 34), x = W * .50; ax.clear(); c.save(); c.beginPath(); c.rect(0, p ? 74 : 84, W, H); c.clip(); ground(c, 8, W - 8, gy, K); var r = gstep(c, u, x, gy, S, { p: p, L: .30 * S }), P = r.P, q = P('kr'), h = P('hrp'), f = footOf(q, r.c, r.v); line(c, [q, f], Q.d, p ? 5 : 7); if (k !== 0) { var t_ = Math.atan2(q[1] - h[1], q[0] - h[0]), mq = function (o, x, y) { return [o[0] + (Math.cos(t_) * x + Math.sin(t_) * y) * S, o[1] + (Math.sin(t_) * x - Math.cos(t_) * y) * S]; }, an_ = P('ar'), tz = Math.atan2(an_[1] - q[1], an_[0] - q[0]), ms = function (x, y) { return [q[0] + (Math.cos(tz) * x + Math.sin(tz) * y) * S, q[1] + (Math.sin(tz) * x - Math.cos(tz) * y) * S]; }; flesh(c, function (z) { belly3(z, [mq(h, -.01, .035), mq(h, .11, .056), mq(h, .23, .046), mq(q, -.015, .046), ms(.05, .020)], .034 * S, { rest: .27 * S, t0: .05, t1: .30, tw: .010 * S }); }, function (z) { P.again(z); }, function (z) { P.again(z, 'armr'); }); } pinD(c, q[0], q[1], p ? 10 : 13); c.restore(); if (k !== 1) curl2(c, q[0], q[1], p ? 52 : 66, -1, Q.f, p ? 7 : 10, Math.PI); if (k !== 0) curl2(c, q[0], q[1], p ? 52 : 66, 1, Q.m, p ? 7 : 10, 0); label(c, k === 1 ? 'Internal moment' : k === 0 ? 'External moment' : 'External = internal', W / 2, p ? 18 : 22, { size: sz + 4, align: 'center', color: k === 1 ? Q.m : k === 0 ? Q.f : K.INK }); label(c, k === 1 ? 'the quadriceps hold the knee: extensor' : k === 0 ? 'the ground force bends the knee: flexor' : 'equal and opposite while nothing accelerates', W / 2, p ? 46 : 56, { size: sz - 2, align: 'center', color: K.MUT });
+  }, 0);
+});
+var EV = { a: [[.015, 'Initial HC', 'heel transient'], [.05, 'HC', ''], [.12, 'Foot-Flat', ''], [.30, 'Mid-stance', '']], b: [[.47, 'Heel-off', ''], [.575, 'Toe-off', '']], c: [[.015, 'initial contact', ''], [.12, 'early stance', ''], [.40, 'after midstance', '']] };
+function sideTag(c, R, u, p, sz, which, wide_) { var S = KN.subs[0], Q = QT(), K = C(); which.forEach(function (j) { var q = R.P(JT[j][1]), a = armAt(S, u, j), z = Math.abs(a) < .7, f = footOf(q, R.c, R.v); line(c, [q, f], Q.d, p ? 4 : 5); pinD(c, q[0], q[1], p ? 7 : 9); label(c, JT[j][2] + ': ' + (z ? 'on it' : a > 0 ? 'in front' : 'behind'), q[0] + (wide_ || (p ? 92 : 126)) * 1, q[1] + (j === 'ank' ? -4 : 0), { size: sz, color: z ? K.MUT : a > 0 ? Q.l : Q.f, plate: true }); }); }
+D.register('sides', function (node) {
+  var b = fig(node, 1180, 400, 430, 1000, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 18, cur = still() ? -1 : Math.floor(s / 2.6) % 4 - 1; ax.clear(); EV.c.forEach(function (e, i) { var w = p ? W : W / 3, x0 = p ? 0 : i * w, h = p ? H / 3 : H, y0 = p ? i * h : 0, on_ = cur < 0 || cur === i, gy = y0 + h - (p ? 26 : 26), S = p ? 160 : 194; c.save(); c.globalAlpha = on_ ? 1 : .35; ground(c, x0 + 20, x0 + w * .62, gy, K); var R = gstep(c, e[0], x0 + w * .32, gy, S, { p: p, L: .5 * S }); sideTag(c, R, e[0], p, sz, ['ank', 'knee', 'hip'], p ? 76 : 88); label(c, e[1], x0 + w - 14, y0 + (p ? 24 : 24), { size: sz + 4, align: 'right', color: Q.f }); c.restore(); });
+  }, 0);
+});
+D.register('events', function (node, d) {
+  var b = fig(node, 660, 580, 430, 540, false), ax = b.ax, E = EV[d.q];
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 19, n = E.length, i = still() ? (d.q === 'a' ? 2 : 0) : Math.floor(s / 2.6) % n, e = E[i], S = p ? 238 : 270, gy = H - (p ? 30 : 34), x = W * (p ? .34 : .36), w = (W - 16) / n; ax.clear(); E.forEach(function (q, k) { c.save(); c.fillStyle = k === i ? K.ACC : tint(ink3(), .16); c.beginPath(); c.roundRect(8 + k * w + 3, 6, w - 6, p ? 32 : 38, 19); c.fill(); c.restore(); label(c, q[1], 8 + (k + .5) * w, p ? 22 : 26, { size: p && n > 2 ? 14.5 : sz, align: 'center', color: k === i ? '#fff' : K.INK }); }); ground(c, 10, W * .72, gy, K); var R = gstep(c, e[0], x, gy, S, { p: p, L: .5 * S }); sideTag(c, R, e[0], p, sz, ['ank', 'knee', 'hip'], p ? 90 : 120); label(c, d0(R.g ? R.g.F : 0) + ' N', W - 12, p ? 96 : gy - 20, { size: sz + 4, align: 'right', color: Q.f }); label(c, fmt(R.g ? R.g.bw : 0, 2) + ' × body weight', W - 12, p ? 120 : gy + 12, { size: p ? 14 : 16, align: 'right', color: K.MUT }); if (e[2]) label(c, e[2], W - 12, p ? 62 : 72, { size: sz, align: 'right', color: Q.f });
+  }, 0);
+});
 D.register('grfv', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  if (!KIN) { label(C(), '', 0, 0); return; }
-  var S = { pc: 15, j: 'knee', sub: 0, ref: 1, play: 0 };
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1090, h: port ? 620 : 414,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-  var JN = { ank: 'ankle', knee: 'knee', hip: 'hip' };
-  var JM = { ank: 'ankR', knee: 'kneeR', hip: 'hipR' };
-  var POS = { ank: ['plantarflexor', 'dorsiflexor'], knee: ['extensor', 'flexor'],
-              hip: ['extensor', 'flexor'] };
-
-  function S0() { return KIN.subs[S.sub]; }
-
+  var b = fig(node, 1180, 520, 430, 800), ax = b.ax, u = .15, j = 'knee';
   function draw() {
-    var K = C(), s0 = S0();
-    ax.clear();
-    var stack = port;
-    var split = stack ? ax.H * 0.50 : ax.W * 0.47;
-    var i = gidx(s0, S.pc);
-    var on = loaded(s0, i) && S.pc <= s0.stance_pc + 0.5;
-    var f = Math.max(0, Math.min(s0.nf - 1, S.pc / 100 * (s0.nf - 1)));
-
-    /* ----------------------- the figure ----------------------------- */
-    var box = stack ? { x: 4, y: 2, w: ax.W - 8, h: split - 6 }
-                    : { x: 2, y: 4, w: split - 10, h: ax.H - 10 };
-    /* a fixed camera on the stance foot: the foot does not move during
-       stance, so the body is seen to pass over it, which is the point */
-    var sc = new Scene(c, box).fit(-55, -6, 150, 172, 8);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    /* ground */
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(sc.X(-25), sc.Y(0)); c.lineTo(sc.X(125), sc.Y(0)); c.stroke(); c.restore();
-    var P = body(c, s0, sc, f, {});
-
-    if (on) {
-      var F = Math.hypot(s0.fx[i], s0.fy[i]);
-      var fsc = 62 / (s0.mass_kg * 9.81);           /* cm of picture per newton */
-      loa(c, sc, s0.cx[i], s0.cy[i], s0.fx[i], s0.fy[i],
-          { len: Math.max(box.w, box.h), color: K.MUT });
-      arrow(c, sc.X(s0.cx[i]), sc.Y(s0.cy[i]),
-            sc.X(s0.cx[i] + s0.fx[i] * fsc), sc.Y(s0.cy[i] + s0.fy[i] * fsc),
-            { color: K.ACC, width: 3.6, head: 13 });
-      label(c, fmt(F, 0) + ' N  (' + fmt(F / (s0.mass_kg * 9.81), 2) + ' BW)',
-            sc.X(s0.cx[i] + s0.fx[i] * fsc) - 10, sc.Y(s0.cy[i] + s0.fy[i] * fsc) - 12,
-            { color: K.ACC, size: 13, align: 'right', plate: true });
-      /* the centre of pressure */
-      c.save(); c.fillStyle = K.ACC;
-      c.beginPath(); c.arc(sc.X(s0.cx[i]), sc.Y(s0.cy[i]), 4, 0, 7); c.fill(); c.restore();
-      label(c, 'CoP', sc.X(s0.cx[i]), sc.Y(s0.cy[i]) + 14, { color: K.ACC, size: 11 });
-
-      /* the perpendicular to the chosen joint */
-      var jp = jat(s0, i, JM[S.j]);
-      var arm = grfArm(s0, i, S.j);
-      dropPerp(c, sc, jp[0], jp[1], s0.cx[i], s0.cy[i], s0.fx[i], s0.fy[i], { color: K.ORG });
-      label(c, 'd⊥ = ' + fmt(Math.abs(arm), 1) + ' cm',
-            (sc.X(jp[0]) + sc.X(s0.cx[i])) / 2 + 10, (sc.Y(jp[1]) + sc.Y(s0.cy[i])) / 2,
-            { color: K.ORG, size: 12.5, align: 'left', plate: true });
-    } else {
-      label(c, 'swing — the foot is off the ground,', box.x + box.w / 2, box.y + 22,
-            { color: K.MUT, size: 13 });
-      label(c, 'so the ground makes no moment at all', box.x + box.w / 2, box.y + 40,
-            { color: K.MUT, size: 13 });
-    }
-    /* the three joint centres, the chosen one picked out */
-    ['hip', 'knee', 'ank'].forEach(function (k) {
-      var p = jpos(s0, Math.round(f), JM[k]);
-      pin(c, sc.X(p[0]), sc.Y(p[1]), k === S.j ? 7 : 4.5,
-          { color: k === S.j ? K.ORG : K.MUT });
-    });
-    c.restore();
-
-    /* ----------------------- the curve ------------------------------ */
-    var px = stack ? 0 : split, py = stack ? split : 0;
-    var pw = stack ? ax.W : ax.W - split, ph = stack ? ax.H - split : ax.H;
-    /* Axes.frame drops the x label at the very foot of the canvas, so the
-       plot has to stop well short of it and the sentences go in between */
-    var a2 = sub(ax, px + 66, py + 24, ax.W - (px + pw) + 16, ax.H - (py + ph) + 124);
-    var ref = s0.mom[S.j];
-    var est = [], k;
-    for (k = 0; k <= 100; k++) {
-      var ii = gidx(s0, k);
-      est.push([k, (loaded(s0, ii) && k <= s0.stance_pc) ? grfMoment(s0, ii, S.j) : 0]);
-    }
-    var lo = -0.5, hi = 0.8;
-    [ref.map(function (v, q) { return [q, v]; }), est].forEach(function (a) {
-      a.forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); });
-    });
-    lo = Math.floor(lo * 2) / 2 - 0.1; hi = Math.ceil(hi * 2) / 2 + 0.1;
-    a2.setRange(0, 100, lo, hi);
-    a2.rect(0, lo, s0.stance_pc, hi, { fill: K.FILL0 });
-    a2.frame({ grid: true, zero: true, xticks: [0, 20, 40, 60, 80, 100],
-               yticks: axisTicks(lo, hi),
-               yfmt: function (v) { return minus(v.toFixed(1)); },
-               /* no xlabel: Axes.frame puts it at the very foot of the
-                  canvas, where the sentences below need the room */
-               ylabel: 'Internal ' + JN[S.j] + ' moment (N·m/kg)', ysize: 13.5,
-               ylabelx: px + 15 });
-    label(c, 'Gait cycle (%)', (a2.pl + ax.W - a2.pr) / 2, ax.H - a2.pb + 30,
-          { size: 15, weight: 700, color: K.INK });
-    if (S.ref) a2.poly(ref.map(function (v, q) { return [q, v]; }), { color: K.INK, width: 2.6 });
-    a2.poly(est, { color: K.ORG, width: 2.4, dash: [6, 4] });
-
-    var here = on ? grfMoment(s0, i, S.j) : 0;
-    c.save(); c.strokeStyle = K.VIO; c.lineWidth = 1.8; c.globalAlpha = .85;
-    c.beginPath(); c.moveTo(a2.X(S.pc), a2.Y(lo)); c.lineTo(a2.X(S.pc), a2.Y(hi)); c.stroke();
-    c.restore();
-    a2.dots([[S.pc, here]], { color: K.ORG, r: 5 });
-    if (S.ref) a2.dots([[S.pc, ref[Math.round(S.pc)]]], { color: K.INK, r: 4.5 });
-
-    key(c, ax.W - (ax.W - (px + pw)) - 190, py + 30,
-        S.ref ? [[K.ORG, 'from the ground alone'], [K.INK, 'full inverse dynamics']]
-              : [[K.ORG, 'from the ground alone']], { size: 11.5 });
-
-    /* --------------------- the sentence ----------------------------- */
-    var yb = ax.H - 70;
-    if (on) {
-      var armv = grfArm(s0, i, S.j), Fv = Math.hypot(s0.fx[i], s0.fy[i]);
-      label(c, fmt(Fv, 0) + ' N × ' + fmt(Math.abs(armv) / 100, 3) + ' m ÷ ' + s0.mass_kg +
-               ' kg = ' + fmt(Math.abs(here), 2) + ' N·m/kg',
-            px + pw / 2, yb, { size: 13.5, color: K.ORG, weight: 700 });
-      label(c, 'the line passes ' + fmt(Math.abs(armv), 1) + ' cm ' +
-               (armv > 0 ? 'in front of' : 'behind') + ' the ' + JN[S.j] + ' — so the muscles answer',
-            px + pw / 2, yb + 19, { size: 12, color: K.MUT });
-      label(c, Math.abs(here) < 0.03 ? 'with almost nothing'
-               : 'with an ' + (here > 0 ? POS[S.j][0] : POS[S.j][1]) + ' moment',
-            px + pw / 2, yb + 35, { size: 12, color: K.MUT });
-    } else {
-      label(c, 'no contact — no ground reaction force, no moment from it',
-            px + pw / 2, yb + 18, { size: 13, color: K.MUT });
-    }
-    label(c, 'Measured · ' + s0.subject + ' · ' + fmt(s0.speed, 2) + ' m/s · stance is ' +
-             fmt(s0.stance_pc, 0) + '% of the cycle',
-          px + pw / 2, ax.H - 12, { size: 11, color: K.MUT });
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, SB = KN.subs[0], S = p ? 200 : 272, gy = p ? 378 : 484, x = p ? 150 : 210, J = JT[j], M = mGrf(SB, u, j), a = armAt(SB, u, j); ax.clear(); ground(c, 10, p ? W * .74 : 420, gy, K); var R = gstep(c, u, x, gy, S, { p: p, L: .5 * S }), q = R.P(J[1]); if (R.g) { line(c, [q, footOf(q, R.c, R.v)], Q.d, p ? 5 : 7); } pinD(c, q[0], q[1], p ? 8 : 11); var tx = p ? W - 10 : 560, ta = 'right', y = p ? 40 : 110; (R.g ? [[d0(R.g.F) + ' N', Q.f, sz + 5], [fmt(Math.abs(a), 1) + ' cm ' + (a > 0 ? 'in front of' : 'behind'), Q.d, sz], ['the ' + J[2], Q.d, sz], [Math.abs(M) < .03 ? 'almost no moment' : (M > 0 ? J[3] : J[4]) + ' answer', Q.m, sz], [fmt(Math.abs(M), 2) + ' N·m/kg', Q.m, sz + 3]] : [['swing', K.INK, sz + 5], ['no ground force', K.MUT, sz]]).forEach(function (r, i) { label(c, r[0], tx, y + i * (p ? 27 : 34), { size: r[2], align: ta, color: r[1], plate: true }); });
+    var hi = j === 'ank' ? 1.8 : 1.1, lo = j === 'ank' ? -.5 : -.9; part(ax, p ? 50 : 660, p ? 474 : 84, W - (p ? 12 : 20), H - (p ? 54 : 62), 0, 100, lo, hi); ax.frame({ grid: true, zero: true, xticks: [0, 20, 40, 60, 80, 100], yticks: j === 'ank' ? [-.5, 0, .5, 1, 1.5] : [-.5, 0, .5, 1], xlabel: 'Gait cycle (%)', yfmt: function (v) { return num(v, 1); } }); c.fillStyle = tint(K.BLUE, .07); c.fillRect(ax.X(0), ax.Y(hi), ax.X(SB.stance_pc) - ax.X(0), ax.Y(lo) - ax.Y(hi)); var A = SB.mom[j].map(function (v, i) { return [i, v]; }), B = []; for (var i = 0; i <= 61; i += .5) B.push([i, mGrf(SB, i / 100, j)]); ax.poly(A, { color: K.INK, width: 4 }); ax.poly(B, { color: Q.d, width: 3.4, dash: [9, 6] }); line(c, [[ax.X(u * 100), ax.Y(lo)], [ax.X(u * 100), ax.Y(hi)]], K.MUT, 1.6); dot(c, ax.X(u * 100), ax.Y(SB.mom[j][Math.round(u * 100)]), 7, K.INK); if (R.g) dot(c, ax.X(u * 100), ax.Y(M), 7, Q.d); label(c, 'internal ' + J[2] + ' moment (N·m/kg), ' + J[3] + ' positive', p ? 10 : 620, p ? 414 : 18, { size: p ? 14.5 : 18 }); label(c, 'full inverse dynamics', p ? 10 : 620, p ? 438 : 48, { size: p ? 14 : 17 }); label(c, 'dashed: ground force only', p ? W - 10 : W - 20, p ? 438 : 48, { size: p ? 14 : 17, align: 'right', color: Q.d }); label(c, phaseOf(u), p ? 14 : 30, p ? 18 : 24, { size: sz + 1, color: K.ACC });
   }
-
-  /* ----------------------------- controls ---------------------------- */
-  u.ctl.className = 'ictls g2';
-  var sP = slider(u.ctl, 'Gait cycle', 0, 100, 0.5, S.pc,
-                  function (v) { return fmt(v, 0) + '%'; },
-                  function (v) { S.pc = v; draw(); });
-  sP.quiet(S.pc);
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['ank', 'Ankle'], ['knee', 'Knee'], ['hip', 'Hip']], S.j,
-               function (v) { S.j = v; draw(); }));
-  if (KIN.subs.length > 1) {
-    keepOut(chips(row, KIN.subs.map(function (x, q) { return [q, x.subject]; }), 0,
-                  function (v) { S.sub = v; draw(); }));
-  }
-  var rb = el('button', 'icalc-chip on'); rb.textContent = 'Inverse dynamics';
-  rb.setAttribute('data-unsafe', '1');
-  rb.addEventListener('click', function () {
-    S.ref = S.ref ? 0 : 1; rb.classList.toggle('on', !!S.ref); draw();
-  });
-  row.appendChild(rb);
-  var pb = playBtn(u.ctl, '▶ Walk');
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Scrub through stance with <b>Ankle</b> selected: the centre of pressure walks ' +
-    'forward under the foot and takes the moment arm from nothing to about 14 cm, which is the ' +
-    'whole of the plantarflexor peak. Then switch to <b>Knee</b> and step from 0% to 10%: the ' +
-    'line crosses the joint, the external moment reverses, and the quadriceps take over.';
-
-  /* ------------------------------ playback --------------------------- */
-  var raf = null, t0 = 0, base = 0;
-  function tick(t) {
-    if (!t0) t0 = t;
-    var p = base + (t - t0) / (S0().cycle_s * 2200) * 100;
-    if (p >= 100) { p = 0; base = 0; t0 = t; }
-    S.pc = p; sP.quiet(p); draw();
-    raf = requestAnimationFrame(tick);
-  }
-  function stop() {
-    if (raf) cancelAnimationFrame(raf);
-    raf = null; S.play = 0; pb.textContent = '▶ Walk';
-  }
-  pb.addEventListener('click', function () {
-    if (raf) { stop(); return; }
-    S.play = 1; pb.textContent = '❚❚ Pause'; base = S.pc; t0 = 0;
-    raf = requestAnimationFrame(tick);
-  });
-  node._stop = stop;
-  node._draw = draw;
-  draw();
+  selfslide(node, b.ctl, 'Gait cycle', 100, 15, function (v) { return d0(v) + ' %'; }, function (v) { u = Math.min(.999, v / 100); draw(); }, function (q) { return (q * 14) % 100; }); keepOut(seg(ctlRow(b.ctl), [['ank', 'Ankle'], ['knee', 'Knee'], ['hip', 'Hip']], 'knee', function (v) { j = v; draw(); })); node._draw = draw; draw();
 });
-
-/* ======================================================================
-   8. CHAIN — how much of a joint moment the ground accounts for
-
-   Not on his slides; it is the evidence for the claim his inverse-dynamics
-   slide makes.  For each joint, the moment computed from the ground
-   reaction force and the measured joint centres is laid over the authors'
-   full inverse-dynamics result for the same trial, and the agreement is
-   measured rather than described: correlation through stance, and the
-   ratio of the peaks.
-
-   Ankle r ~ 0.99 and peaks within a tenth; knee the right shape and half
-   again too large; hip anti-correlated.  Each step up the chain adds a
-   segment's weight and acceleration that the ground alone cannot know
-   about.
-   ====================================================================== */
 D.register('chain', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var S = { sub: 0 };
-  var ax = new Axes(u.cv, { w: port ? 440 : 540, h: port ? 500 : 452,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: false });
-  var c = ax.c;
-  var ROWS = [['ank', 'Ankle'], ['knee', 'Knee'], ['hip', 'Hip']];
-
-  /* correlation and peak ratio over the loaded part of stance */
-  function stats(s0, j) {
-    var a = [], b = [], k;
-    for (k = 0; k <= 100; k++) {
-      var i = gidx(s0, k);
-      if (k > s0.stance_pc || !loaded(s0, i)) continue;
-      a.push(grfMoment(s0, i, j)); b.push(s0.mom[j][k]);
-    }
-    var n = a.length, ma = 0, mb = 0;
-    a.forEach(function (v) { ma += v / n; }); b.forEach(function (v) { mb += v / n; });
-    var sa = 0, sb = 0, sab = 0;
-    for (k = 0; k < n; k++) {
-      sa += (a[k] - ma) * (a[k] - ma); sb += (b[k] - mb) * (b[k] - mb);
-      sab += (a[k] - ma) * (b[k] - mb);
-    }
-    function pk(z) { var m = 0; z.forEach(function (v) { if (Math.abs(v) > Math.abs(m)) m = v; }); return m; }
-    return { r: sab / Math.sqrt(sa * sb), pa: pk(a), pb: pk(b) };
-  }
-
-  function draw() {
-    var K = C();
-    ax.clear();
-    if (!KIN) { label(c, 'measured stride unavailable', ax.W / 2, ax.H / 2, { color: K.MUT }); return; }
-    var s0 = KIN.subs[S.sub];
-    var top = 22, foot = 104, gap = 10;
-    var hh = (ax.H - top - foot - gap * 2) / 3;
-
-    ROWS.forEach(function (R, n) {
-      var y0 = top + n * (hh + gap);
-      var a2 = sub(ax, 56, y0, 20, ax.H - (y0 + hh));
-      var est = [], k, lo = 0, hi = 0;
-      for (k = 0; k <= 100; k++) {
-        var i = gidx(s0, k);
-        var v = (k <= s0.stance_pc && loaded(s0, i)) ? grfMoment(s0, i, R[0]) : 0;
-        est.push([k, v]);
-        lo = Math.min(lo, v, s0.mom[R[0]][k]); hi = Math.max(hi, v, s0.mom[R[0]][k]);
-      }
-      lo = Math.floor(lo * 2) / 2; hi = Math.ceil(hi * 2) / 2;
-      a2.setRange(0, 100, lo - 0.05, hi + 0.05);
-      a2.rect(0, lo - 0.05, s0.stance_pc, hi + 0.05, { fill: K.FILL0 });
-      a2.frame({ zero: true, xticks: n === 2 ? [0, 20, 40, 60, 80, 100] : [],
-                 yticks: [lo, 0, hi].filter(function (v, q, z) { return z.indexOf(v) === q; }),
-                 yfmt: function (v) { return minus(v.toFixed(1)); } });
-      a2.poly(s0.mom[R[0]].map(function (v, q) { return [q, v]; }), { color: K.INK, width: 2.3 });
-      a2.poly(est, { color: K.ORG, width: 2.1, dash: [5, 4] });
-
-      var st = stats(s0, R[0]);
-      label(c, R[1], a2.pl + 8, y0 + 12, { size: 13, weight: 700, align: 'left' });
-      var good = st.r > 0.9 && Math.abs(st.pa / st.pb) < 1.25;
-      label(c, 'r = ' + num(st.r, 2) + ' · peaks ' + fmt(st.pa, 2) + ' vs ' + fmt(st.pb, 2),
-            ax.W - 28, y0 + 12,
-            { size: 11.5, align: 'right', color: good ? K.GRN : st.r > 0.9 ? K.ORG : K.ACC });
-      label(c, good ? 'the ground is nearly all of it'
-            : st.r > 0.9 ? 'right shape, ' + fmt(Math.abs(st.pa / st.pb), 1) + '× too large'
-            : 'the ground alone is not even the right sign',
-            ax.W - 28, y0 + 27,
-            { size: 11, align: 'right', color: good ? K.GRN : st.r > 0.9 ? K.ORG : K.ACC });
-    });
-
-    /* the rotated axis title, done by hand because three panels share it */
-    c.save();
-    c.translate(15, ax.H / 2); c.rotate(-Math.PI / 2);
-    c.fillStyle = K.INK; c.font = '700 13px ui-sans-serif,system-ui,sans-serif';
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('Internal joint moment (N·m/kg)', 0, 0); c.restore();
-
-    label(c, 'Gait cycle (%)', (56 + ax.W - 20) / 2, ax.H - 64, { size: 13, weight: 700 });
-    /* a one-line legend: the stacked key box needs height this figure has
-       already given to its three panels */
-    (function () {
-      var y = ax.H - 40, x = 56;
-      c.save();
-      c.font = '600 11.5px ui-sans-serif,system-ui,sans-serif';
-      [[K.INK, [], 'full inverse dynamics'], [K.ORG, [5, 4], 'ground reaction force alone']]
-        .forEach(function (e) {
-          var w = c.measureText(e[2]).width;      /* measure in THIS font */
-          c.save(); c.strokeStyle = e[0]; c.lineWidth = 2.4; c.setLineDash(e[1]);
-          c.beginPath(); c.moveTo(x, y); c.lineTo(x + 22, y); c.stroke(); c.restore();
-          label(c, e[2], x + 28, y, { size: 11.5, align: 'left', color: K.INK });
-          x += 28 + w + 20;
-        });
-      c.restore();
-    })();
-    label(c, 'Measured · ' + s0.subject + ' · correlation over the loaded part of stance',
-          56, ax.H - 16, { size: 11, color: K.MUT, align: 'left' });
-  }
-
-  if (KIN && KIN.subs.length > 1) {
-    keepOut(chips(u.ctl, KIN.subs.map(function (x, q) { return [q, x.subject]; }), 0,
-                  function (v) { S.sub = v; draw(); }));
-  }
-  node._draw = draw;
-  draw();
+  var b = fig(node, 660, 560, 430, 620), ax = b.ax, k = 0;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, SB = KN.subs[k], u = still() ? .45 : (s / 5.5) % 1, rh = (H - (p ? 34 : 40)) / 3; ax.clear(); ['ank', 'knee', 'hip'].forEach(function (j, i) { var y0 = i * rh + (p ? 28 : 32), y1 = (i + 1) * rh - 6, hi = i ? 1.1 : 1.8, lo = i ? -1.0 : -.4; if (k && i === 1) lo = -1.1; if (i === 2) { hi = 1.0; lo = -1.5; } part(ax, p ? 40 : 52, y0, W - 10, y1, 0, 100, lo, hi); ax.frame({ grid: false, zero: true, xticks: [], yticks: i ? [-.5, 0, .5] : [0, .5, 1, 1.5], xlabel: '', yfmt: function (v) { return num(v, 1); } }); var A = SB.mom[j].map(function (v, n) { return [n, v]; }), B = []; for (var n = 0; n <= SB.stance_pc; n += .5) B.push([n, mGrf(SB, n / 100, j)]); ax.poly(A, { color: K.INK, width: 4 }); ax.poly(B, { color: Q.d, width: 3.4, dash: [9, 6] }); line(c, [[ax.X(u * 100), y0], [ax.X(u * 100), y1]], K.MUT, 1.4); label(c, JT[j][2], p ? 46 : 60, y0 - (p ? 12 : 14), { size: sz + 2, color: Q.m }); if (!i) { label(c, 'dashed: from the ground alone', W - 12, y0 - (p ? 12 : 14), { size: p ? 14 : 17, align: 'right', color: Q.d }); } if (i === 1) label(c, 'full inverse dynamics', W - 12, y0 - (p ? 12 : 14), { size: p ? 14 : 17, align: 'right' }); }); [0, 20, 40, 60, 80, 100].forEach(function (v) { label(c, d0(v) + (v === 100 ? ' %' : ''), ax.X(v), H - (p ? 22 : 28), { size: p ? 14 : 16, align: v === 100 ? 'right' : 'center', color: K.MUT }); }); label(c, 'N·m/kg', p ? 118 : 160, p ? 16 : 18, { size: p ? 14 : 16, color: K.MUT });
+  }, 0);
+  keepOut(seg(ctlRow(b.ctl), [['0', 'Person 1'], ['1', 'Person 2']], '0', function (v) { k = +v; if (node._draw) node._draw(); }));
 });
-
-/* ======================================================================
-   9. MOMENTS — angles, moments and muscles, one stride
-
-   His slide 23, which is a textbook plate, rebuilt from measurement: the
-   three columns are the same three columns, but every trace comes from one
-   walking trial of one person, and a single playhead runs down all of them
-   so an instant can be read across.
-
-   Sign conventions are the textbook's and are printed on the figure, since
-   they are not obvious and are the usual source of confusion: positive is
-   extensor at hip and knee, plantarflexor at the ankle; the angle panels
-   are flexion-positive, dorsiflexion-positive.
-   ====================================================================== */
+/* the basic example: a bar that is free to turn about its middle. No moment, −1, no moment, +1, no moment.
+   The moment changes the speed of the turning, so the speed is the area under the moment and the angle the area under the speed */
+var BAR = { m: [[0, 0], [2, 0], [2, -1], [4, -1], [4, 0], [6, 0], [6, 1], [8, 1], [8, 0], [12, 0]], w: 3 * Math.PI / 8 };
+function barM(t) { return t >= 2 && t < 4 ? -1 : t >= 6 && t < 8 ? 1 : 0; }
+function barW(t) { return -(t < 2 ? 0 : t < 4 ? (t - 2) / 2 : t < 6 ? 1 : t < 8 ? (8 - t) / 2 : 0); }
+function barA(t) { var a = t < 2 ? 0 : t < 4 ? (t - 2) * (t - 2) / 4 : t < 6 ? 1 + (t - 4) : t < 8 ? 3 + (t - 6) - (t - 6) * (t - 6) / 4 : 4; return -a * BAR.w * 2; }
+D.register('spinbar', function (node) {
+  var b = fig(node, 660, 590, 430, 560, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, t = still() ? 7 : Math.min(12, (s % 14) * 1), M = barM(t), w = barW(t), x0 = p ? 46 : 62, x1 = W - (p ? 14 : 18), X = function (v) { return x0 + (x1 - x0) * v / 12; }, bar = function (x, y, L, h, th, al) { c.save(); c.globalAlpha = al; c.translate(x, y); c.rotate(-th); steel(c, -L / 2, -h / 2, L, h, 4); c.restore(); }; ax.clear(); var x = p ? 104 : 150, y = p ? 88 : 104, L = p ? 160 : 210; bar(x, y, L, p ? 18 : 24, barA(t), 1); pinD(c, x, y, p ? 7 : 9); if (M) curl2(c, x, y, p ? 52 : 68, M, M > 0 ? Q.m : Q.f, p ? 6 : 8, M > 0 ? Math.PI * .75 : Math.PI * .25);
+    var tx = p ? 204 : 300; label(c, M < 0 ? 'negative moment' : M > 0 ? 'positive moment' : 'no moment', tx, p ? 52 : 62, { size: sz + (p ? 3 : 6), color: M < 0 ? Q.f : M > 0 ? Q.m : K.MUT }); label(c, t < 2 ? 'at rest, it stays at rest' : t < 4 ? 'it turns faster and faster' : t < 6 ? 'it keeps turning,' : t < 8 ? 'it slows down' : 'at rest again', tx, p ? 84 : 102, { size: sz }); if (t >= 4 && t < 6) label(c, 'always at the same speed', tx, p ? 106 : 128, { size: sz });
+    var yb = p ? 212 : 246, gT = p ? 250 : 292, gm = function (v) { return gT + (p ? 46 : 52) - v * (p ? 34 : 38); }, gs = (p ? 390 : 436) , gw = function (v) { return gs - v * (p ? 58 : 62) + 0; }; [1, 3, 4, 5, 7, 8, 10].forEach(function (q) { var on_ = t >= q; label(c, q + ' s', X(q), yb - (p ? 32 : 38), { size: p ? 14 : 16, align: 'center', color: on_ ? K.INK : K.MUT }); bar(X(q), yb, p ? 25 : 40, p ? 7 : 10, on_ ? barA(q) : 0, on_ ? 1 : .22); line(c, [[X(q), yb + (p ? 16 : 24)], [X(q), gm(barM(q === 8 ? 8 : q === 4 ? 4 : q))]], tint(Q.f, on_ ? .55 : .18), 1.6, [4, 5]); });
+    [[1, Q.m], [-1, Q.f]].forEach(function (r) { c.fillStyle = tint(r[1], .08); c.fillRect(X(0), Math.min(gm(0), gm(1.25 * r[0])), X(12) - X(0), Math.abs(gm(0) - gm(1.25))); }); line(c, [[X(0), gm(0)], [X(12), gm(0)]], K.INK, 1.8); line(c, [[X(0), gm(1.25)], [X(0), gm(-1.25)]], K.INK, 1.8); [[1, '1'], [0, '0'], [-1, '−1']].forEach(function (r) { label(c, r[1], X(0) - 8, gm(r[0]), { size: p ? 14 : 16, align: 'right', color: K.MUT }); }); line(c, BAR.m.map(function (q) { return [X(q[0]), gm(q[1])]; }), tint(Q.t, .30), 3); var P = [], i; BAR.m.forEach(function (q) { if (q[0] < t) P.push([X(q[0]), gm(q[1])]); }); P.push([X(t), gm(M)]); if (P.length > 1 && P[P.length - 2][1] !== gm(M)) P.splice(P.length - 1, 0, [X(t), P[P.length - 2][1]]); line(c, P, Q.t, 5); dot(c, X(t), gm(M), p ? 7 : 8, Q.t); label(c, 'moment', X(12) - 6, gm(1.02), { size: sz - 1, align: 'right', color: Q.t });
+    line(c, [[X(0), gw(0)], [X(12), gw(0)]], K.INK, 1.8); line(c, [[X(0), gw(.12)], [X(0), gw(-1.15)]], K.INK, 1.8); var F = [[0, 0], [2, 0], [4, -1], [6, -1], [8, 0], [12, 0]]; line(c, F.map(function (q) { return [X(q[0]), gw(q[1])]; }), tint(Q.l, .30), 3); P = []; for (i = 0; i <= 120 && i / 10 <= t; i++) P.push([X(i / 10), gw(barW(i / 10))]); P.push([X(t), gw(w)]); line(c, P, Q.l, 5); dot(c, X(t), gw(w), p ? 7 : 8, Q.l); label(c, 'angular velocity', X(12) - 6, gw(-.62), { size: sz - 1, align: 'right', color: Q.l }); [0, 2, 4, 6, 8, 10, 12].forEach(function (v) { label(c, String(v), X(v), gw(-1.15) + (p ? 14 : 16), { size: p ? 14 : 16, align: 'center', color: K.MUT }); }); label(c, 'time (s)', X(6), gw(-1.15) + (p ? 36 : 40), { size: p ? 14 : 16, align: 'center', color: K.MUT });
+  }, 7);
+});
+/* the same rule for the knee: + speeds the leg up towards straight, the same − stops it, and the other way round.
+   a push lasts 1.5 s and rises and falls smoothly; .7 s without a moment between two pushes */
+var MS = [[.8, 1], [3.0, -1], [5.6, -1], [7.8, 1]], MD = 1.5, MT = 10.2;
+function msAt(t) { for (var i = 0; i < 4; i++) { var q = (t - MS[i][0]) / MD; if (q > 0 && q < 1) return MS[i][1] * Math.pow(Math.sin(Math.PI * q), 2); } return 0; }
+var KW = (function () { var w = 0, a = 0, W = [0], A = [0], i, m = 0, h = 0; for (i = 1; i <= MT * 100; i++) { w += (msAt(i / 100) + msAt((i - 1) / 100)) / 200; a += (w + W[i - 1]) / 200; W.push(w); A.push(a); m = Math.max(m, a); h = Math.max(h, w); } return { w: W.map(function (v) { return v / h; }), a: A.map(function (v) { return v / m; }) }; })();
+D.register('signs', function (node) {
+  var b = fig(node, 660, 590, 430, 560, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 15 : 19, t = still() ? 1.55 : Math.min(MT, s % 11.2), i = Math.min(KW.a.length - 1, Math.round(t * 100)), M = msAt(t), w = Math.abs(KW.w[i]) < .004 ? 0 : KW.w[i], f = 1 - KW.a[i], S = p ? 240 : 292, P = PM.knee.p[0].kr, x = p ? 120 : 170, y = p ? 86 : 104, x0 = p ? 16 : 24, x1 = W - 12, X = function (v) { return x0 + (x1 - x0) * v / MT; }; ax.clear(); turned(c, 'knee', pri((.10 + .62 * f) * 21, 'knee'), P[0], P[1], x, y, S, 0); pinD(c, x, y, p ? 8 : 11); if (Math.abs(M) > .04) curl2(c, x, y, p ? 50 : 66, M > 0 ? 1 : -1, M > 0 ? Q.m : Q.f, (p ? 3 : 4) + 5 * Math.abs(M), 0);
+    var no = Math.abs(M) < .04; label(c, no ? 'no moment' : M > 0 ? '+ extension moment' : '− flexion moment', W - 12, p ? 22 : 30, { size: sz + (p ? 3 : 6), align: 'right', color: no ? K.MUT : M > 0 ? Q.m : Q.f }); label(c, no ? (w ? 'the leg keeps going' : 'the leg is at rest') : M * w >= 0 ? (M > 0 ? 'it straightens, faster and faster' : 'it bends, faster and faster') : (w > 0 ? 'the straightening slows down' : 'the bending slows down'), W - 12, p ? 48 : 64, { size: sz - (p ? .5 : 1), align: 'right' });
+    var g0 = p ? 312 : 360, gm = function (v) { return g0 - v * (p ? 42 : 46); }, g1 = p ? 434 : 492, gw = function (v) { return g1 - v * (p ? 42 : 46); }; [[gm, KW, msAt, Q.t, 'knee joint moment', '+ extension', '− flexion'], [gw, 0, function (v) { return KW.w[Math.min(KW.w.length - 1, Math.round(v * 100))]; }, Q.l, 'angular velocity of the leg', 'straightens', 'bends']].forEach(function (r, k) { var g = r[0]; [[1, Q.m], [-1, Q.f]].forEach(function (q) { c.fillStyle = tint(q[1], k ? .04 : .08); c.fillRect(X(0), Math.min(g(0), g(1.15 * q[0])), X(MT) - X(0), Math.abs(g(0) - g(1.15))); }); line(c, [[X(0), g(0)], [X(MT), g(0)]], K.INK, 1.8); fnlite(c, r[2], 0, MT, X, g, tint(r[3], .30), 3); fnlite(c, r[2], 0, t, X, g, r[3], 5); dot(c, X(t), g(r[2](t)), p ? 7 : 8, r[3]); label(c, r[4], X(0) + 4, g(1.15) - (p ? 11 : 12), { size: p ? 14 : 16, color: r[3] }); label(c, r[5], k ? X(MT) - 6 : X(5.35), g(.72), { size: p ? 14 : 15, align: k ? 'right' : 'center', color: Q.m }); label(c, r[6], X(0) + 6, g(-.72), { size: p ? 14 : 15, color: Q.f }); }); line(c, [[X(t), gm(1.15)], [X(t), gw(-1.15)]], K.MUT, 1.3, [4, 5]); label(c, 'time', X(MT), gw(-1.15) + (p ? 14 : 16), { size: p ? 14 : 16, align: 'right', color: K.MUT });
+  }, 1.55);
+});
+function fnlite(c, f, a, b, X, Y, col, w) { var L = [], i; for (i = 0; i <= 300; i++) { var t = a + (b - a) * i / 300; L.push([X(t), Y(f(t))]); } line(c, L, col, w); }
 D.register('moments', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  /* three columns side by side is 230 px each on a phone, where the tick
-     labels run into one another. In portrait show one column at a time at
-     full width and let the reader choose. */
-  var S = { sub: 0, pc: 15, col: 'mom' };
-  if (!KIN) return;
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1090, h: port ? 620 : 396,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-  var JR = [['hip', 'Hip'], ['knee', 'Knee'], ['ank', 'Ankle']];
-  /* the phases a clinician names, as fractions of the cycle */
-  var EV = [[0, 'IC'], [12, 'OT'], [31, 'HR'], [50, 'TO'], [75, 'FA'], [87, 'TV']];
-
-  function panels(x0, w, kind, s0) {
-    var K = C();
-    var top = 34, foot = 78;
-    var rows = kind === 'emg' ? s0.emg.length : 3;
-    var gap = kind === 'emg' ? 3 : 16;
-    var hh = (ax.H - top - foot - gap * (rows - 1)) / rows;
-    var head = kind === 'ang' ? 'Joint angle (°)'
-             : kind === 'mom' ? 'Internal joint moment (N·m/kg)'
-             : 'Muscle activity (% of peak)';
-    label(c, head, x0 + w / 2, 14, { size: 13, weight: 700 });
-
-    for (var n = 0; n < rows; n++) {
-      var y0 = top + n * (hh + gap);
-      var a2 = sub(ax, x0 + 48, y0, ax.W - (x0 + w) + 20, ax.H - (y0 + hh));
-      var ser, lo, hi, col, nm;
-      if (kind === 'emg') {
-        ser = s0.emg[n].e; nm = s0.emg[n].n; lo = 0; hi = 105; col = K.BLUE;
-      } else {
-        var j = JR[n][0]; nm = JR[n][1];
-        ser = kind === 'ang' ? s0.ang[j] : s0.mom[j];
-        lo = Math.min.apply(null, ser); hi = Math.max.apply(null, ser);
-        var pad = (hi - lo) * 0.12;
-        lo -= pad; hi += pad; col = K.INK;
-      }
-      a2.setRange(0, 100, lo, hi);
-      a2.rect(0, lo, s0.stance_pc, hi, { fill: K.FILL0 });
-      a2.frame({ zero: kind !== 'emg',
-                 xticks: n === rows - 1 ? [0, 20, 40, 60, 80, 100] : [],
-                 yticks: kind === 'emg' ? [] : (function () {
-                   /* 0 and one tick a little inside each end: stacked panels
-                      put their extremes on the same pixel row otherwise */
-                   var step = kind === 'ang' ? 10 : (hi - lo > 1 ? 0.5 : 0.2);
-                   var a = [0], v;
-                   for (v = step; v < hi - (hi - lo) * 0.10; v += step) a.push(v);
-                   for (v = -step; v > lo + (hi - lo) * 0.10; v -= step) a.push(v);
-                   return a;
-                 })(),
-                 yfmt: function (v) { return minus(kind === 'ang' ? v.toFixed(0) : v.toFixed(1)); } });
-
-      if (kind === 'emg') {
-        /* a filled band, the way the textbook draws muscle activity */
-        c.save(); c.fillStyle = col; c.globalAlpha = .42; c.beginPath();
-        c.moveTo(a2.X(0), a2.Y(0));
-        ser.forEach(function (v, q) { c.lineTo(a2.X(q), a2.Y(v)); });
-        c.lineTo(a2.X(100), a2.Y(0)); c.closePath(); c.fill(); c.restore();
-      }
-      a2.poly(ser.map(function (v, q) { return [q, v]; }),
-              { color: col, width: kind === 'emg' ? 1.4 : 2.3 });
-
-      label(c, nm, ax.W - a2.pr - 8, y0 + 12,
-            { size: kind === 'emg' ? 11 : 12.5, weight: 650, align: 'right',
-              color: K.INK, plate: true });
-
-      /* the playhead, down every panel */
-      c.save(); c.strokeStyle = K.VIO; c.lineWidth = 1.8; c.globalAlpha = .9;
-      c.beginPath(); c.moveTo(a2.X(S.pc), a2.Y(lo)); c.lineTo(a2.X(S.pc), a2.Y(hi)); c.stroke();
-      c.restore();
-      a2.dots([[S.pc, ser[Math.round(S.pc)]]], { color: K.VIO, r: 3.4 });
-
-      if (n === rows - 1) {
-        label(c, 'Gait cycle (%)', (a2.pl + ax.W - a2.pr) / 2, ax.H - foot + 30,
-              { size: 12.5, weight: 700 });
-      }
-    }
-  }
-
+  var b = fig(node, 1180, 540, 430, 900), ax = b.ax, u = .12, k = 0;
   function draw() {
-    var K = C(), s0 = KIN.subs[S.sub];
-    ax.clear();
-    var NOTE = { ang: 'positive: flexion, dorsiflexion · relative to standing',
-                 mom: 'positive: extensor, plantarflexor',
-                 emg: 'envelope, as % of each channel’s own peak' };
-    if (port) {
-      panels(0, ax.W, S.col, s0);
-      label(c, NOTE[S.col], ax.W / 2, ax.H - 28, { size: 11, color: K.MUT });
-    } else {
-      var w = ax.W / 3;
-      panels(0, w, 'ang', s0);
-      panels(w, w, 'mom', s0);
-      panels(2 * w, w, 'emg', s0);
-      c.save(); c.strokeStyle = K.GRID; c.lineWidth = 1;
-      c.beginPath(); c.moveTo(w, 22); c.lineTo(w, ax.H - 46);
-      c.moveTo(2 * w, 22); c.lineTo(2 * w, ax.H - 46); c.stroke(); c.restore();
-      label(c, NOTE.ang, w / 2, ax.H - 28, { size: 10.5, color: K.MUT });
-      label(c, NOTE.mom, w * 1.5, ax.H - 28, { size: 10.5, color: K.MUT });
-      label(c, NOTE.emg, w * 2.5, ax.H - 28, { size: 10.5, color: K.MUT });
-    }
-    label(c, port
-          ? 'Measured · ' + s0.subject + ' · one stride · shaded = stance'
-          : 'Measured · ' + s0.subject + ' · ' + fmt(s0.speed, 2) + ' m/s · one stride, ' +
-            'heel strike to heel strike · shaded = stance · at ' + fmt(S.pc, 0) + '% of the cycle',
-          ax.W / 2, ax.H - 10, { size: 11, color: K.MUT });
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 14.5 : 17, SB = KN.subs[k], S = p ? 118 : 150, gy = p ? 220 : 300, x = p ? 110 : 96; ax.clear(); ground(c, p ? 20 : 4, p ? 210 : 196, gy, K); if (k) who(c, 's15', u, x, gy, S); else gstep(c, u, x, gy, S, { p: p, L: .5 * S, w: 5 }); label(c, phaseOf(u), p ? W - 14 : 98, p ? 60 : gy + 40, { size: sz + 5, align: p ? 'right' : 'center', color: K.ACC }); label(c, d0(u * 100) + ' %', p ? W - 14 : 98, p ? 92 : gy + 74, { size: sz + 5, align: p ? 'right' : 'center' });
+    var cols = [['joint angle (°)', ['hip', 'knee', 'ank'], Q.l], ['internal moment (N·m/kg)', ['hip', 'knee', 'ank'], Q.t], ['muscle activity (EMG)', null, Q.f]], TO = SB.stance_pc; cols.forEach(function (C_, ci) { var x0 = p ? 44 : 262 + ci * 312, x1 = p ? W - 10 : x0 + 260, y0 = p ? 262 + ci * 214 : 40, y1 = p ? y0 + 176 : H - 40; if (!p && ci === 2) { x0 = 910 + 0; x1 = W - 8; } label(c, C_[0], p ? 10 : x0 - (ci === 2 ? 0 : 36), y0 - (p ? 14 : 22), { size: sz + 1, color: C_[2] }); var rows = C_[1] || SB.emg.map(function (e, i) { return i; }), rh = (y1 - y0) / rows.length; rows.forEach(function (r, i) { var a = y0 + i * rh, e = a + rh - (p ? 8 : 12), D_, lo, hi; if (ci === 0) { D_ = SB.ang[r]; lo = [-30, -10, -35][i]; hi = [45, 75, 20][i]; } else if (ci === 1) { D_ = SB.mom[r]; lo = [-1, -1, -.4][i]; hi = [1, 1, 1.8][i]; } else { D_ = SB.emg[r].e; lo = 0; hi = 112; } var X = function (v) { return x0 + (x1 - x0) * v / 100; }, Y = function (v) { return e - (v - lo) / (hi - lo) * (e - a); }; c.fillStyle = tint(K.BLUE, .08); c.fillRect(X(0), a, X(TO) - X(0), e - a); line(c, [[x0, Y(ci === 2 ? 0 : 0)], [x1, Y(0)]], K.MUT, 1.2); if (ci === 2) { c.save(); c.fillStyle = tint(C_[2], .28); c.beginPath(); c.moveTo(X(0), Y(0)); D_.forEach(function (v, n) { c.lineTo(X(n), Y(v)); }); c.lineTo(X(100), Y(0)); c.fill(); c.restore(); } line(c, D_.map(function (v, n) { return [X(n), Y(v)]; }), C_[2], p ? 2.6 : 3.2); label(c, ci === 2 ? SB.emg[r].n : JT[r][2], x0 + 6, a + (p ? 9 : 12), { size: sz - .5, color: K.INK, plate: true }); if (ci < 2) label(c, ['+ flexion', '+ flexion', '+ dorsiflexion', '+ extensor', '+ extensor', '+ plantarflexor'][ci * 3 + i], x1 - 4, a + (p ? 9 : 12), { size: 14, align: 'right', color: K.MUT }); dot(c, X(u * 100), Y(D_[Math.round(u * 100)]), p ? 4.5 : 6, K.ACC); line(c, [[X(u * 100), a], [X(u * 100), e]], tint(K.ACC, .55), 1.8); }); });
+    if (!p) [262, 574, 910].forEach(function (x0, i) { [0, 50, 100].forEach(function (v) { label(c, d0(v) + (v === 100 ? ' %' : ''), x0 + (i === 2 ? W - 8 - 910 : 260) * v / 100, H - 22, { size: 15, align: v ? v === 100 ? 'right' : 'center' : 'left', color: K.MUT }); }); });
   }
-
-  u.ctl.className = 'ictls g2';
-  var sP = slider(u.ctl, 'Gait cycle', 0, 100, 0.5, S.pc,
-                  function (v) { return fmt(v, 0) + '%'; },
-                  function (v) { S.pc = v; draw(); });
-  sP.quiet(S.pc);
-  var row = ctlRow(u.ctl);
-  if (port) {
-    keepOut(seg(row, [['ang', 'Angles'], ['mom', 'Moments'], ['emg', 'Muscles']], S.col,
-                 function (v) { S.col = v; draw(); }));
-  }
-  if (KIN.subs.length > 1) {
-    keepOut(chips(row, KIN.subs.map(function (x, q) { return [q, x.subject]; }), 0,
-                  function (v) { S.sub = v; draw(); }));
-  }
-  var pb = playBtn(u.ctl, '▶ Walk');
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Read one instant across all three columns. At <b>10–15%</b> the knee is flexing, ' +
-    'the knee moment is extensor and the quadriceps are on — the ground is folding the knee and ' +
-    'the quadriceps are controlling the fold, lengthening while they resist. Two honest gaps: ' +
-    'the <b>gluteus maximus</b> channel barely modulates in either subject, which is a poor ' +
-    'recording and not a quiet muscle, and <b>iliopsoas</b> — which the textbook panel shows ' +
-    'driving the hip flexor moment in pre-swing — is too deep for any surface electrode to reach.';
-
-  var raf = null, t0 = 0, base = 0;
-  function tick(t) {
-    if (!t0) t0 = t;
-    var p = base + (t - t0) / (KIN.subs[S.sub].cycle_s * 2400) * 100;
-    if (p >= 100) { p = 0; base = 0; t0 = t; }
-    S.pc = p; sP.quiet(p); draw();
-    raf = requestAnimationFrame(tick);
-  }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = null; pb.textContent = '▶ Walk'; }
-  pb.addEventListener('click', function () {
-    if (raf) { stop(); return; }
-    pb.textContent = '❚❚ Pause'; base = S.pc; t0 = 0; raf = requestAnimationFrame(tick);
-  });
-  node._stop = stop;
-  node._draw = draw;
-  draw();
+  selfslide(node, b.ctl, 'Gait cycle', 100, 12, function (v) { return d0(v) + ' %'; }, function (v) { u = Math.min(.999, v / 100); draw(); }, function (q) { return (q * 16) % 100; }); keepOut(seg(ctlRow(b.ctl), [['0', 'Person 1'], ['1', 'Person 2']], '0', function (v) { k = +v; draw(); })); node._draw = draw; draw();
+});
+D.register('conc', function (node) {
+  var b = fig(node, 660, 570, 430, 500, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 17 : 21, z = still() ? .5 : (s / 4.6) % 1, up = z > .5, S = p ? 178 : 214, gy = H - (p ? 88 : 104), x = W * .36, PH_ = up ? .5 + .5 * ease((z - .5) / .46) : .5 * ease(z / .46); ax.clear(); ground(c, 8, W - 8, gy, K); var P = who(c, 'squat', PH_, x, gy, S), q = P('kr'), h = P('hip'); pinD(c, q[0], q[1], p ? 8 : 11); curl2(c, q[0], q[1], p ? 40 : 52, 1, Q.m, p ? 6 : 8, .4); label(c, 'extensor moment', q[0] + (p ? 50 : 66), q[1] - (p ? 30 : 40), { size: sz - 1, color: Q.m, plate: true }); var X = W - 12; label(c, up ? 'going up' : 'going down', X, p ? 30 : 36, { size: sz + 6, align: 'right', color: up ? Q.l : Q.f }); arrow(c, X - 24, up ? (p ? 118 : 146) : (p ? 58 : 72), X - 24, up ? (p ? 58 : 72) : (p ? 118 : 146), { color: up ? Q.l : Q.f, width: p ? 7 : 10 }); label(c, up ? 'the knee extends, moment extensor: concentric' : 'the knee flexes, moment extensor: eccentric', W / 2, H - (p ? 48 : 58), { size: p ? 15.5 : 20, align: 'center', color: up ? Q.l : Q.f }); label(c, up ? 'positive work' : 'the quadriceps absorb energy', W / 2, H - (p ? 20 : 24), { size: p ? 15.5 : 19, align: 'center', color: K.MUT });
+  }, .5);
 });
 
-/* ======================================================================
-   10. TREND — what a lateral lean is worth at the hip
-
-   His slides 24, 25 and 26, with his arithmetic made continuous.
-
-   A static frontal-plane balance about the stance hip, which is the
-   standard textbook treatment:
-
-       F_ab * d  +  C * Dc  =  W * D            (moments about the hip)
-       JRF       =  F_ab + W - C                (what the head carries)
-
-   W is body weight less the stance limb, D its moment arm, d the
-   abductors', C a cane's load and Dc its moment arm.  Leaning the trunk
-   towards the stance side carries the centre of gravity with it and
-   shortens D:
-
-       D(phi) = D0 - h sin(phi)
-
-   with h the height of the centre of gravity above the hip.  Set the lean
-   to zero and d to 5 cm and the readout is his figure exactly: 1500 N of
-   abductor force and a 2000 N joint reaction force.
-   ====================================================================== */
-var TR = { W: 500,    /* N, body less the stance limb */
-           D0: 15,    /* cm, its moment arm standing square */
-           HCG: 35,   /* cm, centre of gravity above the hip */
-           BW: 600,   /* N, whole body */
-           DC: 40 };  /* cm, a cane's moment arm about the stance hip */
-
-function trendModel(phi, d, cane) {
-  var D = TR.D0 - TR.HCG * Math.sin(phi * Math.PI / 180);
-  var Cf = cane === 'none' ? 0 : 0.15 * TR.BW;
-  var dc = cane === 'opp' ? TR.DC : cane === 'same' ? -TR.DC : 0;
-  var Fab = (TR.W * D - Cf * dc) / d;
-  return { D: D, C: Cf, dc: dc, Fab: Fab, JRF: Fab + TR.W - Cf };
-}
-
+/* ============================================================
+   GAIT ABNORMALITIES
+   ============================================================ */
+function pelv(c, P, K, Q, p, o) { var a = P('hl'), b = P('hr'), d = [(b[0] - a[0]) * .55, (b[1] - a[1]) * .55]; line(c, [[a[0] - d[0], a[1] - d[1]], [b[0] + d[0], b[1] + d[1]]], '#fbbf24', p ? 4 : 6); if (o && o.level) line(c, [[a[0] - Math.abs(d[0]) * 1.3, a[1]], [b[0] + Math.abs(d[0]) * 1.8, a[1]]], K.INK, 1.8, [6, 5]); return a; }
+D.register('latp', function (node) {
+  var b = fig(node, 660, 580, 430, 470, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, u = still() ? .8 : .45 - .45 * Math.cos(s * 1.2), S = p ? 196 : 254, gy = H - (p ? 70 : 78); ax.clear(); ground(c, 8, W - 8, gy, K); [['tren', 'Trendelenburg gait', 'the pelvis drops'], ['coxa', 'Coxalgic gait', 'the pelvis stays level']].forEach(function (r, i) { var x = W * (i ? .73 : .25), P = who(c, r[0], u, x, gy, S); pelv(c, P, K, Q, p, { level: true }); var n = P('nk'); if (u > .12) arrow(c, n[0] + (p ? 26 : 36), n[1] + (p ? 20 : 26), n[0] - (p ? 34 : 48), n[1] + (p ? 20 : 26), { color: Q.f, width: p ? 5 : 8 }); label(c, r[1], x, gy + (p ? 30 : 34), { size: sz, align: 'center', color: Q.f }); label(c, r[2], x, gy + (p ? 54 : 62), { size: sz - 2, align: 'center', color: K.MUT }); }); label(c, 'lurch toward the affected side', W / 2, 14, { size: sz - 1, align: 'center', color: Q.f });
+  }, 0);
+});
+D.register('shift', function (node) {
+  var b = fig(node, 660, 580, 430, 470, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, u = still() ? .75 : .5 - .5 * Math.cos(s * .9), S = p ? 226 : 284, gy = H - (p ? 26 : 30), x = W * .34; ax.clear(); ground(c, 8, W * .66, gy, K); var P = who(c, 'tren', u, x, gy, S), g = P('com'), h = P('hl'); line(c, [[g[0], gy], [g[0], gy - 1.72 * S]], K.MUT, 2, [8, 6]); arrow(c, g[0], gy, g[0], gy - .5 * S, { color: Q.f, width: p ? 7 : 10 }); line(c, [h, [g[0], h[1]]], Q.d, p ? 6 : 9); pinD(c, h[0], h[1], p ? 8 : 11); c.save(); c.fillStyle = '#fff'; c.strokeStyle = K.INK; c.lineWidth = 2.5; c.beginPath(); c.arc(g[0], g[1], p ? 7 : 10, 0, 7); c.fill(); c.stroke(); c.restore(); label(c, 'cg', g[0] + 14, g[1] - 14, { size: sz, plate: true }); var X = W - 10, d = Math.abs(g[0] - h[0]) / S * 100; label(c, u < .2 ? 'Normal' : 'with the lean', X, p ? 30 : 40, { size: sz + 5, align: 'right', color: u < .2 ? K.INK : Q.f }); label(c, 'moment arm', X, p ? 120 : 150, { size: sz, align: 'right', color: Q.d }); label(c, fmt(d, 1) + ' cm', X, p ? 148 : 186, { size: sz + 10, align: 'right', color: Q.d }); label(c, 'moment at the hip', X, p ? 200 : 254, { size: sz, align: 'right', color: Q.t }); label(c, d0(100 * d / 11.5) + ' %', X, p ? 228 : 290, { size: sz + 10, align: 'right', color: Q.t }); label(c, 'the force stays the same', X, p ? 280 : 358, { size: p ? 14 : 17, align: 'right', color: Q.f });
+  }, 1);
+});
+/* the pelvis as a lever: 5 units to the abductors, D to the weight */
+D.register('hiplever', function (node) {
+  var b = fig(node, 660, 560, 430, 470, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, z = still() ? 0 : s % 7, u = z < 2.6 ? 0 : z < 3.4 ? ease((z - 2.6) / .8) : z < 6.2 ? 1 : 1 - ease((z - 6.2) / .8), D_ = 15 - 5 * u, Fa = 500 * D_ / 5, k = p ? 14 : 21, x = W * .36, y = p ? 150 : 176, f = (p ? 82 : 100) / 1500; ax.clear(); label(c, u > .5 ? 'Single-limb stance with lurch' : 'Single-limb stance', W / 2, 18, { size: sz + 2, align: 'center', color: u > .5 ? Q.m : K.INK }); /* femur and pelvis */ c.save(); c.strokeStyle = light() ? '#e2d7bd' : '#cbbf9f'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = p ? 24 : 34; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x - 5.4 * k, y + 2.6 * k); c.lineTo(x - 5.0 * k, y + 13 * k); c.stroke(); c.lineWidth = p ? 20 : 28; c.beginPath(); c.moveTo(x - 1.5 * k, y - 5 * k); c.quadraticCurveTo(x + 2 * k, y - 1.5 * k, x + 1.4 * k, y - 1.2 * k); c.lineTo(x + 15 * k, y - 1.6 * k); c.stroke(); c.restore(); sphere(c, x, y + 2, p ? 17 : 24, '#d9cba6'); line(c, [[x - 5 * k, y], [x + 15 * k, y]], K.INK, p ? 5 : 7); c.save(); c.fillStyle = K.INK; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x - 11, y + 24); c.lineTo(x + 11, y + 24); c.closePath(); c.fill(); c.restore(); arrow(c, x - 5 * k, y, x - 5 * k, y + Fa * f, { color: Q.f, width: p ? 7 : 11 }); arrow(c, x + D_ * k, y, x + D_ * k, y + 500 * f, { color: Q.l, width: p ? 7 : 11 }); label(c, d0(Fa) + ' N', x - 5 * k + (p ? 12 : 18), y + Fa * f - 4, { size: sz + 2, color: Q.f, plate: true }); label(c, 'abductors', x - 5 * k, y + 1500 * f + (p ? 20 : 26), { size: sz - 2, align: 'center', color: Q.f, plate: true }); label(c, '500 N', x + D_ * k, y + 500 * f + (p ? 20 : 26), { size: sz + 2, align: 'center', color: Q.l }); label(c, 'body weight', x + D_ * k, y + 500 * f + (p ? 42 : 52), { size: sz - 2, align: 'center', color: Q.l }); var yy = y - (p ? 58 : 76); span(c, x - 5 * k, yy, x, yy, Q.d); span(c, x, yy, x + D_ * k, yy, Q.d); label(c, '5', x - 2.5 * k, yy - (p ? 16 : 20), { size: sz + 3, align: 'center', color: Q.d }); label(c, d0(D_), x + D_ * k / 2, yy - (p ? 16 : 20), { size: sz + 3, align: 'center', color: Q.d });
+    meter(c, 14, H - (p ? 34 : 42), W - 28, p ? 22 : 28, (Fa + 500) / 2200, Q.t, 'joint reaction force (JRF)', d0(Fa) + ' + 500 = ' + d0(Fa + 500) + ' N', sz);
+  }, 0);
+});
+var TRM = { W: 500, D0: 15, HCG: 35, BW: 600, DC: 40 }; function trendM(phi, d, cane) { var D_ = TRM.D0 - TRM.HCG * Math.sin(phi * DEG), Cf = cane === 'none' ? 0 : .15 * TRM.BW, dc = cane === 'opp' ? TRM.DC : cane === 'same' ? -TRM.DC : 0, F = (TRM.W * D_ - Cf * dc) / d; return { D: D_, C: Cf, F: F, J: F + TRM.W - Cf }; }
 D.register('trend', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var S = { phi: 0, d: 5, cane: 'none' };
-  var W = TR.W, D0 = TR.D0, HCG = TR.HCG, BW = TR.BW, DC = TR.DC;
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1050, h: port ? 560 : 430,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  var model = trendModel;
-
+  var b = fig(node, 1180, 480, 430, 720), ax = b.ax, phi = 0, d = 5, cane = 'none';
   function draw() {
-    var K = C();
-    ax.clear();
-    var stack = port;
-    var split = stack ? ax.H * 0.52 : ax.W * 0.46;
-    var m = model(S.phi, S.d, S.cane);
-    var base = model(0, 5, 'none');
-
-    /* -------------------------- the figure --------------------------- */
-    var box = stack ? { x: 4, y: 2, w: ax.W - 8, h: split - 6 }
-                    : { x: 2, y: 4, w: split - 10, h: ax.H - 10 };
-    /* Drawn as what it is: a lever. The pelvis is the beam, the hip is the
-       fulcrum, the abductors pull down one side and body weight the other,
-       and the femoral head carries the sum. Arrow lengths are strictly
-       proportional to force, so the three-to-one disadvantage is visible
-       before any number is read. */
-    var sc = new Scene(c, box).fit(-22, -40, 36, 30, 10);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    var ph = S.phi * Math.PI / 180;
-    var cgx = D0 - HCG * Math.sin(ph);
-    var FS2 = 0.0125;                        /* cm of picture per newton */
-
-    /* the trunk above the beam, leaning towards the stance side */
-    c.save();
-    c.strokeStyle = K.GRID; c.lineWidth = 11; c.lineCap = 'round';
-    var txx = 9 - HCG * Math.sin(ph) * 0.52, tyy = 2 + HCG * Math.cos(ph) * 0.52;
-    c.beginPath(); c.moveTo(sc.X(9), sc.Y(2)); c.lineTo(sc.X(txx), sc.Y(tyy)); c.stroke();
-    c.beginPath(); c.arc(sc.X(txx + (txx - 9) * 0.26), sc.Y(tyy + 6), sc.L(5.5), 0, 7); c.stroke();
-    /* the pelvis: the beam */
-    c.strokeStyle = K.MUT; c.lineWidth = 9;
-    c.beginPath(); c.moveTo(sc.X(-11), sc.Y(0)); c.lineTo(sc.X(27), sc.Y(0)); c.stroke();
-    /* the stance femur, hanging from the fulcrum */
-    c.strokeStyle = K.INK; c.lineWidth = 6;
-    c.beginPath(); c.moveTo(sc.X(0), sc.Y(-1)); c.lineTo(sc.X(2.5), sc.Y(-36)); c.stroke();
-    c.restore();
-
-    /* the abductors and body weight, both pulling the beam down */
-    arrow(c, sc.X(-S.d), sc.Y(-1), sc.X(-S.d), sc.Y(-1 - m.Fab * FS2),
-          { color: K.ACC, width: 3.2, head: 12 });
-    label(c, fmt(m.Fab, 0) + ' N', sc.X(-S.d) - 8, sc.Y(-1 - m.Fab * FS2 / 2),
-          { color: K.ACC, size: 12.5, align: 'right', plate: true });
-    label(c, 'abductors', sc.X(-S.d) - 8, sc.Y(-1 - m.Fab * FS2 / 2) + 15,
-          { color: K.ACC, size: 11, align: 'right', plate: true });
-
-    arrow(c, sc.X(cgx), sc.Y(-1), sc.X(cgx), sc.Y(-1 - W * FS2),
-          { color: K.BLUE, width: 3.2, head: 12 });
-    label(c, fmt(W, 0) + ' N', sc.X(cgx) + 9, sc.Y(-1 - W * FS2 / 2),
-          { color: K.BLUE, size: 12.5, align: 'left', plate: true });
-    label(c, 'body weight', sc.X(cgx) + 9, sc.Y(-1 - W * FS2 / 2) + 15,
-          { color: K.BLUE, size: 11, align: 'left', plate: true });
-    c.save(); c.fillStyle = K.BLUE;
-    c.beginPath(); c.arc(sc.X(cgx), sc.Y(2), 5, 0, 7); c.fill(); c.restore();
-    label(c, 'CoG', sc.X(cgx), sc.Y(2) - 14, { color: K.BLUE, size: 11, plate: true });
-
-    /* what the femoral head carries, pushing back up the femur */
-    arrow(c, sc.X(2.5 + m.JRF * FS2 * 0.07), sc.Y(-6 - m.JRF * FS2),
-          sc.X(0.6), sc.Y(-5), { color: K.VIO, width: 3.2, head: 12 });
-    label(c, 'JRF ' + fmt(m.JRF, 0) + ' N', sc.X(3) + 10, sc.Y(-6 - m.JRF * FS2 / 2),
-          { color: K.VIO, size: 12.5, align: 'left', plate: true });
-
-    /* the two moment arms, on their own rows */
-    function armBar(x, y, col, txt, side) {
-      c.save();
-      c.strokeStyle = col; c.lineWidth = 1.6; c.setLineDash([4, 3]);
-      c.beginPath(); c.moveTo(sc.X(0), sc.Y(y)); c.lineTo(sc.X(x), sc.Y(y)); c.stroke();
-      [0, x].forEach(function (q) {
-        c.beginPath(); c.moveTo(sc.X(q), sc.Y(y + 1.7)); c.lineTo(sc.X(q), sc.Y(y - 1.7)); c.stroke();
-      });
-      c.restore();
-      label(c, txt, sc.X(x / 2), sc.Y(y) + side * 11, { color: col, size: 11.5, plate: true });
-    }
-    /* below the force arrows, where only the femur crosses them */
-    armBar(-S.d, -26, K.ACC, fmt(S.d, 1) + ' cm', 1);
-    armBar(cgx, -33, K.BLUE, fmt(m.D, 1) + ' cm', 1);
-
-    if (S.cane !== 'none') {
-      var cx2 = m.dc;
-      arrow(c, sc.X(cx2), sc.Y(-1 + m.C * FS2), sc.X(cx2), sc.Y(-1),
-            { color: K.GRN, width: 2.8, head: 11 });
-      label(c, 'cane ' + fmt(m.C, 0) + ' N', sc.X(cx2), sc.Y(-1 + m.C * FS2) - 12,
-            { color: K.GRN, size: 11.5, plate: true });
-      label(c, S.cane === 'opp' ? 'opposite hand' : 'same hand', sc.X(cx2), sc.Y(-1 + m.C * FS2) - 26,
-            { color: K.GRN, size: 10.5, plate: true });
-    }
-
-    pin(c, sc.X(0), sc.Y(0), 7, { color: K.ORG });
-    label(c, 'stance hip', sc.X(0) - 10, sc.Y(0) - 16,
-          { size: 11.5, color: K.MUT, align: 'right', plate: true });
-    label(c, S.phi > 0.2 ? fmt(S.phi, 1) + '° of lean' : 'standing square',
-          box.x + box.w / 2, box.y + 14, { size: 13, color: K.MUT });
-    c.restore();
-
-    /* --------------------------- the numbers -------------------------- */
-    var px = stack ? 8 : split, pw = stack ? ax.W - 16 : ax.W - split - 10;
-    var py = stack ? split + 4 : (ax.H - 232) / 2, fs = 15, lh = 25;
-    var y = py + 16;
-    function line(txt, o) {
-      o = o || {};
-      label(c, txt, px + 14, y, { align: 'left', size: o.size || fs,
-                                  color: o.color || K.INK, weight: o.weight || 600 });
-      y += o.gap || lh;
-    }
-    c.save();
-    var pheight = stack ? ax.H - py - 10 : 232;
-    c.fillStyle = K.PANEL; c.fillRect(px, py, pw, pheight);
-    c.strokeStyle = K.GRID; c.lineWidth = 1; c.strokeRect(px + .5, py + .5, pw - 1, pheight - 1);
-    c.restore();
-
-    line('Moments about the stance hip', { color: K.MUT, weight: 700, size: 13.5, gap: 24 });
-    line('F_ab × ' + fmt(S.d, 1) + ' cm' + (m.C ? '  +  cane × ' + fmt(m.dc, 0) + ' cm' : '') +
-         '  =  ' + fmt(W, 0) + ' N × ' + fmt(m.D, 1) + ' cm', { size: 13.5 });
-    line('F_ab  =  ' + fmt(m.Fab, 0) + ' N   (' + fmt(m.Fab / BW, 2) + ' body weights)',
-         { color: K.ACC, weight: 700, size: fs + 1, gap: 28 });
-    line('JRF  =  F_ab + W' + (m.C ? ' − cane' : '') + '  =  ' + fmt(m.JRF, 0) + ' N', { size: 13.5 });
-    line('the femoral head carries ' + fmt(m.JRF / BW, 2) + ' body weights',
-         { color: K.VIO, weight: 700, size: fs, gap: 30 });
-
-    var saved = base.JRF - m.JRF;
-    c.save();
-    c.strokeStyle = K.GRID; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(px + 12, y - 16); c.lineTo(px + pw - 12, y - 16); c.stroke();
-    c.restore();
-    if (Math.abs(saved) < 1) {
-      line('Standing square with a 5 cm abductor lever: his figure, 1500 N and 2000 N.',
-           { color: K.MUT, size: 12.5, gap: 20 });
-      line('Lean the trunk, or shorten the lever, and watch both numbers move.',
-           { color: K.MUT, size: 12.5 });
-    } else {
-      line((saved > 0 ? 'That is ' + fmt(saved, 0) + ' N less' : 'That is ' + fmt(-saved, 0) + ' N more') +
-           ' on the joint than standing square — ' +
-           fmt(Math.abs(saved) / base.JRF * 100, 0) + '%' + (saved > 0 ? ' off' : ' on'),
-           { color: saved > 0 ? K.GRN : K.ACC, weight: 700, size: 13.5, gap: 20 });
-      line('(standing square, with a 5 cm abductor lever, it is ' + fmt(base.JRF, 0) + ' N)',
-           { color: K.MUT, size: 12 });
-    }
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, m = trendM(phi, d, cane), S = p ? 216 : 252, gy = p ? 424 : 462, x = p ? 180 : 270; ax.clear(); ground(c, p ? 20 : 40, p ? W - 20 : 520, gy, K); var P = who(c, 'coxa', phi * DEG / .34, x, gy, S), h = P('hl'), k = S / 100, F = (p ? 90 : 110) / 1500; if (cane !== 'none') { var hx = cane === 'opp' ? h[0] + TRM.DC * k : h[0] - TRM.DC * k * .72; line(c, [[hx, gy], [hx, h[1] + .06 * S]], ink3(), p ? 5 : 7); arrow(c, hx, gy - 4, hx, gy - (p ? 44 : 56), { color: Q.m, width: p ? 5 : 7 }); label(c, 'cane 90 N', hx, h[1] - 4, { size: sz - 2, align: 'center', color: Q.m, plate: true }); } arrow(c, h[0] - d * k * 1.4, h[1], h[0] - d * k * 1.4, h[1] + m.F * F, { color: Q.f, width: p ? 7 : 10 }); arrow(c, h[0] + m.D * k, h[1], h[0] + m.D * k, h[1] + 500 * F, { color: Q.l, width: p ? 7 : 10 }); line(c, [[h[0] - d * k * 1.4, h[1]], [h[0] + m.D * k, h[1]]], Q.d, p ? 5 : 7); pinD(c, h[0], h[1], p ? 8 : 11); label(c, 'body weight', h[0] + m.D * k + 14, h[1] + 500 * F - 4, { size: sz - 2, color: Q.l, plate: true }); label(c, 'abductors', h[0] - d * k * 1.4 - 12, h[1] + m.F * F * .8, { size: sz - 2, align: 'right', color: Q.f, plate: true });
+    var X = p ? 14 : 640, w = p ? W - 28 : W - 660, y = p ? 494 : 90, dy = p ? 72 : 116; [['moment arm of the weight', m.D / 16, Q.d, fmt(m.D, 1) + ' cm'], ['force of the abductors', m.F / 2500, Q.f, d0(m.F) + ' N'], ['joint reaction force', m.J / 3000, Q.t, d0(m.J) + ' N  =  ' + fmt(m.J / TRM.BW, 1) + ' × body weight']].forEach(function (r, i) { meter(c, X, y + i * dy, w, p ? 24 : 36, r[1], r[2], r[0], r[3], p ? 15 : 21); }); var x1 = X + w * [15 / 16, 1500 / 2500, 2000 / 3000][2]; [15 / 16, 1500 / 2500, 2000 / 3000].forEach(function (v, i) { line(c, [[X + w * v, y + i * dy - 5], [X + w * v, y + i * dy + (p ? 29 : 41)]], K.INK, 2, [5, 4]); }); label(c, 'dashed: standing square, no cane', X, y + 2 * dy + (p ? 44 : 64), { size: p ? 14 : 17, color: K.MUT });
   }
-
-  u.ctl.className = 'ictls g2';
-  var sA = slider(u.ctl, 'Trunk lean', 0, 16, 0.5, S.phi,
-                  function (v) { return fmt(v, 1) + '°'; },
-                  function (v) { S.phi = v; draw(); });
-  var sB = slider(u.ctl, 'Abductor moment arm', 3, 8, 0.1, S.d,
-                  function (v) { return fmt(v, 1) + ' cm'; },
-                  function (v) { S.d = v; draw(); });
-  sA.quiet(S.phi); sB.quiet(S.d);
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['none', 'No cane'], ['opp', 'Cane, opposite hand'],
-                    ['same', 'Cane, same hand']], S.cane,
-               function (v) { S.cane = v; draw(); }));
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'A lean of eight or nine degrees — barely visible across a room — takes about ' +
-    'a third off the hip load. Shortening the <b>abductor moment arm</b> sends the required force ' +
-    'up steeply, which is why restoring the offset matters in a hip replacement. And a cane in the ' +
-    '<b>opposite</b> hand, carrying only 15% of body weight on a very long lever, beats the lurch; ' +
-    'in the <b>same</b> hand it makes everything worse.';
-
-  node._draw = draw;
-  draw();
+  selfslide(node, b.ctl, 'Trunk lean', 120, 0, function (v) { return fmt(v / 10, 1) + '°'; }, function (v) { phi = v / 10; draw(); }, function (q) { return 60 - 60 * Math.cos(q * .6); }); slider(b.ctl, 'Moment arm of the abductors', 3.5, 7, .5, 5, function (v) { return fmt(v, 1) + ' cm'; }, function (v) { d = v; draw(); }); keepOut(seg(ctlRow(b.ctl), [['none', 'No cane'], ['opp', 'Cane, opposite hand'], ['same', 'Cane, same hand']], 'none', function (v) { cane = v; draw(); })); node._draw = draw; draw();
 });
-
-/* ======================================================================
-   11. LEAN — anterior and posterior trunk bending, in one figure
-
-   His slides 27 and 28.  Both compensations are the same manoeuvre about
-   two different joints, so they belong on one pair of axes.
-
-   In quiet single-limb stance the resultant ground reaction force must
-   pass through the body's centre of gravity, so leaning the trunk swings
-   the line of action with it.  The centre of gravity is combined from two
-   parts, head-arms-trunk at 68% of body mass and the legs at 32%, with the
-   trunk's own centre 55% of the way from hip to shoulder.  The figure then
-   measures the perpendicular from the hip and from the knee onto that line
-   and reports the external moment at each.
-
-   It is a STATIC model: the line through the centre of gravity is exactly
-   right only when nothing is accelerating.  In early stance it is close,
-   and the figure says so on its face.
-   ====================================================================== */
-var LN = { BW: 700,                  /* N */
-           LT: 50,                   /* cm, hip to shoulder */
-           P: { cop: [0, 0], ank: [-2, 8], knee: [4, 48], hip: [-3, 90] } };
-
-function leanModel(phiDeg) {
-  var P = LN.P, LT = LN.LT, BW = LN.BW;
-  var p = phiDeg * Math.PI / 180;
-  var sh = [P.hip[0] + LT * Math.sin(p), P.hip[1] + LT * Math.cos(p)];
-  var hat = [P.hip[0] + 0.55 * LT * Math.sin(p), P.hip[1] + 0.55 * LT * Math.cos(p)];
-  var legs = [0, 45];
-  var cg = [0.68 * hat[0] + 0.32 * legs[0], 0.68 * hat[1] + 0.32 * legs[1]];
-  var ux = cg[0] - P.cop[0], uy = cg[1] - P.cop[1], um = Math.hypot(ux, uy);
-  function armOf(j) { return moment(P[j][0], P[j][1], P.cop[0], P.cop[1], ux / um, uy / um); }
-  function mOf(j) { return armOf(j) / 100 * BW; }
-  return { sh: sh, cg: cg, ux: ux, uy: uy, arm: armOf, M: mOf };
-}
-
+/* the trunk over one leg in early stance: the line goes from the foot through the centre of gravity of the drawn body */
+function tleanD(c, lean_, x, gy, S, K, Q, p, o) { var u = (lean_ + 24) / 64, P = who(c, 'tlean', u, x, gy, S), g = P('com'), a = P('ar'), F = [a[0] + .05 * S, gy], L = Math.hypot(g[0] - F[0], g[1] - F[1]), v = [(g[0] - F[0]) / L, (g[1] - F[1]) / L], R = { P: P, v: v, F: F, arm: function (n) { var q = P(n), f = footOf(q, F, v); return { q: q, f: f, d: ((F[0] + v[0] * (gy - q[1]) / -v[1]) - q[0]) * Math.abs(v[1]) / S * 100 }; } }; line(c, [F, [F[0] + v[0] * 1.7 * S, F[1] + v[1] * 1.7 * S]], K.MUT, 2, [8, 6]); arrow(c, F[0], F[1], F[0] + v[0] * .55 * S, F[1] + v[1] * .55 * S, { color: Q.f, width: p ? 7 : 10 }); c.save(); c.fillStyle = '#fff'; c.strokeStyle = K.INK; c.lineWidth = 2.5; c.beginPath(); c.arc(g[0], g[1], p ? 6 : 8, 0, 7); c.fill(); c.stroke(); c.restore(); (o || ['kr', 'hr']).forEach(function (n) { var r = R.arm(n); line(c, [r.q, r.f], n === 'kr' ? Q.d : Q.t, p ? 5 : 7); pinD(c, r.q[0], r.q[1], p ? 7 : 10); }); return R; }
+function jverd(n, d) { var kn = n === 'kr', fl = kn ? d < 0 : d > 0, z = Math.abs(d) < 1; return { fl: fl, z: z, a: z ? 'through the ' + (kn ? 'knee' : 'hip') : fmt(Math.abs(d), 1) + ' cm ' + (d > 0 ? 'in front of' : 'behind') + ' the ' + (kn ? 'knee' : 'hip'), b: z ? 'almost no moment' : 'external ' + (fl ? 'flexor' : 'extensor') + ' moment', c: z ? 'nothing to do for the ' + (kn ? 'quadriceps' : 'hip extensors') : fl ? 'the ' + (kn ? 'quadriceps' : 'hip extensors') + ' must work' : 'the ' + (kn ? 'quadriceps' : 'hip extensors') + ' can rest' }; }
+D.register('trunk', function (node, d) {
+  var ant = d.q === 'ant', b = fig(node, 660, 580, 430, 530, false), ax = b.ax;
+  plays(node, function (s) {
+    var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 16 : 20, z = still() ? 4 : s % 7.4, u = z < 2.2 ? 0 : z < 3.4 ? ease((z - 2.2) / 1.2) : z < 6.4 ? 1 : 1 - ease(z - 6.4), l = ant ? 34 * u : -22 * u, S = p ? 214 : 274, gy = H - (p ? 116 : 60); ax.clear(); ground(c, 8, p ? W - 8 : W * .66, gy, K); var R = tleanD(c, l, W * (p ? .46 : .36), gy, S, K, Q, p, [ant ? 'kr' : 'hr']), r = R.arm(ant ? 'kr' : 'hr'), v = jverd(ant ? 'kr' : 'hr', r.d), X = W - 10, y = p ? H - 78 : 36; label(c, u < .1 ? 'Normal' : ant ? 'Anterior trunk bending' : 'Posterior trunk bending', p ? W / 2 : X, p ? 16 : 24, { size: sz + 3, align: p ? 'center' : 'right', color: u < .1 ? K.INK : Q.f }); var y2 = p ? H - 74 : 90; label(c, 'the line passes', p ? 14 : X, y2, { size: sz - 1, align: p ? 'left' : 'right', color: K.MUT }); label(c, v.a, p ? 130 : X, p ? y2 : y2 + 26, { size: sz, align: p ? 'left' : 'right', color: ant ? Q.d : Q.t }); label(c, v.b, p ? 14 : X, p ? y2 + 28 : y2 + 66, { size: sz, align: p ? 'left' : 'right', color: v.fl ? Q.f : Q.l }); label(c, v.c, p ? 14 : X, p ? y2 + 56 : y2 + 94, { size: sz - 1, align: p ? 'left' : 'right', color: Q.m });
+  }, 0);
+});
 D.register('lean', function (node) {
-  var port = D.portrait();
-  var u = build(node, {});
-  var S = { phi: 0, show: 'both' };
-  var BW = LN.BW, LT = LN.LT, P = LN.P;
-
-  var ax = new Axes(u.cv, { w: port ? 460 : 1050, h: port ? 580 : 452,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: true });
-  var c = ax.c;
-
-  var model = leanModel;
-
-  function draw() {
-    var K = C();
-    ax.clear();
-    var stack = port;
-    var split = stack ? ax.H * 0.56 : ax.W * 0.48;
-    var m = model(S.phi);
-
-    var box = stack ? { x: 4, y: 2, w: ax.W - 8, h: split - 6 }
-                    : { x: 2, y: 4, w: split - 10, h: ax.H - 10 };
-    var sc = new Scene(c, box).fit(-38, -6, 44, 152, 10);
-    c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
-
-    /* ground */
-    c.save(); c.strokeStyle = K.GRID; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(sc.X(-46), sc.Y(0)); c.lineTo(sc.X(52), sc.Y(0)); c.stroke();
-    /* the limb and the trunk */
-    c.strokeStyle = K.INK; c.lineWidth = 6; c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath();
-    c.moveTo(sc.X(P.hip[0]), sc.Y(P.hip[1]));
-    c.lineTo(sc.X(P.knee[0]), sc.Y(P.knee[1]));
-    c.lineTo(sc.X(P.ank[0]), sc.Y(P.ank[1]));
-    c.lineTo(sc.X(-9), sc.Y(1)); c.lineTo(sc.X(13), sc.Y(1));
-    c.stroke();
-    c.strokeStyle = K.MUT; c.lineWidth = 10;
-    c.beginPath(); c.moveTo(sc.X(P.hip[0]), sc.Y(P.hip[1]));
-    c.lineTo(sc.X(m.sh[0]), sc.Y(m.sh[1])); c.stroke();
-    var hd = [m.sh[0] + (m.sh[0] - P.hip[0]) * 0.26, m.sh[1] + (m.sh[1] - P.hip[1]) * 0.26];
-    c.beginPath(); c.arc(sc.X(hd[0]), sc.Y(hd[1]), sc.L(9), 0, 7); c.stroke();
-    c.restore();
-
-    /* the line of action, from the centre of pressure through the CoG */
-    loa(c, sc, P.cop[0], P.cop[1], m.ux, m.uy, { len: Math.max(box.w, box.h) * 1.4, color: K.MUT });
-    var fsc = 46 / BW;
-    arrow(c, sc.X(P.cop[0]), sc.Y(P.cop[1]),
-          sc.X(P.cop[0] + m.ux / Math.hypot(m.ux, m.uy) * BW * fsc),
-          sc.Y(P.cop[1] + m.uy / Math.hypot(m.ux, m.uy) * BW * fsc),
-          { color: K.ACC, width: 3.4, head: 13 });
-    label(c, 'GRF ' + fmt(BW, 0) + ' N', sc.X(P.cop[0]) - 10, sc.Y(26),
-          { color: K.ACC, size: 12.5, align: 'right', plate: true });
-    c.save(); c.fillStyle = K.BLUE;
-    c.beginPath(); c.arc(sc.X(m.cg[0]), sc.Y(m.cg[1]), 5, 0, 7); c.fill(); c.restore();
-    label(c, 'CoG', sc.X(m.cg[0]) + 11, sc.Y(m.cg[1]) - 13,
-          { color: K.BLUE, size: 12, align: 'left', plate: true });
-
-    [['hip', K.VIO], ['knee', K.ORG]].forEach(function (e) {
-      if (S.show !== 'both' && S.show !== e[0]) return;
-      dropPerp(c, sc, P[e[0]][0], P[e[0]][1], P.cop[0], P.cop[1], m.ux, m.uy, { color: e[1] });
-      label(c, fmt(Math.abs(m.arm(e[0])), 1) + ' cm',
-            sc.X(P[e[0]][0]) + (e[0] === 'hip' ? -12 : 14), sc.Y(P[e[0]][1]) - 12,
-            { color: e[1], size: 12, align: e[0] === 'hip' ? 'right' : 'left', plate: true });
-    });
-    pin(c, sc.X(P.hip[0]), sc.Y(P.hip[1]), 6, { color: K.VIO });
-    label(c, 'hip', sc.X(P.hip[0]) - 12, sc.Y(P.hip[1]) + 13,
-          { size: 11, color: K.VIO, align: 'right', plate: true });
-    label(c, 'knee', sc.X(P.knee[0]) + 13, sc.Y(P.knee[1]) + 13,
-          { size: 11, color: K.ORG, align: 'left', plate: true });
-    pin(c, sc.X(P.knee[0]), sc.Y(P.knee[1]), 6, { color: K.ORG });
-    pin(c, sc.X(P.ank[0]), sc.Y(P.ank[1]), 5);
-    label(c, S.phi > 1 ? fmt(S.phi, 0) + '° forward' : S.phi < -1 ? fmt(-S.phi, 0) + '° back' : 'upright',
-          box.x + 12, box.y + 14, { size: 13, color: K.MUT, align: 'left' });
-    c.restore();
-
-    /* ------------------------- the two joints ------------------------- */
-    var px = stack ? 8 : split, pw = stack ? ax.W - 16 : ax.W - split - 10;
-    var py = stack ? split + 4 : (ax.H - 52 - 234) / 2;
-    var ph = 112;
-
-    [['knee', K.ORG, 'quadriceps', 'flexor', 'extensor'],
-     ['hip', K.VIO, 'hip extensors', 'flexor', 'extensor']].forEach(function (e, n) {
-      var y0 = py + n * (ph + 10);
-      c.save();
-      c.fillStyle = K.PANEL; c.fillRect(px, y0, pw, ph);
-      c.strokeStyle = K.GRID; c.lineWidth = 1; c.strokeRect(px + .5, y0 + .5, pw - 1, ph - 1);
-      c.restore();
-      var arm = e[0] === 'knee' ? m.arm('knee') : m.arm('hip');
-      var Mv = e[0] === 'knee' ? m.M('knee') : m.M('hip');
-      /* at the knee a line behind the joint flexes it; at the hip a line in
-         front of the joint flexes it.  Opposite senses, same rule. */
-      var flexing = e[0] === 'knee' ? arm < 0 : arm > 0;
-      var dead = Math.abs(arm) < 0.8;
-      label(c, e[0] === 'knee' ? 'Knee' : 'Hip', px + 14, y0 + 18,
-            { size: 14.5, weight: 700, align: 'left', color: e[1] });
-      label(c, 'the line passes ' + fmt(Math.abs(arm), 1) + ' cm ' +
-               (arm > 0 ? 'in front of' : 'behind') + ' it',
-            px + 14, y0 + 40, { size: 12.5, align: 'left', color: K.MUT });
-      label(c, dead ? 'external moment ≈ 0' :
-               'external ' + (flexing ? e[3] : e[4]) + ' moment of ' + fmt(Math.abs(Mv), 0) + ' N·m',
-            px + 14, y0 + 62, { size: 14, weight: 700, align: 'left',
-                                color: dead ? K.GRN : flexing ? K.ACC : K.BLUE });
-      label(c, dead ? 'nothing for the ' + e[2] + ' to do'
-             : flexing ? 'the ' + e[2] + ' must work to resist it'
-                       : 'the ' + e[2] + ' are unloaded — the joint is held by its own structures',
-            px + 14, y0 + 84, { size: 12, align: 'left',
-                                color: dead ? K.GRN : flexing ? K.ACC : K.BLUE });
-    });
-    label(c, 'Static model: in quiet stance the resultant must pass through the centre of gravity.',
-          px + pw / 2, ax.H - 32, { size: 11, color: K.MUT });
-    label(c, 'True only while nothing is accelerating — close enough in early stance to make the point.',
-          px + pw / 2, ax.H - 16, { size: 11, color: K.MUT });
-  }
-
-  u.ctl.className = 'ictls g2';
-  var sA = slider(u.ctl, 'Trunk lean', -25, 40, 1, S.phi,
-                  function (v) { return v > 0 ? fmt(v, 0) + '° fwd' : v < 0 ? fmt(-v, 0) + '° back' : 'upright'; },
-                  function (v) { S.phi = v; draw(); });
-  sA.quiet(S.phi);
-  var row = ctlRow(u.ctl);
-  keepOut(seg(row, [['both', 'Both joints'], ['knee', 'Knee only'], ['hip', 'Hip only']], S.show,
-               function (v) { S.show = v; draw(); }));
-  var rd = readout(u.ctl);
-  rd.innerHTML = 'Lean <b>forward</b> and the line swings ahead of the knee: the external moment ' +
-    'reverses and the quadriceps are unloaded, which is what a patient with a weak quadriceps ' +
-    'finds without being taught. Lean <b>back</b> and the same happens at the hip. The two cannot ' +
-    'be satisfied at once — whichever way you lean, one of the two muscle groups has more to do.';
-
-  node._draw = draw;
-  draw();
+  var b = fig(node, 1180, 500, 430, 720), ax = b.ax, l = 0;
+  function draw() { var c = ax.c, K = C(), Q = QT(), p = b.port, W = b.W, H = b.H, sz = p ? 17 : 22, S = p ? 216 : 262, gy = p ? 420 : 474; ax.clear(); ground(c, 8, p ? W - 8 : 560, gy, K); var R = tleanD(c, l, p ? 200 : 260, gy, S, K, Q, p); [['kr', 'Knee', Q.d], ['hr', 'Hip', Q.t]].forEach(function (r, i) { var a = R.arm(r[0]), v = jverd(r[0], a.d), X = p ? 14 : 640, y = p ? 466 + i * 128 : 60 + i * 220; label(c, r[1], X, y, { size: sz + 6, color: r[2] }); label(c, (v.z ? 'the line goes ' : 'the line passes ') + v.a, X, y + (p ? 30 : 42), { size: sz - 1, color: K.MUT }); label(c, v.b, X, y + (p ? 56 : 78), { size: sz + 1, color: v.z ? Q.m : v.fl ? Q.f : Q.l }); label(c, v.c, X, y + (p ? 82 : 112), { size: sz, color: v.fl && !v.z ? Q.f : Q.m }); }); }
+  selfslide(node, b.ctl, 'Trunk lean', 64, 24, function (v) { v = Math.round(v) - 24; return v > 0 ? d0(v) + '° forward' : v < 0 ? d0(-v) + '° back' : 'upright'; }, function (v) { l = v - 24; draw(); }, function (q) { return 30 - 30 * Math.cos(q * .55 + 1.37); }); node._draw = draw; draw();
 });
 
-/* the pure model functions, so parts/selftest.js can check the arithmetic
-   against values worked out independently rather than against the drawing */
-window.AK15 = {
-  perp: perp, moment: moment, grfMoment: grfMoment, grfArm: grfArm,
-  gidx: gidx, loaded: loaded, jat: jat, jpos: jpos,
-  trendModel: trendModel, leanModel: leanModel
-};
 
-/* build every .iplot on the page; deck-core walks the DOM for data-widget */
 D.boot();
+
 })();

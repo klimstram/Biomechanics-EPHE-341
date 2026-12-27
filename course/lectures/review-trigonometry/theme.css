@@ -162,16 +162,16 @@ html[data-portrait] .cols.tri .iplot, html[data-portrait] .cols.tri .iplot.wide{
    column, which stretches anything that is not exactly the box's
    aspect ratio. Width is left to follow the height instead, and
    object-fit is a backstop in case some other rule pins both. */
-.fig img,.fig svg{ max-width:100%; max-height:64vh; width:auto; height:auto;
+.fig img,.fig svg{ max-width:100%; max-height:460.8px; width:auto; height:auto;
   object-fit:contain; display:inline-block; }
-.cols .fig img{ width:auto; max-width:100%; max-height:46vh; }
-.cols .fig.small img{ width:auto; max-width:100%; max-height:29vh; object-fit:contain; }
-.fig.small img{ max-height:29vh; }
+.cols .fig img{ width:auto; max-width:100%; max-height:331.2px; }
+.cols .fig.small img{ width:auto; max-width:100%; max-height:208.8px; object-fit:contain; }
+.fig.small img{ max-height:208.8px; }
 .fig figcaption{ font-size:.62em; color:var(--muted); margin-top:.3em; }
 .reveal img{ border:0; box-shadow:none; background:none; margin:0; }
 .imgrow{ display:flex; gap:.7em; justify-content:center; align-items:center; flex-wrap:wrap; }
-.imgrow img{ max-height:52vh; max-width:100%; width:auto; height:auto; object-fit:contain; }
-.cols .imgrow img{ max-height:30vh; }
+.imgrow img{ max-height:374.4px; max-width:100%; width:auto; height:auto; object-fit:contain; }
+.cols .imgrow img{ max-height:216px; }
 
 /* line-art figures invert for the dark theme; photos get a light card instead */
 html[data-theme="dark"] .reveal img[src^="figs/"]{ filter:var(--svg-filter); }
@@ -655,7 +655,7 @@ html[data-theme="light"] .whitecard img{ box-shadow:none !important; }
 .sensorgrid{ display:grid; grid-template-columns:repeat(5,1fr); gap:.9em; align-items:end;
   margin:.6em 0 .5em; }
 .sensorgrid figure{ margin:0; display:flex; flex-direction:column; align-items:center; gap:.45em; }
-.sensorgrid img{ max-height:26vh; max-width:100%; object-fit:contain; }
+.sensorgrid img{ max-height:187.2px; max-width:100%; object-fit:contain; }
 .sensorgrid figcaption{ font-size:.58em; line-height:1.3; color:var(--muted); text-align:center; }
 .sensorgrid figcaption b{ display:block; color:var(--ink-strong); font-size:1.12em;
   font-weight:650; margin-bottom:.15em; }
@@ -907,20 +907,20 @@ html[data-portrait] .ivid video{ max-width:100%; }
    and without it these would not shrink at all. */
 .lawstack{ display:flex; flex-flow:row wrap; gap:.5em 1em;
             align-items:center; justify-content:center; }
-.lawstack img,.cols .lawstack img{ max-height:21vh; width:auto; max-width:46%; }
+.lawstack img,.cols .lawstack img{ max-height:151.2px; width:auto; max-width:46%; }
 /* two figures stacked down one column of a .cols, used where source slide pairs a
    photograph with the trace it produced (lecture 14 only) */
 .figcol{ display:flex; flex-direction:column; align-items:center; gap:.45em; }
-.figcol img,.cols .figcol img{ width:auto; max-width:100%; max-height:23vh; }
+.figcol img,.cols .figcol img{ width:auto; max-width:100%; max-height:165.6px; }
 html[data-portrait] .figcol img,
 html[data-portrait] .cols .figcol img{ max-height:165px; }
 /* a figure that IS the slide: the structural plate, the placement montage */
-.fig.big img,.cols .fig.big img{ max-height:60vh; }
+.fig.big img,.cols .fig.big img{ max-height:432px; }
 html[data-portrait] .fig.big img,
 html[data-portrait] .cols .fig.big img{ max-height:400px; }
 
 /* the wide hand-cycle drawing takes a row of its own */
-.lawstack img:last-child,.cols .lawstack img:last-child{ max-width:92%; max-height:17vh; }
+.lawstack img:last-child,.cols .lawstack img:last-child{ max-width:92%; max-height:122.4px; }
 html[data-portrait] .lawstack img,
 html[data-portrait] .cols .lawstack img{ max-height:150px; }
 
@@ -1007,7 +1007,7 @@ html[data-portrait] .topicmap { grid-template-columns:1fr 1fr; gap:7px; }
    rule and takes over its column.
    ============================================================ */
 svg.hifig{ display:block; width:100%; height:auto; }
-.figcol svg.hifig,.cols .figcol svg.hifig{ max-height:46vh; }
+.figcol svg.hifig,.cols .figcol svg.hifig{ max-height:331.2px; }
 html[data-portrait] .figcol svg.hifig,
 html[data-portrait] .cols .figcol svg.hifig{ max-height:300px; }
 
@@ -1030,26 +1030,26 @@ table.admin td{ text-align:left; }
 html[data-portrait] .figrow svg.hifig{ width:100% !important; }
 /* the three argument plates on 48 to 50 are nearer square than the joint
    rows, so at a full slide's width they run off the bottom of the frame */
-.figrow svg.hifig.tall{ max-height:52vh; }
+.figrow svg.hifig.tall{ max-height:374.4px; }
 html[data-portrait] .figrow svg.hifig.tall{ max-height:none; }
 /* a row of small graphs under a block of text: keep it to a strip */
 /* the three joint-action plates: leave room for the credit line under them */
-.figrow.plates svg.hifig{ max-height:50vh; width:auto; max-width:100%; }
+.figrow.plates svg.hifig{ max-height:360px; width:auto; max-width:100%; }
 .figrow .platerow{ display:flex; gap:14px; align-items:flex-end; margin:0 auto;
-                   max-width:calc(50vh * var(--pr)); }
+                   max-width:calc(360px * var(--pr)); }
 .figrow .platerow svg.hifig.plates2{ display:block; min-width:0; width:100%; height:auto;
                    max-height:none; }
 html[data-portrait] .figrow .platerow{ flex-wrap:wrap; max-width:none; justify-content:center;
                    gap:10px 4%; }
 html[data-portrait] .figrow .platerow svg.hifig.plates2{ flex:0 0 48% !important; }
 /* source slide 49: the two cameras, short enough that its text stays full size */
-.figrow svg.hifig.tall.tv{ max-height:40vh; }
+.figrow svg.hifig.tall.tv{ max-height:288px; }
 html[data-portrait] .figrow.plates svg.hifig{ max-height:none; width:100%; }
-.figrow.short svg.hifig{ max-height:34vh; width:auto !important; max-width:100%; }
+.figrow.short svg.hifig{ max-height:244.8px; width:auto !important; max-width:100%; }
 html[data-portrait] .figrow.short svg.hifig{ max-height:none; width:100% !important; }
 /* a figure sharing a row with text: cap it so the text keeps its column */
 .cols .figcol svg.hifig,.figcol svg.hifig{
-  width:100% !important; height:auto; max-height:52vh; }
+  width:100% !important; height:auto; max-height:374.4px; }
 html[data-portrait] .cols .figcol svg.hifig{ max-height:300px; }
 .lead{ max-width:62em; }
 .lead p{ margin-bottom:.35em; }

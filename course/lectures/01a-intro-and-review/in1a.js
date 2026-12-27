@@ -2286,14 +2286,46 @@ function jumpPlot(c, box, t, y, f, o) {
           weight: 750 });
 }
 
-/* the play, scrub and phase controls, which are the same on both slides */
+/* the play, scrub and phase controls, which are the same on both slides.
+   The jump plays by itself while its slide is showing and loops until
+   somebody stops it: with Pause, by choosing a phase, or by taking hold of
+   the frame slider.  Play starts the loop again.  Only a real press counts
+   (isTrusted), because fit.js works every control once to measure the figure. */
 function jumpControls(u, J, state, redraw) {
   var ph = jumpPhases(J);
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var still = calm || /print-pdf/i.test(location.search), watch = 0;
+  state.held = false;
+  function pause() {
+    state.playing = false; cancelAnimationFrame(state.raf);
+    if (state.play) state.play.innerHTML = '▶ Play';
+  }
+  function go() {
+    if (state.playing) return;
+    if (state.f >= J.n - 1) state.f = 0;
+    state.playing = true; state.last = 0; state.endAt = 0;
+    state.play.innerHTML = '⏸ Pause';
+    state.raf = requestAnimationFrame(state.step);
+  }
+  state.begin = function () {
+    if (still) return;
+    clearInterval(watch);
+    watch = setInterval(function () { if (!state.held) go(); }, 500);
+    if (!state.held) go();
+  };
+  state.end = function () { clearInterval(watch); watch = 0; pause(); };
+  /* the phase button that is lit is the phase the figure is in */
+  function follow() {
+    var f = state.f, on = f < J.onset ? 0 : f <= ph[1][1] ? 1 : f < J.takeoff ? 2
+                        : f < J.takeoff + 4 ? 3 : f < J.land ? 4 : 5;
+    Array.prototype.forEach.call(r1.querySelectorAll('.icalc-chip'), function (b, i) {
+      b.classList.toggle('on', i === on);
+    });
+  }
   var r1 = ctlRow(u.ctl);
   keepOut(chips(r1, ph.map(function (p) { return [String(p[1]), p[0]]; }),
                 '0', function (k) {
-                  state.f = +k; state.playing = false;
-                  state.play.innerHTML = '▶ Play';
+                  state.f = +k; pause();
                   state.sl.set(state.f); redraw();
                 }));
   var r2 = ctlRow(u.ctl);
@@ -2301,27 +2333,32 @@ function jumpControls(u, J, state, redraw) {
                     function (v) {
                       return fmt(v / J.rate, 2) + ' s';
                     },
-                    function (v) { state.f = Math.round(v); redraw(); });
+                    function (v) { state.f = Math.round(v); redraw(); follow(); });
   state.play = playBtn(r2, '▶ Play');
-  state.play.addEventListener('click', function () {
-    state.playing = !state.playing;
-    state.play.innerHTML = state.playing ? '⏸ Pause' : '▶ Play';
-    if (state.playing) {
-      if (state.f >= J.n - 1) state.f = 0;
-      state.last = 0;
-      state.raf = requestAnimationFrame(state.step);
-    }
+  state.play.addEventListener('click', function (e) {
+    if (state.playing) pause(); else go();
+    if (e.isTrusted) state.held = !state.playing;
+  });
+  r1.addEventListener('click', function (e) {
+    if (e.isTrusted && e.target.closest('button')) state.held = true;
+  });
+  ['pointerdown', 'keydown'].forEach(function (k) {
+    state.sl.input.addEventListener(k, function (e) {
+      if (e.isTrusted && e.key !== 'Tab') { state.held = true; pause(); }
+    });
   });
   state.step = function (t) {
     if (!state.playing) return;
     if (!state.last || t - state.last > 1000 / 22) {
       state.last = t || 0;
-      state.f++;
       if (state.f >= J.n - 1) {
-        state.f = J.n - 1; state.playing = false;
-        state.play.innerHTML = '▶ Play';
+        /* a breath at the end, so the landing is seen before it starts over */
+        if (!state.endAt) state.endAt = t;
+        if (t - state.endAt < 900) { state.raf = requestAnimationFrame(state.step); return; }
+        state.endAt = 0; state.f = -1;
       }
-      state.sl.quiet(state.f); redraw();
+      state.f++;
+      state.sl.quiet(state.f); redraw(); follow();
     }
     state.raf = requestAnimationFrame(state.step);
   };
@@ -2357,9 +2394,10 @@ function jumpStage(u, port) {
        column, the same trick Axes uses: the labels, ticks and line widths are
        in drawing units, so they come out about 1.7 times larger and can be
        read at arm's length. */
-    var W = port ? 400 : CW, k = CW / W;
+    /* a wide screen gets the same treatment, gently: labels a quarter larger */
+    var W = port ? 400 : Math.round(CW / 1.25), k = CW / W;
     var H = port ? Math.round(W * 1.02)
-                 : Math.max(290, Math.min(340, Math.round(W * 0.27)));
+                 : Math.max(240, Math.min(262, Math.round(W * 0.27)));
     cv.width = Math.round(CW * dpr); cv.height = Math.round(H * k * dpr);
     cv.style.width = CW + 'px'; cv.style.height = Math.round(H * k) + 'px';
     ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
@@ -2466,7 +2504,7 @@ D.register('jumpkin', function (node) {
   }
 
   jumpControls(u, J, st, function () { draw(); say(); });
-  var rd = readout(u.ctl);
+  var rd = readout(u.ctl), LOW = jumpPhases(J)[1][1];
   function say() {
     var f = st.f, K = C();
     var v = CM.v[f], a = CM.a[f];
@@ -2477,6 +2515,7 @@ D.register('jumpkin', function (node) {
              : v < 0.15 && a > 2
                ? 'the bottom of the dip — stopped, and already being '
                  + 'accelerated upward'
+             : f < LOW ? 'the countermovement — going down'
              : 'the push — going up, still on the floor';
     rd.innerHTML = '<strong>' + fmt(f / J.rate, 2) + ' s</strong> — ' + what
       + '. Height <strong>' + fmt(CM.h[f], 2) + ' m</strong>, velocity <strong>'
@@ -2487,8 +2526,12 @@ D.register('jumpkin', function (node) {
 
   jumpWatch(u, function () { draw(); });
   draw(); say();
-  return { stop: function () {
-    st.playing = false; cancelAnimationFrame(st.raf); } };
+  if (window.Reveal && Reveal.isReady && Reveal.isReady()
+      && Reveal.getCurrentSlide() && Reveal.getCurrentSlide().contains(node)) st.begin();
+  else if (window.Reveal) Reveal.on('ready', function () {
+    if (Reveal.getCurrentSlide() && Reveal.getCurrentSlide().contains(node)) st.begin();
+  });
+  node._stop = st.end; node._start = st.begin;
 });
 
 
@@ -2599,8 +2642,12 @@ D.register('jumpkic', function (node) {
 
   jumpWatch(u, function () { draw(); });
   draw(); say();
-  return { stop: function () {
-    st.playing = false; cancelAnimationFrame(st.raf); } };
+  if (window.Reveal && Reveal.isReady && Reveal.isReady()
+      && Reveal.getCurrentSlide() && Reveal.getCurrentSlide().contains(node)) st.begin();
+  else if (window.Reveal) Reveal.on('ready', function () {
+    if (Reveal.getCurrentSlide() && Reveal.getCurrentSlide().contains(node)) st.begin();
+  });
+  node._stop = st.end; node._start = st.begin;
 });
 /* ======================================================================
    12.  WHAT BIOMECHANICS IS — one stride, both kinds of force

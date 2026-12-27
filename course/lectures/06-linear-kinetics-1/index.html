@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20260930">
+<link rel="stylesheet" href="theme.css?v=20261225m">
+<link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
 (function(){
@@ -50,281 +51,155 @@
 <!-- 2 -->
 <section>
   <h2>Objectives</h2>
-  <div class="cols c top">
-    <div>
-      <p class="small">To learn/review;</p>
-      <ul class="small">
-        <li>Newton’s 3 laws</li>
-        <li>Kinetics equations and relationships</li>
-        <li>Force</li>
-        <li>Momentum</li>
-        <li>Impulse</li>
-        <li>Coefficient of restitution</li>
-      </ul>
+  <div class="cols tc half">
+    <div class="box points">
+      <div class="li"><p>To learn/review;</p><ul><li>Newton’s 3 laws</li><li>Kinetics equations and relationships</li><li>Force</li><li>Momentum</li><li>Impulse</li><li>Coefficient of restitution</li></ul></div>
     </div>
-    <div class="lawstack">
-      <figure class="fig"><figcaption>1<sup>st</sup> Law – <b>Inertia</b></figcaption>
-        <img src="assets/cradle.jpg" alt="Newton's cradle"></figure>
-      <figure class="fig"><figcaption>2<sup>nd</sup> Law – <b>Acceleration</b></figcaption>
-        <img src="assets/fma-car.jpg" alt="Force, mass and acceleration"></figure>
-      <figure class="fig"><figcaption>3<sup>rd</sup> Law – <b>Action / Reaction</b></figcaption>
-        <img src="assets/swimmer.jpg" alt="A swimmer pushing off the wall"></figure>
-    </div>
+    <div class="laws"><div class="law"><p>1<sup>st</sup> Law<b>Inertia</b></p><img src="assets/cradle.jpg" alt="Newton's cradle"></div><div class="law"><p>2<sup>nd</sup> Law<b>Acceleration</b></p><img src="assets/fma-car.jpg" alt="Force, mass and acceleration"></div><div class="law"><p>3<sup>rd</sup> Law<b>Action / Reaction</b></p><img src="assets/swimmer.jpg" alt="A swimmer pushing off the wall"></div></div>
   </div>
 </section>
 
 <!-- 3 -->
 <section>
-  <h2>Linear Kinetics</h2>
-  <div class="cols b top">
-    <div>
-      <div class="callout small">
-        <p><strong>Kinetics:</strong></p>
-        <p style="margin-bottom:0">The concepts of mass, force, and energy as they affect
-           motion.</p>
-      </div>
-    </div>
-    <div>
-      <div class="imgrow">
-        <img src="assets/newton.jpg" alt="Isaac Newton">
-        <img src="assets/principia.jpg" alt="Philosophiae Naturalis Principia Mathematica, title page">
-        <img src="assets/kinetics-ring.jpg" alt="Human movement, kinematics and kinetics as one cycle">
-      </div>
-    </div>
+  <h2>What is kinetics?</h2>
+  <div class="kin">
+    <div class="box points"><p><strong class="hd">Kinetics:</strong></p><p>The concepts of mass, force, and energy as they affect motion.</p></div>
+    <div class="fg"><img src="assets/newton.jpg" alt="Isaac Newton"></div>
+    <div class="fg"><img src="assets/principia.jpg" alt="Philosophiae Naturalis Principia Mathematica, title page"></div>
+    <div class="fg bal"><img src="assets/balance-figures.jpg" alt="Balance and motion in walking, on a wheel, and in animals"></div>
+    <div class="fg rng"><div class="iplot bare" data-widget="ring"></div></div>
   </div>
-  <div class="fig"><img src="assets/balance-figures.jpg"
-       alt="Balance and motion in walking, on a wheel, and in animals" style="max-height:30vh"></div>
 </section>
 
 <!-- 4 -->
 <section>
   <h2>Newton's 1st Law : Law of Inertia</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">An object at rest tends to stay at rest and an object in uniform motion tends
-         to stay in uniform motion unless acted upon by a <strong>net external force</strong>.</p>
-      <ul class="small">
-        <li>uniform = unchanging = consistent</li>
-        <li>Net = total after all forces are added together</li>
-      </ul>
-      <p class="small"><strong>What is Inertia?</strong></p>
-      <ul class="small">
-        <li>derived from the latin for "idleness" or "laziness"</li>
-        <li>resistance to a change in state of motion</li>
-      </ul>
-      <div class="callout"><p style="margin:0"><strong>Mass quantifies inertia.</strong>
-        Inertia is not a separate property you measure on its own — the kilogram
-        <em>is</em> the measure of it. Double the mass and you have doubled the resistance
-        to any change in the state of motion.</p></div>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>An object at rest tends to stay at rest and an object in uniform motion tends to stay in uniform motion unless acted upon by a <strong>net external force</strong>.</p>
+      <div class="li"><ul><li>uniform = unchanging = consistent</li><li>Net = total after all forces are added together</li></ul></div>
+      <div class="li"><p><strong class="hd">What is Inertia?</strong></p><ul><li>derived from the latin for "idleness" or "laziness"</li><li>resistance to a change in state of motion</li><li>Mass <strong class="k1">quantifies inertia</strong> (measure of inertia)</li></ul></div>
     </div>
-    <div>
-      <div class="imgrow">
-        <img src="assets/truck.jpg" alt="A heavily loaded truck">
-        <img src="assets/tackle.jpg" alt="A tackle in rugby">
-      </div>
-      <p class="tiny muted center" style="margin-top:.4em">More mass, more inertia — harder to
-         start, harder to stop, harder to turn.</p>
-    </div>
+    <div class="figs rows2 ph inr"><div class="fg"><img src="assets/truck.jpg" alt="A heavily loaded truck"></div><div class="fg"><img src="assets/tackle.jpg" alt="A tackle in rugby"></div></div>
   </div>
+  <aside class="notes">More mass, more inertia: harder to start, harder to stop, harder to turn. Double the mass and you double the resistance to any change in the state of motion.</aside>
 </section>
 
 <!-- 5 -->
 <section id="w-equilibrium">
   <h2>Static equilibrium</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">An object is at rest when the net forces acting on it sum to zero.</p>
-      <ul class="small">
-        <li>There is no motion</li>
-        <li>Gravity is acting downward</li>
-        <li>The ground contact force is acting up</li>
-        <li>The net vertical force is zero</li>
-      </ul>
-      <p class="eq small">ΣF<sub>z</sub> = 0 &nbsp;&nbsp; ΣF<sub>x</sub> = 0 &nbsp;&nbsp; ΣF<sub>y</sub> = 0</p>
-      <p class="small muted">This individual is in static equilibrium.
-         <strong>Is there such a thing as dynamic equilibrium?</strong></p>
-      <div class="imgrow" style="margin-top:.5em">
-        <img src="assets/standing.jpg" alt="A person standing still" style="max-height:18vh">
-        <img src="assets/earth.jpg" alt="The Earth" style="max-height:18vh">
-      </div>
+  <div class="cols tc half">
+    <div class="box points">
+      <div class="li"><p>An object is at rest when the net forces acting on it sum to zero.</p><ul><li>There is no motion</li><li>Gravity is acting downward</li><li>The ground contact force is acting up</li><li>The net vertical force is zero</li></ul></div>
+      <p class="eq">ΣF<sub>z</sub> = 0 &nbsp;&nbsp;&nbsp; ΣF<sub>x</sub> = 0 &nbsp;&nbsp;&nbsp; ΣF<sub>y</sub> = 0</p>
+      <p>This individual is in static equilibrium. <strong>Is there such a thing as dynamic equilibrium?</strong></p>
     </div>
-    <div>
-      <div class="iplot" data-widget="equilibrium" data-axes="1"></div>
-    </div>
+    <div class="iplot" data-widget="equilibrium"></div>
   </div>
-  <aside class="notes">Static equilibrium is not one equation, it is three: the forces have to sum
-    to zero along every axis independently. Standing still, only two forces are in play — the
-    weight the Earth pulls down with, and the ground contact force pushing up — and they are equal
-    and opposite, so all three sums are zero at once.</aside>
+  <aside class="notes">Static equilibrium is not one equation, it is three: the forces have to sum to zero along every axis independently. Standing still, only two forces are in play — the weight the Earth pulls down with, and the ground contact force pushing up — and they are equal and opposite, so all three sums are zero at once. Push along x or along y and only that sum changes: the body accelerates in that direction.</aside>
 </section>
 
 <!-- 6 -->
 <section id="w-dyneq">
   <h2>Dynamic equilibrium</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">When is an object in uniform motion? This is <strong>Dynamic
-         Equilibrium</strong>.</p>
-      <ul class="small">
-        <li>Uniform motion means constant velocity.</li>
-        <li>An object will maintain its velocity unless accelerated or decelerated.</li>
-        <li>Net forces are equal to zero but an object is in motion</li>
-      </ul>
-      <div class="imgrow" style="margin-top:.5em">
-        <img src="assets/cyclist.jpg" alt="A cyclist at speed" style="max-height:17vh">
-        <img src="assets/uniform-motion.jpg" alt="Uniform and non-uniform motion compared"
-             style="max-height:17vh">
-      </div>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>When is an object in uniform motion? This is <strong>Dynamic Equilibrium</strong>.</p>
+      <p>Uniform motion means constant velocity.</p>
+      <p>An object will maintain its velocity unless accelerated or decelerated.</p>
+      <p><strong class="k1">Net forces are equal to zero but an object is in motion</strong></p>
     </div>
-    <div>
-      <div class="iplot" data-widget="dyneq"></div>
-    </div>
+    <div class="iplot" data-widget="dyneq" data-loop="25.9"></div>
   </div>
-  <aside class="notes">The force diagram for a body gliding at constant velocity is identical to
-    the one for a body standing still. That is the whole of the first law: nothing in the forces
-    tells you which of the two you are looking at. Unbalance the drive against the resistance and
-    the velocity trace stops being flat — that is the only thing a net force ever does.</aside>
+  <aside class="notes">The drive and the resistance are equal, so the velocity does not change and the marks on the road pass at an even pace. Raise the drive force and the line tilts. Then bring it back to 60 N: the cyclist does not slow down again, the new velocity is kept.</aside>
 </section>
 
 <!-- 7 -->
 <section>
   <h2>Momentum</h2>
-  <p class="lead">The momentum of an object can be thought of as the tendency for an object to
-     resist change in motion and continue to move in its direction of travel.</p>
-  <div class="cols top">
-    <div class="fig"><img src="assets/football.jpg" alt="A football player being tackled"><figcaption>The football player’s momentum will resist change in the state of motion. He will be difficult to decelerate</figcaption></div>
-    <div class="fig"><img src="assets/cyclist.jpg" alt="A cyclist at speed"><figcaption>The cyclist’s momentum will resist change in the state of motion. He will keep moving forward</figcaption></div>
-  </div>
+  <div class="box topcard"><p>The <strong>momentum</strong> of an object can be thought of as the tendency for an object to resist change in motion and continue to move in its direction of travel.</p></div>
+  <div class="figs two capt"><figure class="fg"><img src="assets/football.jpg" alt="A football player being tackled"><figcaption>The football player’s momentum will resist change in the state of motion. He will be difficult to decelerate</figcaption></figure><figure class="fg"><img src="assets/cyclist.jpg" alt="A cyclist at speed"><figcaption>The cyclist’s momentum will resist change in the state of motion. He will keep moving forward</figcaption></figure></div>
 </section>
 
 <!-- 8 -->
 <section id="w-momentum">
   <h2>Momentum</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Momentum is related to inertia but not the same. Inertia is an object’s
-         tendency to resist change in the state of motion (at motion and rest). However during
-         motion an object has momentum.</p>
-      <p class="small">That is, an object resists its change in state of motion and this resistance
-         is related to its <strong>mass</strong> (inertia) and <strong>velocity</strong>.</p>
-      <p class="eq">P = mv</p>
-      <p class="tiny muted">where P is the object’s linear momentum, m is the object’s mass and v is
-         the object’s velocity. SI units: kg·m/s</p>
-      <p class="small">Remember that velocity is a vector quantity, so momentum will have a
-         magnitude and direction.</p>
+  <div class="cols tc half">
+    <div class="box points">
+      <p><strong>Momentum</strong> is related to inertia but not the same. Inertia is an object’s tendency to resist change in the state of motion (at motion and rest). However during motion an object has momentum.</p>
+      <p>That is, an object resists its change in state of motion and this resistance is related to its <strong>mass</strong> (inertia) and <strong>velocity</strong>.</p>
+      <p class="eq bigq">P = mv</p>
+      <p>where P is the object’s linear momentum, m is the object’s mass and v is the object’s velocity. SI units: kg·m/s</p>
+      <p>Remember that velocity is a <strong>vector</strong> quantity, so momentum will have a magnitude and direction.</p>
     </div>
     <div class="iplot" data-widget="momentum"></div>
   </div>
+  <aside class="notes">The cyclist is lighter but faster, and has the larger momentum. Find the speed at which the player has the same momentum. Then make a velocity negative: the momentum points the other way.</aside>
 </section>
 
 <!-- 9 -->
 <section>
   <h2>Momentum</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Understanding Momentum is really important when dealing with things that
-         collide.</p>
-      <ul class="small">
-        <li>Baseball</li>
-        <li>Soccer</li>
-        <li>Football players</li>
-      </ul>
-      <p class="small">The outcome of collisions during these sports can be explained by quantifying
-         the momentum of the system.</p>
+  <div class="cols tc half">
+    <div class="box points">
+      <div class="li"><p>Understanding Momentum is really important when dealing with things that collide.</p><ul><li>Baseball</li><li>Soccer</li><li>Football players</li></ul></div>
+      <p>The outcome of collisions during these sports can be explained by quantifying the momentum of the system.</p>
     </div>
-    <div class="imgrow">
-      <img src="assets/football-collision.jpg" alt="A collision between football players">
-      <img src="assets/baseball.jpg" alt="A bat striking a baseball">
-      <img src="assets/soccer.jpg" alt="A bicycle kick">
-    </div>
+    <div class="figs ph trio"><div class="fg"><img src="assets/baseball.jpg" alt="A bat striking a baseball"></div><div class="fg"><img src="assets/soccer.jpg" alt="A bicycle kick"></div><div class="fg"><img src="assets/football-collision.jpg" alt="A collision between football players"></div></div>
   </div>
 </section>
 
 <!-- 10 -->
 <section>
   <h2>Law of Conservation of Momentum</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">In the absence of external forces, the total momentum of a given system is
-         conserved.</p>
-      <p class="eq">P<sub>before</sub> = P<sub>after</sub> &nbsp; or &nbsp;
-         (mv)<sub>before</sub> = (mv)<sub>after</sub></p>
-      <p class="small">The law of conservation of momentum helps us understand collisions — the sum
-         of the momentum before the collision must equal the sum of the momentum after the
-         collision.</p>
-      <p class="small">Collisions range between elastic and inelastic collisions:</p>
-      <ul class="small">
-        <li><strong>Elastic collisions</strong> — objects rebound off of each other</li>
-        <li><strong>Inelastic collisions</strong> — objects stick together and usually become
-            distorted and generate heat</li>
-      </ul>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>In the absence of external forces, the total momentum of a given system is <strong>conserved</strong>.</p>
+      <p class="eq">P<sub>before</sub> = P<sub>after</sub> &nbsp; or &nbsp; (mv)<sub>before</sub> = (mv)<sub>after</sub></p>
+      <p>The law of conservation of momentum helps us understand collisions — the sum of the momentum before the collision must equal the sum of the momentum after the collision.</p>
+      <div class="li"><p>Collisions range between elastic and inelastic collisions:</p><ul><li><strong>Elastic collisions</strong> — objects rebound off of each other</li><li><strong>Inelastic collisions</strong> — objects stick together and usually become distorted and generate heat</li></ul></div>
     </div>
-    <div>
-      <div class="callout"><p style="margin:0"><strong>Conserved</strong> means the total is the
-        same number before and after — not that each object keeps what it had. The collision
-        <em>redistributes</em> momentum; it does not create or destroy any.</p></div>
-      <p class="eq big center" style="margin-top:.8em">m<sub>A</sub>v<sub>Ai</sub> +
-         m<sub>B</sub>v<sub>Bi</sub> &nbsp;=&nbsp; m<sub>A</sub>v<sub>Af</sub> +
-         m<sub>B</sub>v<sub>Bf</sub></p>
-    </div>
+    <div class="iplot" data-widget="coll" data-shape="ball" data-ma="2" data-mb="1" data-va="1.2" data-vb="-0.6" data-e="0.8" data-loop="4.6"></div>
   </div>
+  <aside class="notes">The two arrows below the balls are the momentum of A and of B, put end to end. The collision changes both arrows, but together they always end at the same line: the total.</aside>
 </section>
 
 <!-- 11 -->
 <section>
   <h2>Coefficient of restitution</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Most collisions are neither perfectly elastic nor perfectly inelastic but
-         somewhere in between.</p>
-      <p class="small">The <strong>coefficient of restitution</strong> is a means of quantifying how
-         elastic the collisions are.</p>
+  <div class="cols tc half">
+    <div class="bkl">
+      <div class="box points">
+      <p>Most collisions are neither perfectly elastic nor perfectly inelastic but somewhere in between.</p>
+      <p>The <strong>coefficient of restitution</strong> is a means of quantifying how elastic the collisions are.</p>
+      </div>
+      <div class="figs ph dark"><div class="fg"><img src="assets/elastic-sim.jpg" alt="Bouncing tennis balls, photographed many times on one picture"></div></div>
     </div>
-    <div class="fig"><img src="assets/elastic-sim.jpg" alt="Balls colliding"></div>
+    <div class="iplot" data-widget="kinds" data-loop="4.6"></div>
   </div>
+  <aside class="notes">The same collision three times: A hits B, which is at rest. Only the coefficient of restitution is different.</aside>
 </section>
 
 <!-- 12 -->
 <section id="w-approach">
   <h2>Coefficient of restitution</h2>
-  <div class="textstrip three tiny">
-    <p class="firstcol">The coefficient of restitution is the absolute value of the ratio of the
-       <strong>velocity of separation</strong> to the <strong>velocity of approach</strong>.</p>
-    <p>The <strong>velocity of approach</strong> is the difference between the two velocities just
-       <em>before</em> the collision — how fast they are closing.</p>
-    <p>The <strong>velocity of separation</strong> is the difference just <em>after</em> it — how
-       fast they are moving apart.</p>
-  </div>
-  <div class="iplot wide" data-widget="approach"></div>
+  <div class="box topcard"><div class="t3 t3e"><p>The coefficient of restitution is the absolute value of the ratio of the <strong class="k3">velocity of separation</strong> to the <strong class="k1">velocity of approach</strong>.</p><p>The <strong class="k1">velocity of approach</strong> is the difference between the two velocities just <em>before</em> the collision — how fast they are closing.</p><p>The <strong class="k3">velocity of separation</strong> is the difference just <em>after</em> it — how fast they are moving apart.</p></div></div>
+  <div class="iplot wide" data-widget="approach" data-loop="4.4"></div>
+  <aside class="notes">Neither velocity belongs to one ball. The velocity of approach is how fast the gap closes: A moves at 3 m/s and B comes the other way at 1 m/s, so 4 m/s. Move the slider: the approach stays the same and the separation changes.</aside>
 </section>
 
 <!-- 13 -->
 <section>
   <h2>Coefficient of restitution</h2>
-  <div class="cols b top">
-    <div>
-      <p class="eq small">e = velocity of separation / velocity of approach</p>
-      <p class="eq small">= (V<sub>Bf</sub> – V<sub>Af</sub>) / (V<sub>Ai</sub> – V<sub>Bi</sub>)</p>
-      <p class="tiny muted">Where V<sub>Bf</sub> = final velocity of object B, V<sub>Af</sub> = final
-         velocity of object A, V<sub>Ai</sub> = initial velocity of object A, V<sub>Bi</sub> =
-         initial velocity of object B.</p>
-      <ul class="small">
-        <li>The coefficient of restitution is a ratio and therefore has no units.</li>
-        <li>For perfectly elastic collision the COR is <strong>1</strong></li>
-        <li>For perfectly inelastic collisions the COR is <strong>0</strong></li>
-      </ul>
-      <p class="small">Most rules for ball sports directly or indirectly specify what the coefficient
-         of restitution must be for the ball on the specific playing surface or implement.</p>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Where V<sub>Bf</sub> = final velocity of object B, V<sub>Af</sub> = final velocity of object A, V<sub>Ai</sub> = initial velocity of object A, V<sub>Bi</sub> = initial velocity of object B.</p>
+      <p>The coefficient of restitution is a ratio and therefore has no units.</p>
+      <p>Most rules for ball sports directly or indirectly specify what the coefficient of restitution must be for the ball on the specific playing surface or implement.</p>
     </div>
-    <div>
-      <p class="eq big center" style="margin-top:.2em">e &nbsp;=&nbsp;
-        <span class="frac"><span>v<sub>Bf</sub> − v<sub>Af</sub></span>
-        <span class="den">v<sub>Ai</sub> − v<sub>Bi</sub></span></span></p>
-      <p class="tiny muted center">velocity of separation over velocity of approach</p>
-      <div class="callout" style="margin-top:.9em"><p style="margin:0">
-        <strong>e = 1</strong> &nbsp;perfectly elastic — they separate as fast as they approached<br>
-        <strong>0 &lt; e &lt; 1</strong> &nbsp;real collisions — some kinetic energy is lost<br>
-        <strong>e = 0</strong> &nbsp;perfectly inelastic — they do not separate at all</p></div>
+    <div class="cor">
+      <div class="box corq"><p class="eq">e = <span class="frac"><span>velocity of separation</span><span class="den">velocity of approach</span></span> = <span class="frac"><span>V<sub>Bf</sub> – V<sub>Af</sub></span><span class="den">V<sub>Ai</sub> – V<sub>Bi</sub></span></span></p></div>
+      <div class="box corl"><div class="bar"></div><div class="ends"><p><b>0</b>For perfectly inelastic collisions the COR is <strong>0</strong></p><p><b>1</b>For perfectly elastic collision the COR is <strong>1</strong></p></div></div>
     </div>
   </div>
 </section>
@@ -332,111 +207,71 @@
 <!-- 14 -->
 <section id="w-drop">
   <h2>Coefficient of restitution</h2>
-  <div class="textstrip tiny">
-    <p class="firstcol">The coefficient of restitution is affected by the nature of both objects.
-       For ball sports the coefficient of restitution can be figured out using a simple equation.</p>
-    <p>If a ball is dropped from a specific height onto a fixed surface, then the height of the
-       rebound and the drop height can be used to determine the coefficient of restitution. This is a
-       measure of the bounciness of the ball and the implement or surface it strikes will greatly
-       affect the outcome.</p>
-  </div>
-  <p class="eq big center" style="margin:.1em 0 .35em">e &nbsp;=&nbsp;
-    <span class="rad"><i>√</i><span class="rbody"><span class="frac">
-      <span>bounce height</span><span class="den">drop height</span></span></span></span></p>
-  <div class="iplot wide" data-widget="drop"></div>
+  <div class="box topcard"><div class="w31 drp"><p>The coefficient of restitution is affected by the nature of both objects. For ball sports the coefficient of restitution can be figured out using a simple equation. If a ball is dropped from a specific height onto a fixed surface, then the height of the rebound and the drop height can be used to determine the coefficient of restitution. This is a measure of the bounciness of the ball and the implement or surface it strikes will greatly affect the outcome.</p><p class="eq"><span class="ln">e =&nbsp;<span class="rad"><i>√</i><span class="rbody"><span class="frac"><span>bounce height</span><span class="den">drop height</span></span></span></span></span></p></div></div>
+  <div class="iplot wide" data-widget="drop" data-loop="4.4"></div>
+  <aside class="notes">Each ball is dropped from the same height. The values are typical ones for a hard floor. Change the drop height: every bounce changes, but the ratio and so the coefficient stay the same.</aside>
 </section>
 
 <!-- 15 -->
 <section id="w-blocks">
   <h2>Elastic collisions</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">An elastic collision occurs when the two objects collide and then bounce off
-         one another.</p>
-      <p class="small">A collision between two pool or snooker balls is a good example of an almost
-         totally elastic collision. The objects collide and then seem to bounce off of each other and
-         move separately.</p>
-      <p class="small">In a perfectly elastic collision, in a straight line, each object transfers
-         all of its momentum to the other object.</p>
-      <p class="eq small">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub>
-         = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>An elastic collision occurs when the two objects collide and then bounce off one another.</p>
+      <p>A collision between two pool or snooker balls is a good example of an almost totally elastic collision. The objects collide and then seem to bounce off of each other and move separately.</p>
+      <p>In a perfectly elastic collision, in a straight line, between two objects of <strong>equal mass</strong>, each object transfers all of its momentum to the other object.</p>
+      <p class="eq eq9">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub> = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-shape="ball" data-ma="1" data-mb="1"
-           data-va="1.2" data-vb="0" data-e="1" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-shape="ball" data-ma="1" data-mb="1" data-va="1.2" data-vb="0" data-e="1" data-loop="4.6"></div>
   </div>
-  <aside class="notes">Equal masses, B at rest, e = 1: A stops dead and B leaves with everything A
-    had. That is the extreme case of the sentence on the slide — each object transfers all of its
-    momentum to the other — and it only comes out that cleanly when the masses are equal.</aside>
+  <aside class="notes">Equal masses, B at rest, e = 1: A stops dead and B leaves with everything A had. That is the extreme case of the sentence on the slide — each object transfers all of its momentum to the other — and it only comes out that cleanly when the masses are equal.</aside>
 </section>
 
 <!-- 16 -->
 <section>
   <h2>Linear Kinetics</h2>
   <p class="subhead">Example Problem</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">A 6 kg bowling ball enters an elastic collision with a 1 kg bowling pin. If
-         the bowling ball has a velocity of 5 m/s before the collision and 4 m/s after the collision,
-         what is the speed of the pin after the collision? (Assume that the speed of the pin before
-         the collision is 0 m/s)</p>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>A <strong>6 kg</strong> bowling ball collides with a <strong>1 kg</strong> bowling pin. If the bowling ball has a velocity of <strong>5 m/s</strong> before the collision and <strong>4 m/s</strong> after the collision, what is the speed of the pin after the collision? (Assume that the speed of the pin before the collision is <strong>0 m/s</strong>)</p>
     </div>
-    <div class="fig"><img src="assets/bowling.jpg" alt="A bowling ball striking pins"></div>
+    <div class="figs one ph"><div class="fg"><img src="assets/bowling.jpg" alt="A bowling ball striking pins"></div></div>
   </div>
 </section>
 
 <!-- 17 -->
 <section>
-  <h2>Linear Kinetics</h2>
-  <div class="fig"><img src="assets/bowling-collision.png" alt="The bowling ball and pin before and after the collision" style="max-height:56vh"></div>
+  <h2>Before and after the collision</h2>
+  <div class="iplot wide" data-widget="bowl" data-loop="6.4"></div>
+  <aside class="notes">The numbers from the question, before and after. The velocity of the pin after the collision is the only one missing.</aside>
 </section>
 
 <!-- 18 -->
 <section>
   <h2>Linear Kinetics</h2>
   <p class="subhead">Solution</p>
-  <div class="cols top" style="grid-template-columns:1fr 1fr;max-width:46em;margin:0 auto .6em">
-    <p class="small center" style="margin-bottom:0"><strong><em>Before collision</em></strong></p>
-    <p class="small center" style="margin-bottom:0"><strong><em>After collision</em></strong></p>
-  </div>
-  <div class="box accent workblock" style="max-width:46em;margin-left:0">
-    <p class="eq" style="margin-bottom:.3em">(m<sub>ball1</sub>)(v<sub>ball1</sub>) +
-       (m<sub>pin1</sub>)(v<sub>pin1</sub>) = (m<sub>ball2</sub>)(v<sub>ball2</sub>) +
-       (m<sub>pin2</sub>)(v<sub>pin2</sub>)</p>
-    <p class="eq" style="margin-bottom:.3em">(6 kg)(5 m/s) + (1 kg)(0 m/s) = (6 kg)(4 m/s) +
-       (1 kg)(v<sub>pin2</sub>)</p>
-    <p class="eq" style="margin-bottom:.3em">30 kg·m/s = 24 kg·m/s + v<sub>pin2</sub>(1 kg)</p>
-    <p class="eq" style="margin-bottom:0">v<sub>pin2</sub> = <strong>6 m/s</strong></p>
-  </div>
-  <p class="small"><strong><em>After the collision, the pin has a velocity of 6 m/s in the original
-     direction of the bowling ball.</em></strong></p>
+  <div class="box wkb"><div class="ba"><b class="h">Before collision</b><i></i><b class="h">After collision</b><span>(m<sub>ball1</sub>)(v<sub>ball1</sub>) + (m<sub>pin1</sub>)(v<sub>pin1</sub>)</span><i>=</i><span>(m<sub>ball2</sub>)(v<sub>ball2</sub>) + (m<sub>pin2</sub>)(v<sub>pin2</sub>)</span><span>(6 kg)(5 m/s) + (1 kg)(0 m/s)</span><i>=</i><span>(6 kg)(4 m/s) + (1 kg)(v<sub>pin2</sub>)</span><span>30 kg·m/s</span><i>=</i><span>24 kg·m/s + v<sub>pin2</sub>(1 kg)</span><span>v<sub>pin2</sub></span><i>=</i><span><strong>6 m/s</strong></span></div></div>
+  <div class="box topcard concl"><p>After the collision, the pin has a velocity of <strong>6 m/s</strong> in the original direction of the bowling ball.</p></div>
 </section>
 
 <!-- 19 -->
 <section id="w-collide">
   <h2>Linear Kinetics</h2>
   <p class="subhead">The same collision, with the numbers on sliders</p>
-  <div class="iplot wide" data-widget="collide" data-preset="bowl"></div>
-  <aside class="notes">Worth pointing out: the slide calls this "an elastic collision" but the numbers it gives are not a perfectly elastic one — with v_Afinal fixed at 4 m/s the coefficient of restitution works out at 0.4. The figure is set to that, so the arithmetic on screen matches the arithmetic on the board.</aside>
+  <div class="iplot wide" data-widget="coll" data-shape="bowl" data-ma="6" data-mb="1" data-va="5" data-vb="0" data-e="0.4" data-na="ball" data-nb="pin" data-ctl="e" data-loop="4.6"></div>
+  <aside class="notes">The numbers in the question give a coefficient of restitution of 0.4: this collision is somewhere in between elastic and inelastic. Slide it to 1 for a perfectly elastic one, and to 0 for a perfectly inelastic one.</aside>
 </section>
 
 <!-- 20 -->
 <section>
   <h2>Elastic collisions</h2>
   <p class="subhead">Equal masses, B at rest</p>
-  <div class="cols top" style="grid-template-columns:1.18fr .82fr">
-    <div>
-      <p class="small">Since m is the same we can take it out of the equation. Also assume v = 1 m/s and v<sub>B initial</sub> is zero.</p>
-      <div class="box accent workblock">
-    <p class="eq" style="margin-bottom:.3em">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub> = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p>
-    <p class="eq" style="margin-bottom:.3em">(1 m/s) + 0 m/s = v<sub>A final</sub> + v<sub>B final</sub></p>
-    <p class="eq" style="margin-bottom:0">v<sub>A final</sub> = 1 − v<sub>B final</sub></p>
-      </div>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>Since m is the same we can take it out of the equation. Also assume v = 1 m/s and v<sub>B initial</sub> is zero.</p>
+      <div class="wk4"><p class="eq">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub> = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p><p class="eq">(1 m/s) + 0 m/s = v<sub>A final</sub> + v<sub>B final</sub></p><p class="eq">v<sub>A final</sub> = 1 − v<sub>B final</sub></p></div>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="1" data-reveal="0" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="1" data-reveal="0" data-loop="4.6"></div>
   </div>
   <aside class="notes">One equation, two unknowns. It cannot be solved yet — that is the whole reason the coefficient of restitution has to come into it on the next slide.</aside>
 </section>
@@ -445,20 +280,12 @@
 <section>
   <h2>Elastic collisions</h2>
   <p class="subhead">Equal masses, B at rest — solution</p>
-  <div class="cols top" style="grid-template-columns:1.18fr .82fr">
-    <div>
-      <p class="small">Also we know that the coefficient of restitution is 1.</p>
-      <div class="box accent workblock">
-    <p class="eq" style="margin-bottom:.3em">e = (v<sub>Bf</sub> – v<sub>Af</sub>) / (v<sub>Ai</sub> – v<sub>Bi</sub>)</p>
-    <p class="eq" style="margin-bottom:.3em">1 = (v<sub>Bf</sub> – (1 − v<sub>B final</sub>)) / ((1 m/s) – 0 m/s)</p>
-    <p class="eq" style="margin-bottom:.3em">1 = −1 + 2v<sub>Bf</sub></p>
-    <p class="eq" style="margin-bottom:.3em">V<sub>Bf</sub> = <strong>1 m/s</strong></p>
-    <p class="eq" style="margin-bottom:0">Sub V<sub>Bf</sub> back into equation 1: &nbsp; v<sub>A final</sub> = 1 – 1 = <strong>0 m/s</strong></p>
-      </div>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>Also we know that the coefficient of restitution is 1.</p>
+      <div class="wk4"><p class="eq">e = (v<sub>Bf</sub> – v<sub>Af</sub>) / (v<sub>Ai</sub> – v<sub>Bi</sub>)</p><p class="eq">1 = (v<sub>Bf</sub> – (1 − v<sub>B final</sub>)) / ((1 m/s) – 0 m/s)</p><p class="eq">1 = −1 + 2v<sub>Bf</sub></p><p class="eq">V<sub>Bf</sub> = <strong>1 m/s</strong></p><p class="eq">Sub V<sub>Bf</sub> back into equation 1: &nbsp; v<sub>A final</sub> = 1 – 1 = <strong>0 m/s</strong></p></div>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="1" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="1" data-loop="4.6"></div>
   </div>
   <aside class="notes">A stops dead and B leaves with everything A had. Equal masses and a perfectly elastic collision is the one case where the transfer is total.</aside>
 </section>
@@ -467,18 +294,12 @@
 <section>
   <h2>Elastic collisions</h2>
   <p class="subhead">Equal masses, head on</p>
-  <div class="cols top" style="grid-template-columns:1.18fr .82fr">
-    <div>
-      <p class="small">Since m is the same we can take it out of the equation. Also assume v = 1 m/s, with B coming the other way at 0.5 m/s.</p>
-      <div class="box accent workblock">
-    <p class="eq" style="margin-bottom:.3em">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub> = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p>
-    <p class="eq" style="margin-bottom:.3em">1 m/s − 0.5 m/s = v<sub>A final</sub> + v<sub>B final</sub></p>
-    <p class="eq" style="margin-bottom:0">v<sub>A final</sub> = 0.5 − v<sub>B final</sub></p>
-      </div>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>Since m is the same we can take it out of the equation. Also assume v = 1 m/s, with B coming the other way at 0.5 m/s.</p>
+      <div class="wk4"><p class="eq">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub> = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p><p class="eq">1 m/s − 0.5 m/s = v<sub>A final</sub> + v<sub>B final</sub></p><p class="eq">v<sub>A final</sub> = 0.5 − v<sub>B final</sub></p></div>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-ma="1" data-mb="1" data-va="1" data-vb="-0.5" data-e="1" data-reveal="0" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-ma="1" data-mb="1" data-va="1" data-vb="-0.5" data-e="1" data-reveal="0" data-loop="4.6"></div>
   </div>
   <aside class="notes">Sign matters from here on. B is travelling the other way, so its velocity goes into the sum as a negative number, and the total momentum of the pair is 0.5 kg·m/s rather than 1.5.</aside>
 </section>
@@ -487,20 +308,12 @@
 <section>
   <h2>Elastic collisions</h2>
   <p class="subhead">Equal masses, head on — solution</p>
-  <div class="cols top" style="grid-template-columns:1.18fr .82fr">
-    <div>
-      <p class="small">Also we know that the coefficient of restitution is 1.</p>
-      <div class="box accent workblock">
-    <p class="eq" style="margin-bottom:.3em">e = (v<sub>Bf</sub> – v<sub>Af</sub>) / (v<sub>Ai</sub> – v<sub>Bi</sub>)</p>
-    <p class="eq" style="margin-bottom:.3em">1 = (v<sub>Bf</sub> – (0.5 − v<sub>B final</sub>)) / ((1 m/s) – (−0.5 m/s))</p>
-    <p class="eq" style="margin-bottom:.3em">1 = (−0.5 + 2v<sub>Bf</sub>) / 1.5</p>
-    <p class="eq" style="margin-bottom:.3em">1.5 = −0.5 + 2v<sub>Bf</sub> &nbsp;→&nbsp; V<sub>Bf</sub> = <strong>1 m/s</strong></p>
-    <p class="eq" style="margin-bottom:0">v<sub>A final</sub> = 0.5 – 1 = <strong>− 0.5 m/s</strong></p>
-      </div>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>Also we know that the coefficient of restitution is 1.</p>
+      <div class="wk4"><p class="eq">e = (v<sub>Bf</sub> – v<sub>Af</sub>) / (v<sub>Ai</sub> – v<sub>Bi</sub>)</p><p class="eq">1 = (v<sub>Bf</sub> – (0.5 − v<sub>B final</sub>)) / ((1 m/s) – (−0.5 m/s))</p><p class="eq">1 = (−0.5 + 2v<sub>Bf</sub>) / 1.5</p><p class="eq">1.5 = −0.5 + 2v<sub>Bf</sub> &nbsp;→&nbsp; V<sub>Bf</sub> = <strong>1 m/s</strong></p><p class="eq">v<sub>A final</sub> = 0.5 – 1 = <strong>− 0.5 m/s</strong></p></div>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-ma="1" data-mb="1" data-va="1" data-vb="-0.5" data-e="1" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-ma="1" data-mb="1" data-va="1" data-vb="-0.5" data-e="1" data-loop="4.6"></div>
   </div>
   <aside class="notes">Equal masses and e = 1: they swap velocities exactly. A arrived at 1 and leaves at −0.5; B arrived at −0.5 and leaves at 1.</aside>
 </section>
@@ -509,19 +322,12 @@
 <section>
   <h2>Elastic collisions</h2>
   <p class="subhead">Different masses</p>
-  <div class="cols top" style="grid-template-columns:1.18fr .82fr">
-    <div>
-      <p class="small">Assume that m = 1 kg and v = 1 m/s. A is twice the mass of B and they are coming straight at each other.</p>
-      <div class="box accent workblock">
-    <p class="eq" style="margin-bottom:.3em">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub> = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p>
-    <p class="eq" style="margin-bottom:.3em">(2 kg)(1 m/s) + (1 kg)(−1 m/s) = (2 kg)v<sub>A final</sub> + (1 kg)v<sub>B final</sub></p>
-    <p class="eq" style="margin-bottom:.3em">1 = 2v<sub>A final</sub> + v<sub>B final</sub></p>
-    <p class="eq" style="margin-bottom:0">v<sub>B final</sub> = 1 – 2v<sub>A final</sub></p>
-      </div>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>Assume that m = 1 kg and v = 1 m/s. A is twice the mass of B and they are coming straight at each other.</p>
+      <div class="wk4"><p class="eq">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub> = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p><p class="eq">(2 kg)(1 m/s) + (1 kg)(−1 m/s) = (2 kg)v<sub>A final</sub> + (1 kg)v<sub>B final</sub></p><p class="eq">1 = 2v<sub>A final</sub> + v<sub>B final</sub></p><p class="eq">v<sub>B final</sub> = 1 – 2v<sub>A final</sub></p></div>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-ma="2" data-mb="1" data-va="1" data-vb="-1" data-e="1" data-reveal="0" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-ma="2" data-mb="1" data-va="1" data-vb="-1" data-e="1" data-reveal="0" data-loop="4.6"></div>
   </div>
   <aside class="notes">The masses no longer cancel, so they stay in the equation and the coefficients on the two unknowns are different.</aside>
 </section>
@@ -530,20 +336,14 @@
 <section>
   <h2>Elastic collisions</h2>
   <p class="subhead">Different masses — solution</p>
-  <div class="cols top" style="grid-template-columns:1.18fr .82fr">
-    <div>
-      <p class="small">Also we know that the coefficient of restitution is 1.</p>
-      <div class="box accent workblock">
-    <p class="eq" style="margin-bottom:.3em">e = (v<sub>Bf</sub> – v<sub>Af</sub>) / (v<sub>Ai</sub> – v<sub>Bi</sub>)</p>
-    <p class="eq" style="margin-bottom:.3em">1 = ((1 – 2v<sub>A final</sub>) − v<sub>Af</sub>) / ((1 m/s) – (−1 m/s))</p>
-    <p class="eq" style="margin-bottom:.3em">1 = (1 – 3v<sub>Af</sub>) / 2</p>
-    <p class="eq" style="margin-bottom:.3em">V<sub>Af</sub> = <strong>− 0.33 m/s</strong></p>
-    <p class="eq" style="margin-bottom:0">v<sub>B final</sub> = 1 – 2(−0.33 m/s) = <strong>1.66 m/s</strong></p>
-      </div>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>Also we know that the coefficient of restitution is 1.</p>
+      <div class="wk4"><p class="eq">e = (v<sub>Bf</sub> – v<sub>Af</sub>) / (v<sub>Ai</sub> – v<sub>Bi</sub>)</p><p class="eq">1 = ((1 – 2v<sub>A final</sub>) − v<sub>Af</sub>) / ((1 m/s) – (−1 m/s))</p><p class="eq">1 = (1 – 3v<sub>Af</sub>) / 2</p><p class="eq">V<sub>Af</sub> = <strong>− 0.33 m/s</strong></p><p class="eq">v<sub>B final</sub> = 1 – 2(−0.33 m/s) = <strong>1.66 m/s</strong></p></div>
+      <p class="ask">This method of solving for the final velocity of objects can be used if you know the masses and initial velocities and the coefficient of restitution.</p>
+      <p class="ask">The COR was always 1 in these examples. What would happen if it were less than 1?</p>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-ma="2" data-mb="1" data-va="1" data-vb="-1" data-e="1" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-ma="2" data-mb="1" data-va="1" data-vb="-1" data-e="1" data-loop="4.6"></div>
   </div>
   <aside class="notes">The heavy one is turned around and barely moves; the light one is thrown back well faster than it arrived. This method solves any straight-line collision where you know the masses, the approach velocities and the coefficient of restitution.</aside>
 </section>
@@ -551,22 +351,14 @@
 <!-- 26 -->
 <section>
   <h2>Inelastic collisions</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">An inelastic collision occurs when two objects collide and they behave as one
-         object after the collision.</p>
-      <p class="small">A common example of a perfectly inelastic collision is when two objects
-         collide and then stick together afterwards. This equation describes the conservation of
-         momentum for an inelastic collision:</p>
-      <p class="eq">m<sub>1</sub>v<sub>1</sub> + m<sub>2</sub>v<sub>2</sub> =
-         (m<sub>1</sub> + m<sub>2</sub>)v<sub>combined</sub></p>
-      <p class="small">Momentum is still conserved. Kinetic energy is not — it has gone into
-         deformation, sound and heat.</p>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>An inelastic collision occurs when two objects collide and they behave as one object after the collision.</p>
+      <p>A common example of a perfectly inelastic collision is when two objects collide and then stick together afterwards. This equation describes the conservation of momentum for an inelastic collision:</p>
+      <p class="eq">m<sub>1</sub>v<sub>1</sub> + m<sub>2</sub>v<sub>2</sub> = (m<sub>1</sub> + m<sub>2</sub>)v<sub>combined</sub></p>
+      <p>Momentum is still conserved. Kinetic energy is not — it has gone into deformation, sound and heat.</p>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-ma="1" data-mb="1" data-va="1" data-vb="0"
-           data-e="0" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="0" data-loop="4.6"></div>
   </div>
 </section>
 
@@ -574,19 +366,12 @@
 <section>
   <h2>Inelastic collisions</h2>
   <p class="subhead">Equal masses, B at rest</p>
-  <div class="cols top" style="grid-template-columns:1.18fr .82fr">
-    <div>
-      <p class="small">Assume that m = 1 kg and v = 1 m/s.</p>
-      <div class="box accent workblock">
-    <p class="eq" style="margin-bottom:.3em">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub> = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p>
-    <p class="eq" style="margin-bottom:.3em">(1 kg)(1 m/s) + (1 kg)(0 m/s) = (1 kg)v<sub>1 final</sub> + (1 kg)v<sub>2 final</sub></p>
-    <p class="eq" style="margin-bottom:.3em">1 = v<sub>A final</sub> + v<sub>B final</sub></p>
-    <p class="eq" style="margin-bottom:0">v<sub>B final</sub> = 1 – v<sub>A final</sub></p>
-      </div>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>Assume that m = 1 kg and v = 1 m/s.</p>
+      <div class="wk4"><p class="eq">m<sub>A</sub>v<sub>A initial</sub> + m<sub>B</sub>v<sub>B initial</sub> = m<sub>A</sub>v<sub>A final</sub> + m<sub>B</sub>v<sub>B final</sub></p><p class="eq">(1 kg)(1 m/s) + (1 kg)(0 m/s) = (1 kg)v<sub>1 final</sub> + (1 kg)v<sub>2 final</sub></p><p class="eq">1 = v<sub>A final</sub> + v<sub>B final</sub></p><p class="eq">v<sub>B final</sub> = 1 – v<sub>A final</sub></p></div>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="0" data-reveal="0" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="0" data-reveal="0" data-loop="4.6"></div>
   </div>
   <aside class="notes">The momentum equation is exactly the same one. Only the second equation changes.</aside>
 </section>
@@ -595,20 +380,12 @@
 <section>
   <h2>Inelastic collisions</h2>
   <p class="subhead">Equal masses, B at rest — solution</p>
-  <div class="cols top" style="grid-template-columns:1.18fr .82fr">
-    <div>
-      <p class="small">Also we know that the coefficient of restitution is 0.</p>
-      <div class="box accent workblock">
-    <p class="eq" style="margin-bottom:.3em">e = (v<sub>Bf</sub> – v<sub>Af</sub>) / (v<sub>Ai</sub> – v<sub>Bi</sub>)</p>
-    <p class="eq" style="margin-bottom:.3em">0 = ((1 – v<sub>A final</sub>) − v<sub>Af</sub>) / ((1 m/s) – (0 m/s))</p>
-    <p class="eq" style="margin-bottom:.3em">0 = 1 – 2v<sub>Af</sub></p>
-    <p class="eq" style="margin-bottom:.3em">V<sub>Af</sub> = <strong>0.5 m/s</strong></p>
-    <p class="eq" style="margin-bottom:0">v<sub>B final</sub> = 1 – 0.5 m/s = <strong>0.5 m/s</strong></p>
-      </div>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>Also we know that the coefficient of restitution is 0.</p>
+      <div class="wk4"><p class="eq">e = (v<sub>Bf</sub> – v<sub>Af</sub>) / (v<sub>Ai</sub> – v<sub>Bi</sub>)</p><p class="eq">0 = ((1 – v<sub>A final</sub>) − v<sub>Af</sub>) / ((1 m/s) – (0 m/s))</p><p class="eq">0 = 1 – 2v<sub>Af</sub></p><p class="eq">V<sub>Af</sub> = <strong>0.5 m/s</strong></p><p class="eq">v<sub>B final</sub> = 1 – 0.5 m/s = <strong>0.5 m/s</strong></p></div>
     </div>
-    <div>
-      <div class="iplot" data-widget="blocks" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="0" data-locked="1"></div>
-    </div>
+    <div class="iplot" data-widget="coll" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="0" data-loop="4.6"></div>
   </div>
   <aside class="notes">Both come out at the same velocity, which is what "behave as one object" means. e = 0 is precisely the statement that the velocity of separation is zero.</aside>
 </section>
@@ -617,26 +394,19 @@
 <section>
   <h2>Linear Kinetics</h2>
   <p class="subhead">All four cases, with the numbers on sliders</p>
-  <div class="iplot wide" data-widget="collide" data-preset="eq1"></div>
-  <aside class="notes">Every worked example in this lecture is the same pair of equations with
-    different numbers in it. The coefficient of restitution was 1 in all three elastic cases and 0
-    in the inelastic one — drag it to anything in between and watch the kinetic energy that is kept
-    fall away with it.</aside>
+  <div class="iplot wide" data-widget="coll" data-ma="1" data-mb="1" data-va="1" data-vb="0" data-e="1" data-ctl="cases" data-loop="4.6"></div>
+  <aside class="notes">Pick a case, then move the coefficient of restitution between 1 and 0. The total momentum never changes. The kinetic energy that is kept gets smaller.</aside>
 </section>
 
 <!-- 30 -->
 <section>
   <h2>Linear Kinetics</h2>
   <p class="subhead">Example Problem</p>
-  <div class="cols b top">
-    <div>
-      <p class="small">During the feature match of Wrestlemania III, Hulk Hogan and Andre the Giant
-         run towards each other and collide. If Andre has a mass of 235 kg and was traveling
-         1.4 m/s, and if Hulk has a mass of 115 kg and was traveling at −3.8 m/s, what is their
-         combined velocity? <span class="muted">(assuming that they entangle and continue traveling
-         as one)</span></p>
+  <div class="cols tc half roomy2">
+    <div class="box points">
+      <p>During the feature match of Wrestlemania III, Hulk Hogan and Andre the Giant run towards each other and collide. If Andre has a mass of <strong>235 kg</strong> and was traveling <strong>1.4 m/s</strong>, and if Hulk has a mass of <strong>115 kg</strong> and was traveling at <strong>−3.8 m/s</strong>, what is their combined velocity? (assuming that they entangle and continue traveling as one)</p>
     </div>
-    <div class="fig"><img src="assets/hulk-andre.jpg" alt="Andre the Giant and Hulk Hogan"></div>
+    <div class="figs one"><div class="fg"><img src="assets/hulk-andre.jpg" alt="Andre the Giant and Hulk Hogan"></div></div>
   </div>
 </section>
 
@@ -644,70 +414,47 @@
 <section>
   <h2>Linear Kinetics</h2>
   <p class="subhead">Solution</p>
-  <ul class="small">
-    <li>given in this question:</li>
-  </ul>
-  <div class="box accent workblock" style="max-width:26em;margin-left:1.4em">
-    <p class="eq" style="margin-bottom:.25em">m<sub>1</sub> = 235 kg &nbsp;&nbsp;&nbsp;
-       m<sub>2</sub> = 115 kg</p>
-    <p class="eq" style="margin-bottom:0">v<sub>1</sub> = 1.4 m/s &nbsp;&nbsp;&nbsp;
-       v<sub>2</sub> = −3.8 m/s</p>
+  <div class="cols tc sol">
+    <div class="box points"><p>given in this question:</p><div class="wk4"><p class="eq">m<sub>1</sub> = 235 kg</p><p class="eq">m<sub>2</sub> = 115 kg</p><p class="eq">v<sub>1</sub> = 1.4 m/s</p><p class="eq">v<sub>2</sub> = −3.8 m/s</p></div></div>
+    <div class="box points"><p>Momentum Before Collision = Momentum After Collision</p><div class="wk4"><p class="eq">(mv)<sub>1</sub> + (mv)<sub>2</sub> = (m<sub>1</sub> + m<sub>2</sub>)v</p><p class="eq">(235 kg)(1.4 m/s) + (115 kg)(−3.8 m/s) = (235 kg + 115 kg)v</p><p class="eq">329 kg·m/s − 437 kg·m/s = (350 kg)(v)</p><p class="eq">v = <strong>−0.3 m/s</strong></p></div></div>
   </div>
-  <ul class="small">
-    <li>Momentum Before Collision = Momentum After Collision</li>
-  </ul>
-  <div class="box accent workblock" style="max-width:40em;margin-left:1.4em">
-    <p class="eq" style="margin-bottom:.28em">(mv)<sub>1</sub> + (mv)<sub>2</sub> = (m<sub>1</sub> +
-       m<sub>2</sub>)v</p>
-    <p class="eq" style="margin-bottom:.28em">(235 kg)(1.4 m/s) + (115 kg)(−3.8 m/s) =
-       (235 kg + 115 kg)v</p>
-    <p class="eq" style="margin-bottom:.28em">329 kg·m/s − 437 kg·m/s = (350 kg)(v)</p>
-    <p class="eq" style="margin-bottom:0">v = <strong>−0.3 m/s</strong></p>
-  </div>
-  <p class="small"><strong><em>Their combined velocity is 0.3 m/s in Hulk Hogan’s original
-     direction</em></strong></p>
+  <div class="box topcard concl"><p>Their combined velocity is <strong>0.3 m/s</strong> in Hulk Hogan’s original direction</p></div>
 </section>
 
 <!-- 32 -->
 <section>
   <h2>Linear Kinetics</h2>
   <p class="subhead">The same collision, with the numbers on sliders</p>
-  <div class="iplot wide" data-widget="collide" data-preset="hulk"></div>
+  <div class="iplot wide" data-widget="coll" data-shape="people" data-ma="235" data-mb="115" data-va="1.4" data-vb="-3.8" data-e="0" data-na="Andre" data-nb="Hulk" data-ctl="vb" data-loop="4.6"></div>
+  <aside class="notes">Hulk is lighter but much faster, so the total momentum points his way. Slow him down: at about −2.9 m/s the two momentums cancel and they stop dead.</aside>
 </section>
 
 <!-- 33 -->
 <section id="w-strike2d">
-  <h2>Linear Kinetics</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">You are required to be able to solve questions for conservation of momentum
-         only on a <strong>straight line</strong> — 1 dimension.</p>
-      <p class="small">However you will be expected to <strong>conceptually understand</strong>
-         simple collisions in 2 dimensions.</p>
+  <h2>Collisions in one and two dimensions</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>You are required to be able to solve questions for conservation of momentum only on a <strong>straight line</strong> — 1 dimension.</p>
+      <p>However you will be expected to <strong>conceptually understand</strong> simple collisions in 2 dimensions.</p>
     </div>
-    <div class="callout"><p style="margin:0">Two smooth objects can only push each other along the
-       <strong>line joining their centres</strong>. Everything in the rest of this lecture follows
-       from that one sentence.</p></div>
+    <div class="iplot" data-widget="strike2d" data-loop="4.4"></div>
   </div>
-  <div class="iplot wide" data-widget="strike2d"></div>
-  <aside class="notes">Run it once at the default offset, then set the offset to zero: the normal
-    lies along the direction of travel, the tangential component is nothing, and the whole thing
-    collapses back to the one-dimensional problem we have been doing all lecture. Then push the
-    offset right up and they barely touch.</aside>
+  <aside class="notes">Two smooth objects can only push each other along the line joining their centres. Everything in the rest of this lecture follows from that. Set the slider to 0: the balls meet head on and it is the one-dimensional problem again.</aside>
 </section>
 
 <!-- 34 -->
 <section id="w-collide2d">
   <h2>Collisions in two dimensions</h2>
   <p class="subhead">The problem</p>
-  <div class="textstrip tiny">
-    <p class="firstcol">For elastic collisions in two dimensions we need to break the momentum into components. Each ball has a mass of <strong>0.1 kg</strong> and ball B was at rest. What is the speed and direction of ball B after the collision?</p>
-    <div class="box accent workblock" style="margin:0;padding:.45em .7em">
-      <p class="eq">P<sub>o</sub> = P<sub>f</sub></p>
-      <p class="eq">P<sub>ox</sub> = P<sub>fx</sub> &nbsp;,&nbsp; P<sub>oy</sub> = P<sub>fy</sub></p>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>For collisions in two dimensions we need to break the momentum into components.</p>
+      <p>Each ball has a mass of <strong>0.1 kg</strong> and ball B was at rest. What is the speed and direction of ball B after the collision?</p>
+      <p>For this problem we need to break up the momentum equation into x and y components</p>
+      <div class="wk4"><p class="eq">P<sub>o</sub> = P<sub>f</sub></p><p class="eq">P<sub>ox</sub> = P<sub>fx</sub> &nbsp;,&nbsp; P<sub>oy</sub> = P<sub>fy</sub></p></div>
     </div>
+    <div class="iplot" data-widget="collide2d" data-step="1" data-loop="4.6"></div>
   </div>
-  <div class="iplot wide" data-widget="collide2d" data-step="1"></div>
   <aside class="notes">Momentum is a vector, so conserving it means conserving it in every direction at once. Nothing is conserved diagonally — x is conserved, and y is conserved, separately.</aside>
 </section>
 
@@ -715,35 +462,27 @@
 <section>
   <h2>Collisions in two dimensions</h2>
   <p class="subhead">Momentum in x</p>
-  <div class="textstrip tiny">
-    <p class="firstcol">A leaves at 2 m/s, 30° above its original line. Write the x equation and the only unknown left in it is B’s x component.</p>
-    <div class="box accent workblock" style="margin:0;padding:.45em .7em">
-      <p class="eq">P<sub>ox</sub> = P<sub>fx</sub></p>
-      <p class="eq">m<sub>A</sub>v<sub>Aox</sub> + m<sub>B</sub>v<sub>Box</sub> = m<sub>A</sub>v<sub>Afx</sub> + m<sub>B</sub>v<sub>Bfx</sub></p>
-      <p class="eq">(0.1 kg)(5 m/s) + (0.1 kg)(0 m/s) = (0.1 kg)(2 m/s·cos30) + (0.1 kg)(V<sub>Bfx</sub>)</p>
-      <p class="eq">0.5 + 0 = 0.17 + 0.1V<sub>Bfx</sub></p>
-      <p class="eq">V<sub>Bfx</sub> = <strong>3.3 m/s</strong></p>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>What is the speed and direction of ball B after the collision?</p>
+      <div class="wk4"><p class="eq">P<sub>ox</sub> = P<sub>fx</sub></p><p class="eq">m<sub>A</sub>v<sub>Aox</sub> + m<sub>B</sub>v<sub>Box</sub> = m<sub>A</sub>v<sub>Afx</sub> + m<sub>B</sub>v<sub>Bfx</sub></p><p class="eq">(0.1 kg)(5 m/s) + (0.1 kg)(0 m/s) = (0.1 kg)(2 m/s·cos30) + (0.1 kg)(V<sub>Bfx</sub>)</p><p class="eq">0.5 + 0 = 0.17 + 0.1V<sub>Bfx</sub></p><p class="eq">V<sub>Bfx</sub> = <strong>3.3 m/s</strong></p></div>
     </div>
+    <div class="iplot" data-widget="collide2d" data-step="2"></div>
   </div>
-  <div class="iplot wide" data-widget="collide2d" data-step="3"></div>
-  <aside class="notes">The masses are equal here so they would cancel, but they are left in deliberately — the method does not depend on them being equal.</aside>
+  <aside class="notes">A leaves at 2 m/s, 30° from its original line, so the only unknown in the x equation is the x component of B. The masses are equal here so they would cancel, but they are left in deliberately — the method does not depend on them being equal.</aside>
 </section>
 
 <!-- 36 -->
 <section>
   <h2>Collisions in two dimensions</h2>
   <p class="subhead">Momentum in y</p>
-  <div class="textstrip tiny">
-    <p class="firstcol">Now the same thing along y. Nothing was moving in y before the collision, so the whole of that side of the equation is zero.</p>
-    <div class="box accent workblock" style="margin:0;padding:.45em .7em">
-      <p class="eq">P<sub>oy</sub> = P<sub>fy</sub></p>
-      <p class="eq">m<sub>A</sub>v<sub>Aoy</sub> + m<sub>B</sub>v<sub>Boy</sub> = m<sub>A</sub>v<sub>Afy</sub> + m<sub>B</sub>v<sub>Bfy</sub></p>
-      <p class="eq">(0.1 kg)(0 m/s) + (0.1 kg)(0 m/s) = (0.1 kg)(2 m/s·sin30) + (0.1 kg)(V<sub>Bfy</sub>)</p>
-      <p class="eq">0 = 0.1 + 0.1V<sub>Bfy</sub></p>
-      <p class="eq">V<sub>Bfy</sub> = <strong>− 1 m/s</strong></p>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>What is the speed and direction of ball B after the collision?</p>
+      <div class="wk4"><p class="eq">P<sub>oy</sub> = P<sub>fy</sub></p><p class="eq">m<sub>A</sub>v<sub>Aoy</sub> + m<sub>B</sub>v<sub>Boy</sub> = m<sub>A</sub>v<sub>Afy</sub> + m<sub>B</sub>v<sub>Bfy</sub></p><p class="eq">(0.1 kg)(0 m/s) + (0.1 kg)(0 m/s) = (0.1 kg)(2 m/s·sin30) + (0.1 kg)(V<sub>Bfy</sub>)</p><p class="eq">0 = 0.1 + 0.1V<sub>Bfy</sub></p><p class="eq">V<sub>Bfy</sub> = <strong>− 1 m/s</strong></p></div>
     </div>
+    <div class="iplot" data-widget="collide2d" data-step="3"></div>
   </div>
-  <div class="iplot wide" data-widget="collide2d" data-step="3"></div>
   <aside class="notes">This is the step students find surprising: zero before means zero after, so whatever A takes upward B must take downward by exactly as much.</aside>
 </section>
 
@@ -751,312 +490,240 @@
 <section>
   <h2>Collisions in two dimensions</h2>
   <p class="subhead">Magnitude and direction</p>
-  <div class="textstrip tiny">
-    <p class="firstcol">Two components make one vector. Pythagoras for the size of it, and the arctangent for which way it points.</p>
-    <div class="box accent workblock" style="margin:0;padding:.45em .7em">
-      <p class="eq">V<sub>bf</sub><sup>2</sup> = V<sub>x</sub><sup>2</sup> + V<sub>y</sub><sup>2</sup></p>
-      <p class="eq">V<sub>bf</sub><sup>2</sup> = (3.3 m/s)<sup>2</sup> + (−1 m/s)<sup>2</sup></p>
-      <p class="eq">V<sub>bf</sub> = <strong>3.45 m/s</strong></p>
-      <p class="eq">tanθ = V<sub>y</sub> / V<sub>x</sub> = −1 / 3.3</p>
-      <p class="eq">θ = tan<sup>−1</sup>(−0.303) = <strong>16.85° below the x axis</strong></p>
+  <div class="cols tc pr">
+    <div class="box points">
+      <p>What is the speed and direction of ball B after the collision?</p>
+      <div class="wk4"><p class="eq">V<sub>bf</sub><sup>2</sup> = V<sub>x</sub><sup>2</sup> + V<sub>y</sub><sup>2</sup></p><p class="eq">V<sub>bf</sub><sup>2</sup> = (3.3 m/s)<sup>2</sup> + (−1 m/s)<sup>2</sup></p><p class="eq">V<sub>bf</sub> = <strong>3.45 m/s</strong></p><p class="eq">tanθ = V<sub>y</sub> / V<sub>x</sub> = −1 / 3.3</p><p class="eq">θ = tan<sup>−1</sup>(−0.303) = <strong>16.85° below the x axis</strong></p></div>
     </div>
+    <div class="iplot" data-widget="collide2d" data-step="4"></div>
   </div>
-  <div class="iplot wide" data-widget="collide2d" data-step="4"></div>
   <aside class="notes">Both numbers are needed: a velocity in two dimensions is not reported until you have said how fast and which way.</aside>
 </section>
 
 <!-- 38 -->
 <section>
-  <h2>Linear Kinetics</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">In the previous example we had an idea of the angle of the balls velocities
-         before and after the collision. This allowed us to determine the magnitude of the velocity.
-         However that is not always the case.</p>
-      <p class="small">To determine the angle and magnitude of the balls velocities before and after
-         the collision we need to set up a frame of reference and explore the conservation of
-         momentum in axes <strong>normal</strong> (perpendicular) and <strong>tangent</strong>
-         (parallel) to the contact surface interaction.</p>
+  <h2>Setting up a frame of reference</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>In the previous example we had an idea of the angle of the balls velocities before and after the collision. This allowed us to determine the magnitude of the velocity. However that is not always the case.</p>
+      <p>To determine the angle and magnitude of the balls velocities before and after the collision we need to set up a frame of reference and explore the conservation of momentum in axes <strong class="k1">normal</strong> (perpendicular) and <strong class="cG">tangent</strong> (parallel) to the contact surface interaction.</p>
     </div>
-    <div class="fig"><img src="assets/normtan-diagram.jpg" alt="Normal and tangent axes at the point of contact"></div>
+    <div class="iplot" data-widget="frame" data-mode="before" data-loop="3.6"></div>
   </div>
 </section>
 
 <!-- 39 -->
 <section>
   <h2>Normal and tangent axes</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">With our original x and y axis you can see:</p>
-      <ul class="small">
-        <li>the velocities of the balls before the collision</li>
-        <li>The axis <strong>normal</strong> (perpendicular) to the contacting surfaces</li>
-        <li>The axis <strong>tangent</strong> (parallel) to the contacting surfaces</li>
-      </ul>
-      <p class="tiny muted">Neither of those two axes lines up with x or y, which is exactly the
-         problem.</p>
+  <div class="cols tc half">
+    <div class="box points">
+      <div class="li"><p>With our original x and y axis you can see:</p><ul><li>the velocities of the balls before the collision</li><li>The axis <strong class="k1">normal</strong> (perpendicular) to the contacting surfaces</li><li>The axis <strong class="cG">tangent</strong> (parallel) to the contacting surfaces</li></ul></div>
     </div>
-    <div class="fig"><img src="assets/normtan-axes.jpg"
-         alt="The normal and tangent axes drawn on the collision"></div>
+    <div class="iplot" data-widget="frame" data-mode="axes" data-loop="5"></div>
   </div>
+  <aside class="notes">Neither the normal nor the tangent lines up with x or y. That is the problem the next slides solve.</aside>
 </section>
 
 <!-- 40 -->
 <section id="w-collideaxes">
   <h2>Normal and tangent axes</h2>
   <p class="subhead">The collision, written down twice</p>
-  <div class="iplot wide" data-widget="collideaxes"></div>
-  <aside class="notes">Run it, then stop it at contact and take the same two velocities apart —
-    first on x and y, then on the normal and the tangent. Play it once before saying anything —
-    this is his simulator screenshot from the slide before, running. Then step to <em>on x, y</em>: both balls have two components,
-    all four of them change in the collision, and there is nothing to hold on to. Step to
-    <em>on n, t</em> and the green tangential components are the ones that will come through
-    untouched. That is the whole reason for turning the frame on the next slide.</aside>
+  <div class="iplot wide" data-widget="frame" data-mode="twice" data-loop="5"></div>
+  <aside class="notes">Let the collision run first. Then choose <em>on x, y</em>: all four components change. Then <em>on normal, tangent</em>: the tangent components are the same before and after. That is the reason for turning the frame on the next slide.</aside>
 </section>
 
 <!-- 41 -->
 <section id="w-rotframe">
   <h2>Turning the frame of reference</h2>
-  <p class="small" style="margin:.1em 0 .4em">Turn the whole frame — grid, axes, velocities and
-     all — until the line joining the centres is horizontal.</p>
-  <div class="iplot wide" data-widget="rotframe" data-rot="0"></div>
-  <aside class="notes">Press <em>Turn the frame</em> and let it run once before saying anything.
-    The point to make afterwards is that nothing about the collision changed while it turned — the
-    balls are doing what they were always doing. What changed is the pair of axes we chose to
-    describe them with, and that choice is ours to make.</aside>
+  <div class="box topcard"><p>Turn the whole frame — grid, axes, velocities and all — until the line joining the centres is horizontal.</p></div>
+  <div class="iplot wide" data-widget="frame" data-mode="turn" data-loop="11"></div>
+  <aside class="notes">Nothing about the collision changes while the frame turns. Only the axes we use to describe it change. Once it has turned, the balls collide. Take hold of the slider to turn it by hand.</aside>
 </section>
 
 <!-- 42 -->
 <section>
   <h2>Components in the new frame</h2>
-  <p class="small" style="margin:.1em 0 .4em">Then determine the <strong>normal</strong> and
-     <strong>tangent</strong> component vectors <em>before</em> the collision.</p>
-  <div class="iplot wide" data-widget="rotframe" data-rot="1"></div>
-  <aside class="notes">Each ball's velocity is now written as two numbers on the two useful axes.
-    The tangential number is how fast it is sliding past the other ball; the normal number is how
-    fast it is closing on it. Only the second one is a collision.</aside>
+  <div class="box topcard"><p>Then determine the <strong class="k1">normal</strong> and <strong class="cG">tangent</strong> component vectors <em>before</em> the collision.</p></div>
+  <div class="iplot wide" data-widget="frame" data-mode="comp" data-loop="4.6"></div>
+  <aside class="notes">Each ball's velocity is now written as two numbers on the two useful axes. The tangential number is how fast it is sliding past the other ball; the normal number is how fast it is closing on it. Only the second one is a collision.</aside>
 </section>
 
 <!-- 43 -->
 <section>
   <h2>After the collision</h2>
-  <p class="small" style="margin:.1em 0 .4em">The <strong>tangential</strong> components remain
-     <strong>unchanged</strong>; conservation of linear momentum is maintained for the
-     <strong>normal</strong> components.</p>
-  <div class="iplot wide" data-widget="rotframe" data-rot="1" data-after="1"></div>
-  <aside class="notes">Toggle between before and after with the segmented button. The green
-    tangential arrows in the two small panels are identical — that is the whole argument, and it is
-    worth pausing on. Only the red normal arrows change.</aside>
+  <div class="box topcard"><p>The <strong class="cG">tangential</strong> components remain <strong>unchanged</strong>; conservation of linear momentum is maintained for the <strong class="k1">normal</strong> components.</p></div>
+  <div class="iplot wide" data-widget="frame" data-mode="after" data-loop="6"></div>
+  <aside class="notes">The masses are equal and the collision is elastic, so the two normal components change places. The green arrows are the same before and after.</aside>
 </section>
 
 <!-- 44 -->
 <section>
-  <h2>Linear Kinetics</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Let’s think about that in terms of Newton’s 1st law.</p>
-      <p class="small">An object at rest tends to stay at rest and an object in motion tends to stay
-         in motion (<strong>in its component direction</strong>) unless a net external force acts
-         upon it.</p>
-      <div class="callout"><p style="margin:0">
-        1 &nbsp;Map to a normal–tangent coordinate system<br>
-        2 &nbsp;Find the normal–tangent component vectors<br>
-        3 &nbsp;Tangential components remain unchanged<br>
-        4 &nbsp;Conservation of linear momentum on normal components<br>
-        5 &nbsp;Find the resultant</p></div>
+  <h2>Newton’s 1st law in each direction</h2>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Let’s think about that in terms of Newton’s 1st law.</p>
+      <p>An object at rest tends to stay at rest and an object in motion tends to stay in motion (<strong>in its component direction</strong>) unless a net external force acts upon it.</p>
+      <ol class="five"><li>Map to a normal–tangent coordinate system</li><li>Find the normal–tangent component vectors</li><li>Tangential components remain unchanged</li><li>Conservation of linear momentum on normal components</li><li>Find the resultant</li></ol>
     </div>
-    <div class="fig"><img src="assets/normtan-beforeafter.jpg"
-         alt="The collision before and after in the normal and tangent frame"></div>
+    <div class="iplot" data-widget="frame" data-mode="steps" data-loop="13.5"></div>
   </div>
-  <aside class="notes">Two smooth balls can only push each other along the line joining their
-    centres, so along the tangent there is no force at all — and with no force, the first law says
-    that component of the motion simply carries on. The collision lives entirely on the normal.</aside>
+  <aside class="notes">Two smooth balls can only push each other along the line joining their centres, so along the tangent there is no force at all — and with no force, the first law says that component of the motion simply carries on. The collision lives entirely on the normal. The figure goes through the five steps one after the other.</aside>
 </section>
 
 <!-- 45 -->
 <section>
   <h2>Transfer of momentum</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Understanding Momentum is really important when dealing with the combined
-         motion of the human body and techniques to <strong>transfer momentum from one limb to
-         another</strong>.</p>
-      <p class="small">The outcome of transferring momentum from one limb to another can be
-         explained by the conservation of momentum of the system.</p>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Understanding Momentum is really important when dealing with the combined motion of the human body and techniques to <strong>transfer momentum from one limb to another</strong>.</p>
+      <p>The outcome of transferring momentum from one limb to another can be explained by the conservation of momentum of the system.</p>
     </div>
-    <div class="imgrow">
-      <img src="assets/football-collision.jpg" alt="A football collision">
-      <img src="assets/baseball.jpg" alt="A bat striking a baseball">
-      <img src="assets/soccer.jpg" alt="A bicycle kick">
-    </div>
+    <div class="figs ph trio"><div class="fg"><img src="assets/baseball.jpg" alt="A bat striking a baseball"></div><div class="fg"><img src="assets/soccer.jpg" alt="A bicycle kick"></div><div class="fg"><img src="assets/football-collision.jpg" alt="A football collision"></div></div>
   </div>
 </section>
 
 <!-- 46 -->
 <section>
   <h2>Transfer of momentum in sit to stand</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">The transfer of momentum during human movement can be discussed in reference
-         to simple and complex tasks.</p>
-      <p class="small">In a sit to stand task we use transfer of momentum to help us stand. By
-         leaning forward our trunk has momentum which can be used to assist in hip and leg
-         extension.</p>
+  <div class="cols tc t6">
+    <div class="box points">
+      <p>The transfer of momentum during human movement can be discussed in reference to simple and complex tasks.</p>
+      <p>In a sit to stand task we use transfer of momentum to help us stand. By leaning forward our trunk has momentum which can be used to assist in hip and leg extension.</p>
+      <p class="aside">McMillan &amp; Scholz, <em>Human Movement Science</em> <strong>19</strong>(1), 21–57 (2000).</p>
     </div>
-    <div class="fig"><img src="assets/sts-figures.jpg" alt="Three strategies for standing up from a chair"></div>
+    <div class="figs one"><div class="fg"><img src="assets/sts-figures.jpg" alt="Three strategies for standing up from a chair"></div></div>
   </div>
 </section>
 
 <!-- 47 -->
 <section>
   <h2>Horizontal momentum during sit to stand</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Dark vertical line indicates time of occurrence of peak horizontal momentum
-         of the CM.</p>
-      <ul class="tiny">
-        <li>CMx is the horizontal momentum of whole body’s CM</li>
-        <li>TRx is the horizontal momentum of the trunk</li>
-        <li>THx is the horizontal momentum of the thigh</li>
-        <li>SHx is the horizontal momentum of the shank</li>
-      </ul>
+  <div class="cols tc t6">
+    <div class="box points">
+      <p>Dark vertical line indicates time of occurrence of peak horizontal momentum of the CM.</p>
+      <div class="li"><ul><li><strong>CMx</strong> is the horizontal momentum of whole body’s CM</li><li><strong>TRx</strong> is the horizontal momentum of the trunk</li><li><strong>THx</strong> is the horizontal momentum of the thigh</li><li><strong>SHx</strong> is the horizontal momentum of the shank</li></ul></div>
     </div>
-    <div class="fig"><img src="assets/sts-momentum.jpg" alt="Horizontal momentum of the whole body and its segments during sit to stand"></div>
+    <div class="figs one"><div class="fg"><img src="assets/sts-momentum.jpg" alt="Horizontal momentum of the whole body and its segments during sit to stand"></div></div>
   </div>
 </section>
 
 <!-- 48 -->
 <section>
   <h2>Transfer of momentum in the high jump</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">During a complex task such as high jump we use transfer of momentum to help
-         us increase our <strong>vertical velocity</strong>.</p>
-      <p class="small">The free limbs contribute by transferring their individual momentum to the
-         velocity of the whole body:</p>
-      <ul class="tiny">
-        <li>Contralateral arm relative momentum</li>
-        <li>Ipsilateral arm relative momentum</li>
-        <li>Lead leg relative momentum</li>
-        <li>Combined free limb relative momentum</li>
-      </ul>
+  <div class="figs one hjs"><div class="fg"><img src="assets/hj-sequence.jpg" alt="A high jump take-off sequence"></div></div>
+  <div class="cols tc hj">
+    <div class="box points">
+      <p>During a complex task such as high jump we use transfer of momentum to help us increase our <strong>vertical velocity</strong>.</p>
+      <p>The free limbs contribute by transferring their individual momentum to the velocity of the whole body.</p>
+      <p class="aside">Lees, Rojas, Cepero, Soto &amp; Gutierrez, <em>Ergonomics</em> <strong>43</strong>(10), 1622–1636 (2000).</p>
     </div>
-    <div class="imgrow">
-      <img src="assets/hj-sequence.jpg" alt="A high jump take-off sequence">
-      <img src="assets/rm-equations.jpg" alt="Relative momentum equations for the contralateral arm, ipsilateral arm and lead leg">
-    </div>
+    <div class="box rm"><div><p>Contralateral arm relative momentum</p><p class="eq">CARM = m<sub>CA</sub>V<sub>CA/CS</sub></p></div><div><p>Ipsilateral arm relative momentum</p><p class="eq">IARM = m<sub>IA</sub>V<sub>IA/IS</sub></p></div><div><p>Lead leg relative momentum</p><p class="eq">LLRM = m<sub>LL</sub>V<sub>LL/H</sub></p></div><div><p><strong>Combined free limb relative momentum</strong></p><p class="eq"><strong>CFLRM = CARM + IARM + LLRM</strong></p></div></div>
   </div>
 </section>
 
 <!-- 49 -->
 <section>
   <h2>Free limb relative momentum</h2>
-  <div class="cols b top">
-    <div>
-      <ul class="tiny">
-        <li>This shows that the RM of the arms are negative at touch-down as the arms are being
-            driven downwards</li>
-        <li>the leg is flexing at the knee giving its CM a net upward velocity</li>
-        <li>The RM of the leg continues to increase as it is flexed and elevated</li>
-        <li>The RM of arms becomes positive as they reach the bottom of their swing and are
-            elevated</li>
-        <li>The RM of each arm are similar and they reach their peak at approximately the same point
-            in time but that of the lead leg reaches its peak earlier than the arms</li>
-      </ul>
+  <div class="cols tc half">
+    <div class="box points">
+      <div class="li"><ul><li>This shows that the RM of the arms are negative at touch-down as the arms are being driven downwards</li><li>the leg is flexing at the knee giving its CM a net upward velocity</li><li>The RM of the leg continues to increase as it is flexed and elevated</li><li>The RM of arms becomes positive as they reach the bottom of their swing and are elevated</li><li>The RM of each arm are similar and they reach their peak at approximately the same point in time but that of the lead leg reaches its peak earlier than the arms</li></ul></div>
+      <p class="aside">Lees, Rojas, Cepero, Soto &amp; Gutierrez, <em>Ergonomics</em> <strong>43</strong>(10), 1622–1636 (2000).</p>
     </div>
-    <div class="fig"><img src="assets/rm-graph.jpg" alt="Relative momentum of the free limbs through the take-off"></div>
+    <div class="figs one"><div class="fg"><img src="assets/rm-graph.jpg" alt="Relative momentum of the free limbs through the take-off"></div></div>
   </div>
 </section>
 
 <!-- 50 -->
 <section>
   <h2>Free limb relative momentum</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">The combined free limb RM (CFLRM) reaches a peak just after the lead leg but
-         just before the arms. The relative momentum of all free limbs <strong>reduces at
-         take-off</strong>, illustrating the transfer of each segment momentum to the rest of the
-         body.</p>
-      <p class="small muted">The graph shows the estimated additional vertical force generated as a
-         result of the transfer of momentum.</p>
+  <div class="cols tc t6">
+    <div class="box points">
+      <p>The combined free limb RM (CFLRM) reaches a peak just after the lead leg but just before the arms. The relative momentum of all free limbs <strong>reduces at take-off</strong>, illustrating the transfer of each segment momentum to the rest of the body.</p>
+      <p>The graph on the right shows the estimated additional vertical force generated as a result of the transfer of momentum.</p>
+      <p>The graph below shows an example of what transfer of momentum from the combined limbs (<strong class="k1">red</strong>) to the whole body (<strong class="k3">blue</strong>) might look like.</p>
+      <p class="aside">Lees, Rojas, Cepero, Soto &amp; Gutierrez, <em>Ergonomics</em> <strong>43</strong>(10), 1622–1636 (2000).</p>
     </div>
-    <div class="imgrow">
-      <img src="assets/rm-graph.jpg" alt="Relative momentum of the free limbs">
-      <img src="assets/hj-force.jpg" alt="Estimated additional vertical force from the transfer of momentum">
-    </div>
+    <div class="figs rm3"><div class="fg"><img src="assets/rm-graph.jpg" alt="Relative momentum of the free limbs"></div><div class="fg"><img src="assets/hj-force.jpg" alt="Estimated additional vertical force from the transfer of momentum"></div><div class="fg wd"><div class="iplot bare" data-widget="transfer" data-loop="6"></div></div></div>
   </div>
+</section>
+
+<!-- 50a -->
+<section>
+  <h2>Role of arm motion in the standing long jump</h2>
+  <div class="cols tc ash">
+    <div class="box points">
+      <p>Subjects jumped <strong class="k1">21 % further</strong> with free arm motion (JFA) than with restricted arm motion (JRA).</p>
+      <div class="li"><ul><li><strong>TO</strong> is take-off</li><li><strong>TD</strong> is touch-down</li><li><strong>VGRF</strong> and <strong>HGRF</strong> are the vertical and horizontal ground reaction force</li></ul></div>
+      <p class="aside">Ashby &amp; Heegaard, <em>Journal of Biomechanics</em> <strong>35</strong>, 1631–1637 (2002).</p>
+    </div>
+    <div class="box asht"><table><thead><tr><th></th><th>JFA<small>free arms</small></th><th>JRA<small>restricted arms</small></th><th>% Difference</th></tr></thead><tbody><tr class="on"><td>Jump distance (m)</td><td>2.09 ± 0.03</td><td>1.72 ± 0.03</td><td>21.2</td></tr><tr><td>Horizontal displacement of the CG at TO (m)</td><td>0.57 ± 0.01</td><td>0.49 ± 0.01</td><td>16.6</td></tr><tr class="on"><td>Velocity at TO (m/s)</td><td>3.32 ± 0.03</td><td>2.95 ± 0.03</td><td>12.7</td></tr><tr><td>Angle of the velocity at TO (°)</td><td>38.6 ± 1.1</td><td>40.2 ± 1.1</td><td>−4.2</td></tr><tr><td>Position of the toe relative to the CG at TD (m)</td><td>0.31 ± 0.01</td><td>0.29 ± 0.01</td><td>8.8</td></tr><tr class="on"><td>Peak VGRF (BW)</td><td>2.31 ± 0.08</td><td>2.25 ± 0.08</td><td>2.6</td></tr><tr class="on"><td>Peak HGRF (BW)</td><td>0.85 ± 0.04</td><td>0.74 ± 0.04</td><td>15.4</td></tr></tbody></table></div>
+  </div>
+  <aside class="notes">The marked rows are the ones to talk about. The largest change in the forces is in the horizontal one. The full table is in the paper.</aside>
+</section>
+
+<!-- 50b -->
+<section>
+  <h2>Transfer of momentum in the standing long jump</h2>
+  <div class="figs ashf"><div class="fg"><img src="assets/linkmodel.jpg" alt="A link segment model of the body"></div><div class="fg"><img src="assets/ashby-vgrf.jpg" alt="Vertical ground reaction force in the last second before take-off, with free and with restricted arms"></div><div class="fg"><img src="assets/ashby-hgrf.jpg" alt="Horizontal ground reaction force in the last second before take-off, with free and with restricted arms"></div></div>
+  <div class="box topcard concl2"><p><strong>JFA</strong> free arm motion &nbsp;·&nbsp; <strong>JRA</strong> restricted arm motion &nbsp;·&nbsp; Ashby &amp; Heegaard (2002)</p></div>
+  <aside class="notes">The vertical force is similar until the last 0.2 s before take-off, when it falls off earlier with restricted arms. The horizontal force is higher with free arms over the last 0.3 s.</aside>
 </section>
 
 <!-- 51 -->
 <section>
   <h2>2nd Law: The Law of Acceleration</h2>
-  <div class="cols b top">
-    <div>
-      <div class="callout small">
-        <p><strong>Law II</strong></p>
-        <p style="margin-bottom:0">“A force applied to a body causes an acceleration of that body of
-           a magnitude proportional to the force, in the direction of the force, and inversely
-           proportional to the body’s mass.”</p>
-      </div>
-      <p class="eq big" style="margin-top:.6em">F = ma</p>
+  <div class="cols tc half">
+    <div class="box points">
+      <p><strong class="hd">Law II</strong></p>
+      <p>“A force applied to a body causes an acceleration of that body of a magnitude <strong>proportional to the force</strong>, in the direction of the force, and <strong>inversely proportional to the body’s mass</strong>.”</p>
+      <p class="eq bigq">F = ma</p>
     </div>
-    <div class="fig"><img src="assets/fma-car2.jpg" alt="Force, mass and acceleration"></div>
+    <div class="iplot" data-widget="fma3" data-loop="4"></div>
   </div>
+  <aside class="notes">Three carts start together. Twice the force on the same mass gives twice the acceleration. The same force on twice the mass gives half of it.</aside>
 </section>
 
 <!-- 52 -->
 <section>
   <h2>2nd Law: The Law of Acceleration</h2>
-  <div class="cols b top">
-    <div>
-      <p class="small">Newton's second law gives us the connection between <strong>force (F)</strong>
-         and <strong>motion (a)</strong>.</p>
-      <p class="small">It provides a framework for thinking about how all of the forces (internal and
-         external) can control motion.</p>
-      <p class="small">We will use this law as a basis for our discussion of static and dynamic
-         analysis including <strong>inverse dynamics</strong>.</p>
-      <p class="eq big">F = ma</p>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>Newton's second law gives us the connection between <strong>force (F)</strong> and <strong>motion (a)</strong>.</p>
+      <p>It provides a framework for thinking about how all of the forces (internal and external) can control motion.</p>
+      <p>We will use this law as a basis for our discussion of static and dynamic analysis including <strong>inverse dynamics</strong>.</p>
+      <p class="eq bigq">F = ma</p>
     </div>
-    <div class="fig"><img src="assets/linkmodel.jpg" alt="A link segment model of the lower limb"></div>
+    <div class="figs one"><div class="fg"><img src="assets/linkmodel.jpg" alt="A link segment model of the body"></div></div>
   </div>
 </section>
 
 <!-- 53 -->
 <section>
   <h2>Free Body Diagram</h2>
-  <div class="cols top">
-    <div class="fig"><img src="assets/leg-skeleton.jpg" alt="The bones of the lower limb"></div>
-    <div class="fig"><img src="assets/ankle-fbd.jpg" alt="A free body diagram of the foot showing muscle, bone-on-bone, ligament and ground forces"></div>
-  </div>
+  <div class="figs two tall fbd"><div class="fg"><img src="assets/leg-skeleton.jpg" alt="The bones of the lower limb"></div><div class="fg"><img src="assets/ankle-fbd.jpg" alt="A free body diagram of the foot showing muscle, bone-on-bone, ligament and ground forces"></div></div>
 </section>
 
 <!-- 54 -->
 <section id="w-reaction">
   <h2>3rd Law: The Law of Reaction</h2>
-  <div class="cols b top">
-    <div>
-      <div class="callout small">
-        <p><strong>Law III</strong></p>
-        <p style="margin-bottom:0">“Every applied force is accompanied by a reaction force, equal in
-           magnitude and opposite in direction.”</p>
-      </div>
-      <ul class="small" style="margin-top:.6em">
-        <li>each force of the pair (the action force and the reaction force) is applied to a
-            <strong>different body</strong></li>
-        <li>for example, when a jumper generates a force against the ground, the ground generates an
-            equal and opposite force against the jumper, causing the jumper to accelerate upward</li>
-      </ul>
+  <div class="cols tc half">
+    <div class="box points">
+      <p><strong class="hd">Law III</strong></p>
+      <p>“Every applied force is accompanied by a reaction force, equal in magnitude and opposite in direction.”</p>
+      <div class="li"><ul><li>each force of the pair (the action force and the reaction force) is applied to a <strong>different body</strong></li><li>for example, when a jumper generates a force against the ground, the ground generates an equal and opposite force against the jumper, causing the jumper to accelerate upward</li></ul></div>
     </div>
-    <div class="iplot" data-widget="reaction"></div>
+    <div class="iplot" data-widget="reaction" data-loop="5.2"></div>
   </div>
+  <aside class="notes">A vertical jump measured in the UVic lab. The jumper and the ground are drawn a little apart so that each force can be seen on its own body. The two forces are always the same size. They do not cancel, because they act on different bodies. The jumper accelerates upward when the force from the ground is larger than the weight. In the air both forces are gone.</aside>
 </section>
 
 <!-- 55 -->
 <section>
   <h2>3rd Law: The Law of Reaction</h2>
-  <div class="fig"><img src="assets/jumpers.jpg" alt="Jumpers pushing against the ground"></div>
-  <p class="small muted center">When a jumper generates a force against the ground, the ground
-     generates an equal and opposite force against the jumper.</p>
+  <div class="cols tc jmp">
+    <div class="box points"><p>When a jumper generates a <strong class="k1">force against the ground</strong>, the ground generates an <strong class="k3">equal and opposite force</strong> against the jumper.</p></div>
+    <div class="figs one"><div class="fg"><div class="ov"><img src="assets/jumpers.jpg" alt="A standing long jumper pushing against the ground"><svg viewBox="0 0 350 350"><defs><marker id="m1" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker><marker id="m2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d92d20"/></marker></defs><path d="M282 270L270 216" stroke="#1d4ed8" stroke-width="5" marker-end="url(#m1)"/><path d="M282 272L294 326" stroke="#d92d20" stroke-width="5" marker-end="url(#m2)"/></svg></div></div></div>
+  </div>
 </section>
 
 </div>
@@ -1066,8 +733,8 @@
 <script src="reveal/plugin/notes/notes.js"></script>
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
-<script src="annotate.js?v=20260930"></script>
-<script src="mobile.js?v=20260930"></script>
+<script src="annotate.js?v=20261225m"></script>
+<script src="mobile.js?v=20261225m"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -1089,11 +756,15 @@ Reveal.initialize(Object.assign({
   plugins: [ RevealNotes, RevealSearch, RevealZoom ]
 }, window.DECK_GEOM || {}));
 </script>
-<script src="deck-core.js?v=20260930"></script>
-<script src="kinetics.js?v=20260930"></script>
-<script src="deck-tools.js?v=20261005"></script>
-<script src="fit.js?v=20260930"></script>
+<script src="deck-core.js?v=20261225m"></script>
+<script src="../../hub/people.js?v=20261227f"></script>
+<script src="kinetics.js?v=20261227f"></script>
+<script src="deck-tools.js?v=20261225m"></script>
+<script src="skin.js?v=20261226d"></script>
+<script src="fit.js?v=20261225m"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
-<script src="review.js?v=20261028c"></script>
+<script src="review.js?v=20261225m"></script>
+<!-- "Back to slide N", for the whole site: hub/back.js -->
+<script src="../../hub/back.js?v=20261223"></script>
 </body>
 </html>

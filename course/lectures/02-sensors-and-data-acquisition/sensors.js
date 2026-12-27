@@ -44,10 +44,11 @@ D.register('strain', function (node, d) {
      rescaled automatically. In portrait the beam goes above the trace instead
      of beside it, in a squarer box. */
   var TALL = D.portrait();
-  var CW = TALL ? 545 : 980, CH = TALL ? 500 : 330;
+  var CW = TALL ? 545 : 1076, CH = TALL ? 500 : 318;
   var ax = new Axes(u.cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0,
                             fluid: false,
                             xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
+  if (!TALL) u.cv.style.maxWidth = '1040px';
   var out = readout(u.ctl);
 
   var GF = 2.0, R0 = 120, VEX = 5.0;      /* gauge factor, ohms, excitation volts */
@@ -68,7 +69,7 @@ D.register('strain', function (node, d) {
     /* a downward tip load bends the beam down and puts the TOP fibres in tension,
        so a positive force here means "push the tip down" */
     var bx = TALL ? 60 : 46, by = TALL ? 120 : 140,
-        bw = TALL ? 430 : 380, bh = 26, bend = force * 0.34;
+        bw = TALL ? 430 : 444, bh = 26, bend = force * 0.34;
     c.save();
     c.fillStyle = K.PLATE; c.strokeStyle = K.PANEL; c.lineWidth = 1;
     c.fillRect(bx - 22, by - 44, 22, bh + 88);          /* the wall */
@@ -132,8 +133,8 @@ D.register('strain', function (node, d) {
     c.restore();
 
     /* ---- the voltage trace ---- */
-    var px = TALL ? 60 : 500, py = TALL ? 266 : 30,
-        pw = TALL ? 320 : 330, ph = TALL ? 206 : 250;
+    var px = TALL ? 60 : 566, py = TALL ? 266 : 22,
+        pw = TALL ? 320 : 414, ph = TALL ? 206 : 256;
     c.save();
     c.strokeStyle = K.INK; c.lineWidth = 1.2;
     c.beginPath(); c.moveTo(px, py); c.lineTo(px, py + ph); c.lineTo(px + pw, py + ph); c.stroke();
@@ -255,6 +256,70 @@ D.register('strain', function (node, d) {
   if (!sec || sec.classList.contains('present')) start();
 });
 
+/* We have volts; we want newtons. The same beam, pushed by hand: the voltage is
+   live, and everything to do with newtons is a question mark until it is calibrated. */
+D.register('volts', function (node) {
+  var TALL = D.portrait(), u = build(node);
+  var CW = TALL ? 470 : 720, CH = TALL ? 560 : 452;
+  var ax = new Axes(u.cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0, fluid: false, xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
+  u.cv.style.maxWidth = TALL ? '680px' : '760px';
+  var F = 40, push = 40, wob = false, ph = 0, raf = null, last = 0, clk = 0, WIN = 8, hist = [];
+  var PRINT = /print-pdf/i.test(location.search);
+  function V() { return 0.06 * F + 3.5; }                          /* the sensor of the next slide, not given away here */
+  function noise() { return (Math.random() + Math.random() - 1) * 0.06; }
+  for (var q = -WIN; q <= 0; q += 0.04) hist.push([q, (PRINT ? 0.06 * (45 - 35 * Math.cos((q + WIN) * 1.7)) + 3.5 : V()) + noise()]);
+  if (PRINT) F = 45 - 35 * Math.cos(WIN * 1.7);
+  var FT = function (w, s) { return w + ' ' + s + 'px Inter,ui-sans-serif,system-ui,sans-serif'; };
+
+  function draw() {
+    var K = C(), c = ax.c, i; ax.clear(); c.save(); c.lineJoin = c.lineCap = 'round'; c.textBaseline = 'middle';
+    /* the beam, and a push of unknown size */
+    var bx = 34, by = 82, bw = TALL ? 330 : 318, bh = 22, bend = 0.46 * F;
+    function Y(x, o) { var s = (x - bx) / bw; return by + o + bend * s * s * (3 - s) / 2; }
+    c.fillStyle = K.PANEL; c.strokeStyle = K.INK; c.lineWidth = 1.5; c.beginPath(); c.roundRect(bx - 26, by - 54, 26, bh + 108, 4); c.fill(); c.stroke();
+    c.beginPath(); for (i = 0; i <= 30; i++) c.lineTo(bx + bw * i / 30, Y(bx + bw * i / 30, 0)); for (i = 30; i >= 0; i--) c.lineTo(bx + bw * i / 30, Y(bx + bw * i / 30, bh)); c.closePath(); c.fillStyle = K.FILL0; c.fill(); c.lineWidth = 2; c.stroke();
+    var gx = bx + 34, gw = 92; c.strokeStyle = F > 1 ? K.ACC : K.MUT; c.lineWidth = 3; c.beginPath(); for (i = 0; i <= 14; i++) { var x = gx + gw * i / 14; c.lineTo(x, Y(x, 0) - 8 + (i % 2 ? -5 : 5)); } c.stroke();
+    c.fillStyle = K.MUT; c.font = FT(650, 15); c.textAlign = 'center'; c.fillText('strain gauge', gx + gw / 2, by - 30);
+    var tx = bx + bw - 14, tip = Y(tx, 0) - 3, len = 26 + 0.42 * F;
+    if (F > 1) { c.strokeStyle = c.fillStyle = K.VIO; c.lineWidth = 6; c.beginPath(); c.moveTo(tx, tip - len); c.lineTo(tx, tip - 15); c.stroke(); c.beginPath(); c.moveTo(tx, tip); c.lineTo(tx - 11, tip - 19); c.lineTo(tx + 11, tip - 19); c.closePath(); c.fill();
+      c.font = FT(750, 18); c.textAlign = 'right'; c.fillText('? N', tx - 17, tip - len + 10); }
+    /* what we have, what we want */
+    var rx = TALL ? 6 : 404, ry = TALL ? 178 : 14, rw = TALL ? 222 : 304, rh = TALL ? 84 : 78;
+    [['the sensor gives us', V().toFixed(2), 'volts', K.GRN], ['what we want', '?', 'newtons', K.VIO]].forEach(function (r, k) {
+      var X = rx + (TALL ? k * (rw + 14) : 0), Z = ry + (TALL ? 0 : k * (rh + 12));
+      c.fillStyle = K.PLATE; c.strokeStyle = r[3]; c.lineWidth = 2.4; c.beginPath(); c.roundRect(X, Z, rw, rh, 12); c.fill(); c.stroke();
+      c.textAlign = 'left'; c.fillStyle = K.MUT; c.font = FT(650, 15); c.fillText(r[0], X + 16, Z + 19);
+      c.fillStyle = r[3]; c.font = FT(780, 38); c.fillText(r[1], X + 16, Z + 52); var w = c.measureText(r[1]).width; c.font = FT(700, 20); c.fillText(r[2], X + 26 + w, Z + 56);
+    });
+    /* the live voltage: numbers on the left, question marks on the right */
+    var l = 50, rt = CW - 56, t = TALL ? 304 : 226, b = CH - 32, hi = 10, lo = 2;
+    function P(v) { return b - (v - lo) / (hi - lo) * (b - t); }
+    c.fillStyle = K.FILL0; c.fillRect(l, t, rt - l, b - t);
+    [2, 4, 6, 8, 10].forEach(function (v) { c.strokeStyle = K.GRID; c.lineWidth = 1; c.beginPath(); c.moveTo(l, P(v)); c.lineTo(rt, P(v)); c.stroke();
+      c.font = FT(650, 15); c.textAlign = 'right'; c.fillStyle = K.GRN; c.fillText(String(v), l - 9, P(v)); c.textAlign = 'left'; c.font = FT(780, 18); c.fillStyle = K.VIO; c.fillText('?', rt + 11, P(v)); });
+    c.font = FT(700, 15); c.fillStyle = K.GRN; c.textAlign = 'left'; c.fillText('volts', 8, t - 19); c.fillStyle = K.VIO; c.textAlign = 'right'; c.fillText('newtons', CW - 4, t - 19);
+    c.fillStyle = K.MUT; c.font = FT(600, 14); c.textAlign = 'left'; c.fillText(WIN + ' s ago', l, b + 17); c.textAlign = 'right'; c.fillText('now', rt, b + 17);
+    c.save(); c.beginPath(); c.rect(l, t - 6, rt - l + 8, b - t + 12); c.clip(); c.strokeStyle = K.GRN; c.lineWidth = 2.8; c.beginPath();
+    hist.forEach(function (p, j) { var X2 = rt - (clk - p[0]) / WIN * (rt - l); j ? c.lineTo(X2, P(p[1])) : c.moveTo(X2, P(p[1])); }); c.lineTo(rt, P(V())); c.stroke(); c.fillStyle = K.GRN; c.beginPath(); c.arc(rt, P(V()), 6, 0, 7); c.fill(); c.restore();
+    c.restore();
+  }
+  var s = slider(u.ctl, 'Push on the beam', 0, 100, 1, push, function () { return '? N'; }, function (v) { push = v; wob = false; face(); go(); });
+  var pb = playBtn(u.ctl, '▶ Wobble the beam');
+  function face() { pb.textContent = wob ? '❚❚ Stop wobbling' : '▶ Wobble the beam'; pb.classList.toggle('on', wob); }
+  pb.addEventListener('click', function () { wob = !wob; ph = Math.asin(Math.max(-1, Math.min(1, (F - 45) / 38))); if (!wob) push = F; face(); go(); });
+  s.quiet(push);
+  function tick(t) {
+    var dt = Math.min(0.2, (t - last) / 1000); last = t; clk += dt;
+    if (wob) { ph += dt * 2; F += (45 + 38 * Math.sin(ph) - F) * (1 - Math.exp(-dt / 0.12)); s.quiet(F); } else { F += (push - F) * (1 - Math.exp(-dt / 0.08)); if (Math.abs(F - push) < 0.05) F = push; }
+    hist.push([clk, V() + noise()]); while (hist[0][0] < clk - WIN - 0.2) hist.shift();
+    draw(); raf = requestAnimationFrame(tick);
+  }
+  function go() { if (!raf && !PRINT) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  node._draw = draw; node._start = go; node._stop = function () { cancelAnimationFrame(raf); raf = null; wob = false; push = F; face(); };
+  draw();
+  var sec = node.closest ? node.closest('section') : null; if (sec && sec.classList.contains('present')) setTimeout(go, 0);
+});
+
 /* ============================================================
    1b. OHM'S LAW, WITH THE GAUGE AS THE RESISTOR
    The strain gauge is a resistor, so V = IR is the whole sensor in one
@@ -263,211 +328,115 @@ D.register('strain', function (node, d) {
    the current fall, which is why a real bridge drives a constant current.
    ============================================================ */
 D.register('ohms', function (node, d) {
-  var u = build(node);
-  var wrap = u.cv.parentNode.parentNode;
-  wrap.classList.add('isplit');
-  var side = el('div', 'icalc');
-  wrap.insertBefore(side, u.ctl);
-
-  var TALL = D.portrait();
-  var CW = TALL ? 460 : 620, CH = TALL ? 330 : 350;
-  var ax = new Axes(u.cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0,
-                            fluid: false, xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
-  var out = readout(u.ctl);
-
-  var R0 = 120;                 /* an unstrained 120 Ω foil gauge */
-  var GF = 2.0;
-  var strain = 0;               /* microstrain */
-  var drive = 'I';              /* hold the current, or hold the voltage */
-  var I0 = 10, V0 = 1.2;        /* mA held constant, or volts held constant */
-
+  /* The same beam and the same gauge as the strain figure. Push on the beam,
+     the gauge on top of it stretches, and that gauge is the R in V = I R. */
+  var TALL = D.portrait(), u = build(node);
+  var CW = TALL ? 470 : 1180, CH = TALL ? 640 : 300;
+  var ax = new Axes(u.cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0, fluid: false, xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
+  u.cv.style.maxWidth = TALL ? '680px' : '1320px';
+  var eq = el('div', 'ohmeq'); u.ctl.parentNode.insertBefore(eq, u.ctl);
+  var R0 = 120, GF = 2.0, force = 0, drive = 'I', I0 = 10, V0 = 1.2;       /* same gauge, same beam: 40 µε per newton */
+  var wob = false, raf = null, last = 0, vt = 0, flow = 0;
   function state() {
-    var R = R0 * (1 + GF * strain * 1e-6);
-    var I, V;
-    if (drive === 'I') { I = I0; V = I * 1e-3 * R; }
-    else { V = V0; I = V / R * 1e3; }
-    return { R: R, I: I, V: V, dR: R - R0 };
+    var e = force * 4e-5, R = R0 * (1 + GF * e), I = drive === 'I' ? I0 : V0 / R * 1e3, V = drive === 'I' ? I0 * 1e-3 * R : V0;
+    return { e: e, R: R, I: I, V: V, dR: R - R0, dV: V - (drive === 'I' ? I0 * 1e-3 * R0 : V0), dI: I - (drive === 'I' ? I0 : V0 / R0 * 1e3) };
   }
+  var F = function (w, s) { return w + ' ' + s + 'px Inter,ui-sans-serif,system-ui,sans-serif'; };
 
   function draw() {
-    var c = ax.c, K = C(), i;
-    var S = state();
-    ax.clear();
+    var K = C(), S = state(), c = ax.c, i, k = force / 100, col = Math.abs(force) < 1 ? K.INK : (force > 0 ? K.ACC : K.BLUE);
+    ax.clear(); c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
 
-    /* ---- the circuit: a source, two leads and the gauge ---- */
-    var x0 = 40, x1 = CW - 40, yTop = 104, yBot = CH - 56;
-    c.save();
-    c.strokeStyle = K.INK; c.lineWidth = 2; c.lineJoin = 'round';
-
-    /* source on the left */
-    c.beginPath(); c.moveTo(x0, yTop); c.lineTo(x0, yBot); c.stroke();
-    var my = (yTop + yBot) / 2;
-    c.lineWidth = 2.6;
-    c.beginPath(); c.moveTo(x0 - 13, my - 12); c.lineTo(x0 + 13, my - 12); c.stroke();
-    c.lineWidth = 1.6;
-    c.beginPath(); c.moveTo(x0 - 7, my - 3); c.lineTo(x0 + 7, my - 3); c.stroke();
-    c.lineWidth = 2.6;
-    c.beginPath(); c.moveTo(x0 - 13, my + 6); c.lineTo(x0 + 13, my + 6); c.stroke();
-    c.lineWidth = 1.6;
-    c.beginPath(); c.moveTo(x0 - 7, my + 15); c.lineTo(x0 + 7, my + 15); c.stroke();
-    c.fillStyle = K.MUT;
-    c.font = '600 12px ui-sans-serif,system-ui,sans-serif';
-    /* left-aligned from the frame edge: centring this on the source puts half
-       of it off the left of the canvas */
-    c.textAlign = 'left'; c.textBaseline = 'top';
-    c.fillText(drive === 'I' ? 'constant current source' : 'constant voltage source',
-               8, yBot + 12);
-
-    /* top and bottom leads */
-    c.strokeStyle = K.INK; c.lineWidth = 2;
-    var gx0 = x0 + 50, gx1 = x1 - 50;
-    c.beginPath(); c.moveTo(x0, yTop); c.lineTo(gx0, yTop); c.stroke();
-    c.beginPath(); c.moveTo(gx1, yTop); c.lineTo(x1, yTop);
-    c.lineTo(x1, yBot); c.lineTo(x0, yBot); c.stroke();
-
-    /* ---- the gauge itself, drawn as on the slide before: a blue foil
-       folded back and forth on a pale backing, with a pad at each end.
-       Marc, 7 Nov: make it look like that gauge.  Stretch it and every run
-       gets longer and thinner; squash it and they get shorter and fatter. ---- */
-    var stretched = strain > 2, squeezed = strain < -2;
-    var kk = strain / 1200;                          /* -1 .. 1 */
-    var FOIL = '#2f37d8', BACK = '#ddd9b3';
-    var gcx = (gx0 + gx1) / 2, runs = 9, pitch = 10.5;
-    var runL = 180 * (1 + 0.22 * kk), lw = 5.6 * (1 - 0.38 * kk);
-    var gh = runs * pitch + 10, gwB = runL + 64;
-    var gL = gcx - runL / 2, gR = gcx + runL / 2, gTop = yTop - (runs - 1) * pitch / 2;
-    c.fillStyle = BACK;
-    c.beginPath(); c.rect(gcx - gwB / 2, yTop - gh / 2 - 6, gwB, gh + 12); c.fill();
-    c.strokeStyle = FOIL; c.lineWidth = lw; c.lineJoin = 'miter'; c.lineCap = 'butt';
-    c.beginPath();
-    c.moveTo(gL, gTop);
-    for (i = 0; i < runs; i++) {
-      var yy = gTop + i * pitch, right = i % 2 === 0;
-      c.lineTo(right ? gR : gL, yy);
-      if (i < runs - 1) c.lineTo(right ? gR : gL, yy + pitch);
+    /* ---- the beam, exactly as on the next slide but one ---- */
+    var bx = 40, by = TALL ? 110 : 130, bw = TALL ? 370 : 400, bh = 26, bend = k * (TALL ? 40 : 52);
+    function Y(x, o) { var s = (x - bx) / bw; return by + o + bend * s * s * (3 - s) / 2; }
+    c.fillStyle = K.PANEL; c.strokeStyle = K.INK; c.lineWidth = 1.4; c.beginPath(); c.roundRect(bx - 28, by - 60, 28, bh + 120, 4); c.fill(); c.stroke();
+    c.beginPath(); for (i = 0; i <= 40; i++) c.lineTo(bx + bw * i / 40, Y(bx + bw * i / 40, 0)); for (i = 40; i >= 0; i--) c.lineTo(bx + bw * i / 40, Y(bx + bw * i / 40, bh)); c.closePath();
+    c.fillStyle = K.FILL0; c.fill(); c.lineWidth = 2; c.stroke();
+    var gx = bx + 46, gw = 104; c.strokeStyle = col; c.lineWidth = 3.4; c.beginPath();
+    for (i = 0; i <= 14; i++) { var x = gx + gw * i / 14; c.lineTo(x, Y(x, 0) - 9 + (i % 2 ? -5.5 : 5.5)); } c.stroke();
+    var tx = bx + bw - 12;
+    if (Math.abs(force) >= 1) {
+      var dn = force > 0 ? 1 : -1, tip = dn > 0 ? Y(tx, 0) - 3 : Y(tx, bh) + 3, len = 34 + 34 * Math.abs(k);
+      c.strokeStyle = c.fillStyle = K.ACC; c.lineWidth = 5; c.beginPath(); c.moveTo(tx, tip - dn * len); c.lineTo(tx, tip - dn * 14); c.stroke();
+      c.beginPath(); c.moveTo(tx, tip); c.lineTo(tx - 10, tip - dn * 18); c.lineTo(tx + 10, tip - dn * 18); c.closePath(); c.fill();
+      c.font = F(750, 18); c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText('F = ' + Math.abs(force).toFixed(0) + ' N', tx - 16, tip - dn * (len - 8));
     }
-    c.stroke();
-    /* the two pads, and the leads into them */
-    var padW = 26, padH = 34;
-    c.fillStyle = FOIL;
-    c.fillRect(gL - padW - 2, gTop - padH / 2, padW, padH);
-    c.fillRect(gR + 2, gTop + (runs - 1) * pitch - padH / 2, padW, padH);
-    c.fillRect(gL - 4, gTop - lw / 2, 6, lw);
-    c.fillRect(gR - 2, gTop + (runs - 1) * pitch - lw / 2, 6, lw);
-    c.strokeStyle = K.INK; c.lineWidth = 2; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(gx0, yTop); c.lineTo(gL - padW - 2, yTop);
-    c.lineTo(gL - padW - 2, gTop); c.stroke();
-    c.beginPath(); c.moveTo(gR + padW + 2, gTop + (runs - 1) * pitch);
-    c.lineTo(gR + padW + 2, yTop); c.lineTo(gx1, yTop); c.stroke();
-    /* the strain, as the arrows on the slide before */
-    if (stretched || squeezed) {
-      var ay = yTop, off = gwB / 2 + 10, len = 12 + 14 * Math.abs(kk);
-      c.fillStyle = FOIL;
-      [-1, 1].forEach(function (s) {
-        var x0 = gcx + s * off, x1 = x0 + s * len * (stretched ? 1 : -1);
-        c.save(); c.strokeStyle = FOIL; c.lineWidth = 2.4;
-        c.beginPath(); c.moveTo(x0, ay - 22); c.lineTo(x1, ay - 22); c.stroke();
-        c.beginPath(); c.moveTo(x1 + s * (stretched ? 6 : -6), ay - 22);
-        c.lineTo(x1, ay - 27); c.lineTo(x1, ay - 17); c.closePath(); c.fill();
-        c.restore();
-      });
-    }
-    var col = Math.abs(strain) < 2 ? K.MUT : (stretched ? K.ACC : K.BLUE);
-    var amp = gh / 2 + 6;
-    c.fillStyle = col;
-    c.font = '700 13px ui-sans-serif,system-ui,sans-serif';
-    c.textAlign = 'center'; c.textBaseline = 'bottom';
-    c.fillText('strain gauge  R = ' + S.R.toFixed(3) + ' Ω', gcx, yTop - amp - 8);
-    c.font = '600 12px ui-sans-serif,system-ui,sans-serif';
-    c.fillStyle = K.MUT; c.textBaseline = 'top';
-    c.fillText(stretched ? 'stretched — longer and thinner'
-             : (squeezed ? 'squashed — shorter and fatter' : 'unstrained'),
-               gcx, yTop + amp + 6);
+    c.fillStyle = K.MUT; c.font = F(650, 16); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('the beam, with the gauge on top', bx, TALL ? 232 : CH - 18);
 
-    /* ---- current, drawn as beads moving along the wire ---- */
-    var beads = Math.max(3, Math.round(S.I / 1.4));
-    c.fillStyle = K.GRN;
-    for (i = 0; i < beads; i++) {
-      var f = i / beads;
-      c.beginPath(); c.arc(x0 + (gx0 - x0) * f, yTop, 3.2, 0, 7); c.fill();
-    }
-    c.font = '700 12.5px ui-sans-serif,system-ui,sans-serif';
-    c.fillStyle = K.GRN; c.textAlign = 'left'; c.textBaseline = 'top';
-    c.fillText('I = ' + S.I.toFixed(2) + ' mA', x0 + 12, yTop + 10);
-
-    /* ---- the voltage across the gauge, as a labelled span ---- */
-    var vy = yTop + amp + 34, vL = gL - padW - 2, vR = gR + padW + 2;
-    c.strokeStyle = K.VIO; c.lineWidth = 1.4; c.setLineDash([4, 3]);
-    c.beginPath(); c.moveTo(vL, yTop + amp); c.lineTo(vL, vy); c.stroke();
-    c.beginPath(); c.moveTo(vR, yTop + amp); c.lineTo(vR, vy); c.stroke();
-    c.setLineDash([]);
-    c.lineWidth = 2;
-    c.beginPath(); c.moveTo(vL, vy); c.lineTo(vR, vy); c.stroke();
-    [[vL, 1], [vR, -1]].forEach(function (e) {
-      c.beginPath(); c.moveTo(e[0], vy);
-      c.lineTo(e[0] + e[1] * 9, vy - 4); c.lineTo(e[0] + e[1] * 9, vy + 4);
-      c.closePath(); c.fillStyle = K.VIO; c.fill();
+    /* ---- the gauge, enlarged, in its circuit ---- */
+    var ox = TALL ? 0 : 500, oy = TALL ? 250 : 0, xA = ox + (TALL ? 18 : 40), xB = ox + (TALL ? 452 : 664), gcx = (xA + xB) / 2, gcy = oy + 84;
+    var runs = 7, pitch = 14, L = (TALL ? 190 : 250) * (1 + 0.24 * k), lw = 7.4 * (1 - 0.42 * k), bwid = L + 96, bhei = runs * pitch + 26;
+    var xl = gcx - L / 2, xr = gcx + L / 2, y0 = gcy - (runs - 1) * pitch / 2, yE = y0 + (runs - 1) * pitch, yV = oy + (TALL ? 226 : 205), yS = oy + (TALL ? 316 : 266);
+    c.save(); c.strokeStyle = K.MUT; c.lineWidth = 1.5; c.setLineDash([5, 5]); c.beginPath();
+    if (TALL) { c.moveTo(gx, Y(gx, 0) + 6); c.lineTo(gcx - bwid / 2, gcy - bhei / 2); c.moveTo(gx + gw, Y(gx + gw, 0) + 6); c.lineTo(gcx + bwid / 2, gcy - bhei / 2); }
+    else { c.moveTo(gx + gw + 8, Y(gx + gw, 0) - 18); c.lineTo(gcx - bwid / 2, gcy - bhei / 2); c.moveTo(gx + gw + 8, Y(gx + gw, 0) - 2); c.lineTo(gcx - bwid / 2, gcy + bhei / 2); }
+    c.globalAlpha = 0.6; c.stroke(); c.restore();
+    /* the loop: source along the bottom, gauge along the top, voltmeter across the gauge */
+    var loop = [[gcx - 26, yS], [xA, yS], [xA, y0], [xl - 24, y0], [xr + 24, yE], [xB, yE], [xB, yS], [gcx + 26, yS]];
+    function pl(P) { c.beginPath(); P.forEach(function (p, j) { j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); }
+    c.strokeStyle = K.INK; c.lineWidth = 2.6; pl(loop.slice(0, 4)); pl(loop.slice(4));
+    c.strokeStyle = K.VIO; c.lineWidth = 2.6; pl([[xA, yV], [gcx - 30, yV]]); pl([[gcx + 30, yV], [xB, yV]]);
+    c.fillStyle = K.VIO; [xA, xB].forEach(function (x) { c.beginPath(); c.arc(x, yV, 5, 0, 7); c.fill(); });
+    /* current: beads that move as fast as the current is large */
+    var segs = [loop.slice(0, 4), loop.slice(4)]; c.fillStyle = K.GRN;
+    segs.forEach(function (P) {
+      var len = 0, q = []; for (i = 1; i < P.length; i++) { var l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); q.push(l); len += l; }
+      for (var u0 = flow % 34; u0 < len; u0 += 34) { var r = u0, j = 0; while (j < q.length - 1 && r > q[j]) { r -= q[j]; j++; } var f = r / q[j]; c.beginPath(); c.arc(P[j][0] + (P[j + 1][0] - P[j][0]) * f, P[j][1] + (P[j + 1][1] - P[j][1]) * f, 4.2, 0, 7); c.fill(); }
     });
-    c.fillStyle = K.VIO;
-    c.font = '700 13.5px ui-sans-serif,system-ui,sans-serif';
-    c.textAlign = 'center'; c.textBaseline = 'top';
-    c.fillText('V = ' + S.V.toFixed(4) + ' V', (vL + vR) / 2, vy + 7);
+    /* the gauge: film, foil, two terminals */
+    c.fillStyle = '#efe6c4'; c.strokeStyle = '#c9bc8a'; c.lineWidth = 1.4; c.beginPath(); c.roundRect(gcx - bwid / 2, gcy - bhei / 2, bwid, bhei, 5); c.fill(); c.stroke();
+    var foil = Math.abs(force) < 1 ? '#7a4a2a' : (force > 0 ? '#c2410c' : '#1d5fa8');
+    c.strokeStyle = foil; c.lineWidth = lw; c.beginPath(); c.moveTo(xl - 24, y0);
+    for (i = 0; i < runs; i++) { var rt = i % 2 === 0, yy = y0 + i * pitch, e1 = i === runs - 1 ? xr + 24 : (rt ? xr : xl); c.lineTo(e1, yy); if (i < runs - 1) c.arc(e1, yy + pitch / 2, pitch / 2, -Math.PI / 2, Math.PI / 2, !rt); } c.stroke();
+    c.fillStyle = foil; [[xl - 38, y0 - 10, 1], [xr + 12, yE - 14, -1]].forEach(function (p) { c.beginPath(); c.roundRect(p[0], p[1], 26, 24, 4); c.fill(); });
+    if (Math.abs(force) >= 1) {
+      var ac = force > 0 ? K.ACC : K.BLUE, s0 = force > 0 ? 1 : -1; c.strokeStyle = c.fillStyle = ac; c.lineWidth = 4;
+      [-1, 1].forEach(function (g) { var a = gcx + g * (bwid / 2 + (TALL ? 6 : 16)), len2 = TALL ? 14 + 12 * Math.abs(k) : 18 + 26 * Math.abs(k), p0 = s0 > 0 ? a : a + g * (len2 + 10), p1 = s0 > 0 ? a + g * len2 : a + g * 10;
+        c.beginPath(); c.moveTo(p0, gcy); c.lineTo(p1, gcy); c.stroke(); var h = g * s0; c.beginPath(); c.moveTo(p1 + h * 11, gcy); c.lineTo(p1 - h * 2, gcy - 9); c.lineTo(p1 - h * 2, gcy + 9); c.closePath(); c.fill(); });
+    }
+    c.fillStyle = Math.abs(force) < 1 ? K.MUT : (force > 0 ? K.ACC : K.BLUE); c.font = F(700, TALL ? 15.5 : 17); c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(Math.abs(force) < 1 ? 'the same gauge, enlarged: at rest' : (force > 0 ? 'stretched: path longer and thinner, R up' : 'squeezed: path shorter and thicker, R down'), gcx, gcy + bhei / 2 + 18);
+    /* voltmeter and source */
+    c.lineWidth = 2.6; c.fillStyle = K.PLATE; c.strokeStyle = K.VIO; c.beginPath(); c.arc(gcx, yV, 21, 0, 7); c.fill(); c.stroke(); c.fillStyle = K.VIO; c.font = F(800, 20); c.fillText('V', gcx, yV + 1);
+    c.fillStyle = K.PLATE; c.strokeStyle = K.GRN; c.beginPath(); c.arc(gcx, yS, 21, 0, 7); c.fill(); c.stroke(); c.fillStyle = K.GRN; c.fillText('I', gcx, yS + 1);
+    c.textAlign = 'left'; c.font = F(700, 17); c.fillStyle = K.VIO; c.fillText(S.V.toFixed(4) + ' V', gcx + 34, yV - 14); c.fillStyle = K.GRN; c.fillText(S.I.toFixed(2) + ' mA', gcx + 34, yS - 14);
+    c.fillStyle = K.MUT; c.font = F(600, 15); c.textAlign = 'right'; c.fillText('voltmeter', gcx - 34, yV - 14); c.fillText('source', gcx - 34, yS - 14);
     c.restore();
-
-    /* ---- the arithmetic ---- */
-    side.innerHTML =
-      '<div class="icalc-h">V = I R</div>' +
-      '<div class="icalc-work">' +
-        '<div class="icalc-t">the gauge is just a resistor</div>' +
-        '<div class="icalc-eq">R = R₀(1 + GF·ε)</div>' +
-        '<div class="icalc-eq">R = 120(1 + 2.0 · ' + (strain * 1e-6).toFixed(6) + ')</div>' +
-        '<div class="icalc-eq">R = <b>' + S.R.toFixed(3) + '</b> Ω <span class="muted">(' +
-          (S.dR >= 0 ? '+' : '−') + Math.abs(S.dR).toFixed(3) + ')</span></div>' +
-      '</div>' +
-      '<div class="icalc-work">' +
-        '<div class="icalc-t">' + (drive === 'I'
-          ? 'hold the current steady and the voltage follows R'
-          : 'hold the voltage steady and the current falls as R rises') + '</div>' +
-        (drive === 'I'
-          ? '<div class="icalc-eq">V = I R = ' + (I0 / 1000).toFixed(3) + ' × ' +
-              S.R.toFixed(3) + '</div><div class="icalc-eq">V = <b>' + S.V.toFixed(4) + '</b> V</div>'
-          : '<div class="icalc-eq">I = V / R = ' + V0.toFixed(2) + ' / ' + S.R.toFixed(3) +
-              '</div><div class="icalc-eq">I = <b>' + S.I.toFixed(3) + '</b> mA</div>') +
-      '</div>' +
-      '<div class="icalc-vals">' +
-        '<div><span>R</span><b>' + S.R.toFixed(2) + ' Ω</b></div>' +
-        '<div><span>I</span><b>' + S.I.toFixed(2) + ' mA</b></div>' +
-        '<div><span>V</span><b>' + S.V.toFixed(3) + ' V</b></div>' +
-      '</div>';
-
-    out.innerHTML =
-      'R = <b>' + S.R.toFixed(3) + ' Ω</b> &nbsp;·&nbsp; I = <b class="g">' +
-      S.I.toFixed(2) + ' mA</b> &nbsp;·&nbsp; V = <b class="r">' + S.V.toFixed(4) + ' V</b>' +
-      '<span class="hint">' + (drive === 'I'
-        ? 'Driving a <b>constant current</b> through the gauge makes the voltage across it a ' +
-          'direct read-out of its resistance — and therefore of the strain. That is why a ' +
-          'strain gauge amplifier is a current source, not a voltage source.'
-        : 'With the <b>voltage</b> held constant instead, stretching the gauge makes the current ' +
-          'fall. The same physics, read the other way round — but a small change in a large ' +
-          'current is much harder to measure than a small change in a small voltage.') +
-      '</span>';
+    tiles(S);
+  }
+  function sg(v, n) { var a = Math.abs(v); return (a < Math.pow(10, -n) / 2 ? '±' : (v > 0 ? '+' : '−')) + a.toFixed(n); }
+  function tiles(S) {
+    var held = 'held constant', cI = drive === 'I', up = function (v, t) { return Math.abs(force) < 1 ? 'at rest' : (v > 0 ? '▲ ' : '▼ ') + t; };
+    eq.innerHTML =
+      '<div class="ot v"><span>voltage</span><b>' + S.V.toFixed(4) + '<u>V</u></b><i>' + (cI ? up(S.dV, sg(S.dV * 1e3, 1) + ' mV') : held) + '</i></div><em>=</em>' +
+      '<div class="ot i"><span>current</span><b>' + S.I.toFixed(2) + '<u>mA</u></b><i>' + (cI ? held : up(S.dI, sg(S.dI, 3) + ' mA')) + '</i></div><em>×</em>' +
+      '<div class="ot r"><span>resistance of the gauge</span><b>' + S.R.toFixed(2) + '<u>Ω</u></b><i>' + up(S.dR, sg(S.dR, 2) + ' Ω') + '</i></div>' +
+      '<p class="oh">' + (cI ? 'Driving a <b>constant current</b> through the gauge makes the voltage across it a direct read-out of its resistance, and therefore of the strain.'
+        : 'With the <b>voltage</b> held constant instead, stretching the gauge makes the current fall. A small change in a large current is much harder to measure.') + '</p>';
   }
 
+  u.ctl.classList.add('ohmc');
+  var sF = slider(u.ctl, 'Applied force', -100, 100, 1, 0, function (v) { return v.toFixed(0) + ' N'; }, function (v) { force = v; draw(); });
+  var pb = playBtn(u.ctl, '▶ Wobble the beam');
+  function face() { pb.textContent = wob ? '❚❚ Stop wobbling' : '▶ Wobble the beam'; pb.classList.toggle('on', wob); }
+  pb.addEventListener('click', function () { wob = !wob; vt = Math.asin(Math.max(-1, Math.min(1, force / 82))) / 1.5; face(); });
+  var sS = slider(u.ctl, 'Source', 1, 20, 0.5, I0, function (v) { return drive === 'I' ? v.toFixed(1) + ' mA' : (v * 0.12).toFixed(2) + ' V'; }, function (v) { I0 = v; V0 = v * 0.12; draw(); }); sF.quiet(0); sS.quiet(I0);
   var row = el('div', 'ictl-row'); u.ctl.appendChild(row);
-  labelled(row, 'the source holds', seg(el('div'),
-    [['I', 'current constant'], ['V', 'voltage constant']], drive,
-    function (v) { drive = v; draw(); }));
+  labelled(row, 'the source holds', seg(el('div'), [['I', 'current constant'], ['V', 'voltage constant']], drive, function (v) { drive = v; sS.quiet(); draw(); }));
 
-  u.ctl.classList.add('g2');
-  slider(u.ctl, 'Strain', -1200, 1200, 10, strain,
-    function (v) { return v.toFixed(0) + ' µε'; },
-    function (v) { strain = v; draw(); });
-  slider(u.ctl, 'Source', 1, 20, 0.5, I0,
-    function (v) { return drive === 'I' ? v.toFixed(1) + ' mA' : (v / 10).toFixed(2) + ' V'; },
-    function (v) { I0 = v; V0 = v / 10; draw(); });
-
+  function tick(t) {
+    var dt = Math.min(0.05, (t - last) / 1000); last = t; flow += dt * 5.5 * state().I;
+    if (wob) { vt += dt; force = 82 * Math.sin(vt * 1.5); sF.quiet(force); }
+    draw(); raf = requestAnimationFrame(tick);
+  }
   node._draw = draw;
+  node._start = function () { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  node._stop = function () { cancelAnimationFrame(raf); raf = null; wob = false; face(); };
+  if (/print-pdf/i.test(location.search)) { force = 60; sF.quiet(60); }
   draw();
+  var sec = node.closest ? node.closest('section') : null;
+  if (!sec || sec.classList.contains('present')) node._start();
 });
 
 /* ============================================================
@@ -479,10 +448,11 @@ D.register('sampling', function (node, d) {
   var STACK = D.portrait();
   var PL = 56, PR = 20, PT = 14, PB = 42;
   var ax = new Axes(u.cv, STACK
-    ? { w: 470, h: 520, padl: PL, padr: PR, padb: PB, padt: PT, fluid: false,
+    ? { w: 470, h: 600, padl: PL, padr: PR, padb: PB, padt: PT, fluid: false,
         xmin: 0, xmax: 1, ymin: -1.25, ymax: 1.25 }
-    : { w: 900, h: 300, padl: PL, padr: PR, padb: PB, padt: PT,
+    : { w: 1180, h: 356, padl: PL, padr: PR, padb: PB, padt: PT,
         xmin: 0, xmax: 1, ymin: -1.25, ymax: 1.25 });
+  u.cv.style.maxWidth = STACK ? '680px' : '1180px';
   var out = readout(u.ctl);
   var fs = parseFloat(d.fs || 20), sigF = parseFloat(d.f || 2), show = d.show || 'both';
   var joinDots = false;
@@ -495,7 +465,7 @@ D.register('sampling', function (node, d) {
     ax.clear();
     var both = show === 'both';
     var panes = both ? 2 : 1;
-    var gapX = 26, gapY = 44;
+    var gapX = 78, gapY = 44;
     var halfW = (ax.W - PL - PR - gapX) / 2;
     var halfH = (ax.H - PT - PB - gapY) / 2;
     for (var p = 0; p < panes; p++) {
@@ -571,284 +541,241 @@ D.register('sampling', function (node, d) {
 });
 
 /* ============================================================
-   3. CALIBRATION — hang a known weight, read the volts, plot the pair
-   The left panel is the sensor's output in real time, exactly as the strain
-   figure shows it: hang a weight and the trace steps up and settles. The
-   right panel is the calibration graph, and it only gains a point when you
-   deliberately take a reading. The table fills at the same moment, so the
-   chain "weight on the pan → volts on the chart → a row in the table → a
-   line through the rows" happens in front of the class.
+   3. CALIBRATION, in three steps: record, fit, use
    ============================================================ */
 D.register('calib', function (node, d) {
-  var u = build(node);
-  var wrap = u.cv.parentNode.parentNode;
-  wrap.classList.add('isplit', 'iimu');
-  var side = el('div', 'icalc');
-  wrap.insertBefore(side, u.ctl);
-
-  var TALL = D.portrait();
-  var CW = TALL ? 470 : 920, CH = TALL ? 500 : 292;
-  var PL = 54, PR = 16, PT = 14, PB = 40;
-  var ax = new Axes(u.cv, { w: CW, h: CH, padl: PL, padr: PR, padt: PT, padb: PB,
+  /* One picture of the whole of calibration, in the order it is done:
+     1 hang known weights and record the voltage, 2 fit the line (or the curve),
+     3 read a voltage and turn it into newtons. The sensor is the strain-gauge
+     beam from earlier, with a voltmeter on it. */
+  var POLY = d.mode === 'poly', GRAV = d.mode === 'grav', TALL = D.portrait();
+  var u = build(node), wrap = u.cv.parentNode.parentNode;
+  wrap.classList.add('isplit');
+  var side = el('div', 'steps3'); wrap.insertBefore(side, u.ctl);
+  var CW = TALL ? 470 : 820, CH = TALL ? 676 : 388;
+  var ax = new Axes(u.cv, { w: CW, h: CH, padl: TALL ? (GRAV ? 92 : 58) : (GRAV ? 404 : 392), padr: 18, padt: TALL ? 366 : 26, padb: 50,
                             fluid: false, xmin: 0, xmax: 1, ymin: 0, ymax: 1 });
-  var out = readout(u.ctl);
+  u.cv.style.maxWidth = TALL ? '680px' : '820px';
 
-  /* the slide's own numbers: 25 N -> 5.0 V, 50 N -> 6.5 V, 75 N -> 8.0 V */
-  var TRUE_M = 0.06, TRUE_B = 3.5;
-  var KNOWN = [0, 25, 50, 75];
-  var mode = d.mode || 'linear';
-  var taken = [], useV = 6.0;
+  /* linear: the slide's own numbers, 25 N -> 5.0 V, 50 N -> 6.5 V, 75 N -> 8.0 V.
+     poly: the slide's own equation, y = -0.1x² + 1.2x */
+  /* grav: a wearable's own accelerometer. Its axis up reads +1 g, on its side 0, down -1 g,
+     and what comes out is a number, not a voltage */
+  var S = GRAV
+    ? { f: function (x) { return 2070 * x + 40; }, known: [-1, 0, 1], need: 2, fmin: -1.25, fmax: 1.25, vmin: -3000, vmax: 3000,
+        xt: [-1, -0.5, 0, 0.5, 1], yt: [-3000, -2000, -1000, 0, 1000, 2000, 3000], v0: -2030, v1: 2110, vs: 1, use: 1075, mystery: [0.866, -0.342, 0.5], fd: 0 }
+    : POLY
+    ? { f: function (x) { return -0.1 * x * x + 1.2 * x; }, known: [2, 4, 6], need: 3, fmax: 7, vmax: 5,
+        xt: [0, 1, 2, 3, 4, 5, 6, 7], yt: [0, 1, 2, 3, 4, 5], v0: 0, v1: 3.6, vs: 0.05, use: 2.7, mystery: [3, 5, 1], fd: 1 }
+    : { f: function (x) { return 0.06 * x + 3.5; }, known: [25, 50, 75], need: 2, fmax: 100, vmax: 10,
+        xt: [0, 25, 50, 75, 100], yt: [0, 2, 4, 6, 8, 10], v0: 3.5, v1: 9.5, vs: 0.05, use: 6, mystery: [65, 40, 90], fd: 0 };
 
-  var applied = 0;            /* what is on the pan right now */
-  var unknown = false;        /* is the weight one the calibration never saw? */
-  var UNKNOWN = [40, 65, 90];
-  var ch2 = null;
-  var shown = TRUE_B;         /* what the sensor is reporting right now */
-  var hist = [];              /* [t, volts] */
-  var TH = 6.0;               /* seconds of trace */
-  var vt = 0, t0 = 0, raf = null, running = false;
-  var TAU = 0.16;             /* how fast the reading settles, seconds */
+  S.fmin = S.fmin || 0; S.vmin = S.vmin || 0;
+  function num(v) { return (v < -0.5 ? '−' : '') + String(Math.abs(Math.round(v))).replace(/(\d)(\d{3})$/, '$1 $2'); }
+  function sgn(v, n) { var a = Math.abs(v).toFixed(n); return (v < 0 && +a ? '−' : '') + a; }
+  function vt(v) { return GRAV ? num(v) : v.toFixed(2) + ' V'; }
+  var taken = [], w = 0, want = false, using = false, mystery = null, mi = 0, useV = S.use;
+  var shown = S.f(0), raf = null, last = 0, flash = 0;
 
-  function volts(f) {
-    if (mode === 'poly') return 2.0 + 0.16 * f - 0.0009 * f * f;
-    return TRUE_M * f + TRUE_B;
+  /* the last ten seconds of the sensor's output, recorded all the time the slide is open */
+  var WIN = 10, NOISE = GRAV ? 16 : POLY ? 0.03 : 0.06, clk = 0, hist = [];
+  function wob() { return (Math.random() + Math.random() - 1) * NOISE; }
+  function push() { var n = hist[hist.length - 1]; if (n && clk - n[0] < 0.03) { n[1] = shown + wob(); return; } hist.push([clk, shown + wob()]); while (hist[0][0] < clk - WIN - 0.2) hist.shift(); }
+  (function () { for (var q = -WIN; q < 0; q += 0.04) hist.push([q, shown + wob()]); })();
+
+  function solve3(P, n) {                              /* least squares, n = 2 or 3 coefficients */
+    var A = [], i, j, k;
+    for (i = 0; i < n; i++) { A[i] = []; for (j = 0; j < n; j++) A[i][j] = P.reduce(function (s, p) { return s + Math.pow(p[0], i + j); }, 0); A[i][n] = P.reduce(function (s, p) { return s + p[1] * Math.pow(p[0], i); }, 0); }
+    for (i = 0; i < n; i++) { for (k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[i][i])) { var t = A[i]; A[i] = A[k]; A[k] = t; }
+      if (Math.abs(A[i][i]) < 1e-9) return null;
+      for (k = 0; k < n; k++) if (k !== i) { var m = A[k][i] / A[i][i]; for (j = i; j <= n; j++) A[k][j] -= m * A[i][j]; } }
+    return A.map(function (r, q) { return Math.abs(r[n] / r[q]) < 1e-9 ? 0 : r[n] / r[q]; });
   }
-  function settled() { return Math.abs(shown - volts(applied)) < 0.02; }
-  function fitted() {
-    if (taken.length < 2) return null;
-    var n = taken.length, sx = 0, sy = 0, sxy = 0, sxx = 0;
-    taken.forEach(function (q) { sx += q[0]; sy += q[1]; sxy += q[0] * q[1]; sxx += q[0] * q[0]; });
-    var den = n * sxx - sx * sx;
-    if (Math.abs(den) < 1e-9) return null;
-    var m = (n * sxy - sx * sy) / den;
-    return { m: m, b: (sy - m * sx) / n };
+  function line() { return taken.length >= 2 ? solve3(taken, 2) : null; }                 /* [b, m] */
+  function fit() { return taken.length < S.need ? null : (POLY ? solve3(taken, 3) : line()); }
+  function at(c, x) { return c[0] + c[1] * x + (c[2] || 0) * x * x; }
+  function force(c, v) {                               /* the equation, turned round */
+    if (!POLY || Math.abs(c[2]) < 1e-9) return (v - c[0]) / c[1];
+    var q = c[1] * c[1] - 4 * c[2] * (c[0] - v); return (-c[1] + Math.sqrt(Math.max(0, q))) / (2 * c[2]);
+  }
+  function target() { return using ? useV : S.f(w); }
+  function real() { return using ? (GRAV ? (useV - 40) / 2070 : POLY ? force([0, 1.2, -0.1], useV) : (useV - 3.5) / 0.06) : w; }
+  function n2(v) { return (v < 0 ? '−' : '') + Math.abs(v).toFixed(2); }
+
+  /* ---- the voltage as it happens: a dot marks each reading taken ---- */
+  function strip(K, x, y, W, H) {
+    var c = ax.c, l = x + (GRAV ? 62 : 38), rt = x + W - 14, t = y + 46, b = y + H - 27, i;
+    function X(q) { return rt - (clk - q) / WIN * (rt - l); }
+    function Y(v) { return b - (v - S.vmin) / (S.vmax - S.vmin) * (b - t); }
+    c.save(); c.lineJoin = 'round'; c.fillStyle = K.PLATE; c.strokeStyle = K.INK; c.lineWidth = 1.8; c.beginPath(); c.roundRect(x, y, W, H, 12); c.fill(); c.stroke();
+    c.fillStyle = K.FILL0; c.fillRect(l, t, rt - l, b - t);
+    c.font = '600 13.5px Inter,ui-sans-serif,system-ui,sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'right';
+    (GRAV ? [-3000, 0, 3000] : [0, S.vmax === 10 ? 5 : 2.5, S.vmax]).forEach(function (v) { c.strokeStyle = K.GRID; c.lineWidth = 1; c.beginPath(); c.moveTo(l, Y(v)); c.lineTo(rt, Y(v)); c.stroke(); c.fillStyle = K.MUT; c.fillText(GRAV ? num(v) : String(v), l - 6, Y(v)); });
+    c.textAlign = 'left'; c.fillText(WIN + ' s ago', l, b + 14); c.textAlign = 'right'; c.fillText('now', rt, b + 14);
+    c.textAlign = 'left'; c.font = '650 14px Inter,ui-sans-serif,system-ui,sans-serif'; c.fillText(GRAV ? 'raw number out, live (y)' : 'voltage out, live (y)', x + 13, y + 24);
+    c.textAlign = 'right'; c.fillStyle = using ? K.VIO : K.GRN; c.font = '750 27px Inter,ui-sans-serif,system-ui,sans-serif'; c.fillText(vt(shown), rt, y + 25);
+    c.save(); c.beginPath(); c.rect(l, t - 6, rt - l + 8, b - t + 12); c.clip();
+    c.strokeStyle = K.GRN; c.lineWidth = 2.4; c.beginPath(); hist.forEach(function (p, j) { j ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])); }); c.lineTo(rt, Y(shown)); c.stroke();
+    taken.forEach(function (p) { if (p[2] == null || p[2] < clk - WIN) return; c.fillStyle = K.ACC; c.beginPath(); c.arc(X(p[2]), Y(p[1]), 6, 0, 7); c.fill(); });
+    c.fillStyle = using ? K.VIO : K.GRN; c.beginPath(); c.arc(rt, Y(shown), 5, 0, 7); c.fill();
+    c.restore(); c.restore();
   }
 
-  var VMIN = 0, VMAX = mode === 'poly' ? 12 : 11;
-  var VTICKS = mode === 'poly' ? [0, 3, 6, 9, 12] : [0, 2, 4, 6, 8, 10];
+  /* ---- the sensor: a beam with a gauge on it, a weight on the end, wired to the live record ---- */
+  function rig(K) {
+    var c = ax.c, ox = TALL ? 60 : 0, bx = ox + 30, by = 58, bw = 218, bh = 18, i;
+    var load = using ? force(POLY ? [0, 1.2, -0.1] : [3.5, 0.06], shown) : Math.max(0, POLY ? force([0, 1.2, -0.1], Math.min(3.6, shown)) : (shown - 3.5) / 0.06);
+    var frac = load / S.fmax, bend = 34 * frac;
+    function Y(x, o) { var s = (x - bx) / bw; return by + o + bend * s * s * (3 - s) / 2; }
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.fillStyle = K.PANEL; c.strokeStyle = K.INK; c.lineWidth = 1.4; c.beginPath(); c.roundRect(bx - 24, by - 44, 24, bh + 88, 4); c.fill(); c.stroke();
+    c.beginPath(); for (i = 0; i <= 30; i++) c.lineTo(bx + bw * i / 30, Y(bx + bw * i / 30, 0)); for (i = 30; i >= 0; i--) c.lineTo(bx + bw * i / 30, Y(bx + bw * i / 30, bh));
+    c.closePath(); c.fillStyle = K.PLATE; c.fill(); c.fillStyle = K.FILL0; c.fill(); c.lineWidth = 1.8; c.stroke();
+    /* the gauge on the top face */
+    var gx = bx + 26, gw = 74; c.strokeStyle = frac > 0.01 ? K.ACC : K.MUT; c.lineWidth = 2.6; c.beginPath();
+    for (i = 0; i <= 14; i++) { var x = gx + gw * i / 14; c.lineTo(x, Y(x, 0) - 6 + (i % 2 ? -4 : 4)); } c.stroke();
+    c.fillStyle = K.MUT; c.font = '650 14px Inter,ui-sans-serif,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('strain gauge', gx + gw / 2, by - 24);
+    /* wires down to the record */
+    c.strokeStyle = K.INK; c.lineWidth = 1.8; [[gx - 2, bx + 16], [gx + gw + 2, bx + 62]].forEach(function (p) {
+      c.beginPath(); c.moveTo(p[0], Y(Math.max(bx, p[0]), 0) - 6); c.bezierCurveTo(p[0] - 6, by + 60, p[1], by + 70, p[1], 196); c.stroke(); });
+    /* the weight */
+    var tx = bx + bw - 14, ty = Y(tx, bh), on = using || w > 0, sz = on ? 40 + 18 * (using ? 0.6 : w / S.fmax) : 0; c.textBaseline = 'middle';
+    c.strokeStyle = K.INK; c.lineWidth = 2; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx, ty + 18); c.stroke();
+    if (on) {
+      c.fillStyle = using ? K.VIO : K.ORG; c.beginPath(); c.roundRect(tx - sz / 2 - 5, ty + 18, sz + 10, sz, 7); c.fill();
+      c.fillStyle = '#fff'; c.font = '750 17px Inter,ui-sans-serif,system-ui,sans-serif'; c.fillText(using ? '?' : w + ' N', tx, ty + 19 + sz / 2);
+      c.fillStyle = K.MUT; c.font = '650 14px Inter,ui-sans-serif,system-ui,sans-serif'; c.textAlign = 'right'; c.fillText(using ? 'unknown' : 'force (x)', tx - sz / 2 - 13, ty + 19 + sz / 2);
+    } else { c.beginPath(); c.arc(tx, ty + 25, 7, -Math.PI / 2, Math.PI); c.stroke(); c.fillStyle = K.MUT; c.font = '650 14px Inter,ui-sans-serif,system-ui,sans-serif'; c.fillText('no weight', tx, ty + 50); }
+    c.restore();
+  }
 
-  function panel(which) {
-    if (TALL) {
-      var halfH = (CH - PT - PB - 46) / 2;
-      ax.pl = PL; ax.pr = PR;
-      ax.pt = PT + (which === 'time' ? 0 : halfH + 46);
-      ax.pb = CH - (ax.pt + halfH);
-    } else {
-      var halfW = (CW - PL - PR - 74) / 2;
-      ax.pt = PT; ax.pb = PB;
-      ax.pl = PL + (which === 'time' ? 0 : halfW + 74);
-      ax.pr = CW - (ax.pl + halfW);
-    }
+  function rigG(K) {
+    var c = ax.c, cx = TALL ? 240 : 175, cy = 98, a = Math.acos(Math.max(-1, Math.min(1, (shown - 40) / 2070)));
+    c.save(); c.lineJoin = c.lineCap = 'round';
+    c.strokeStyle = K.MUT; c.fillStyle = K.MUT; c.lineWidth = 2.4; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(cx - 122, 44); c.lineTo(cx - 122, 146); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(cx - 122, 162); c.lineTo(cx - 130, 144); c.lineTo(cx - 114, 144); c.closePath(); c.fill();
+    c.font = '650 14px Inter,ui-sans-serif,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('gravity', cx - 116, 28);
+    c.save(); c.translate(cx, cy); c.rotate(a); c.scale(0.8, 0.8);                    /* 0 = axis straight up */
+    c.strokeStyle = c.fillStyle = K.ACC; c.lineWidth = 5.5; c.beginPath(); c.moveTo(0, -40); c.lineTo(0, -80); c.stroke(); c.beginPath(); c.moveTo(0, -100); c.lineTo(-10, -78); c.lineTo(10, -78); c.closePath(); c.fill();
+    c.fillStyle = '#15171b'; c.beginPath(); c.roundRect(-31, -41, 62, 82, 15); c.fill(); c.fillStyle = '#d9491c'; c.beginPath(); c.roundRect(-19, -28, 38, 56, 9); c.fill(); c.fillStyle = '#5fe08a'; c.beginPath(); c.arc(0, -34, 2.6, 0, 7); c.fill();
+    c.restore();
+    c.restore();
   }
 
   function draw() {
-    var K = C(), f = fitted(), i;
-    ax.clear();
-
-    /* ---------- left: what the sensor is saying, as it happens ---------- */
-    panel('time');
-    var tEnd = Math.max(vt, TH), tStart = tEnd - TH;
-    ax.setRange(tStart, tEnd, VMIN, VMAX);
-    ax.frame({ grid: true, xticks: [], yticks: VTICKS,
-               xlabel: 'time →', ylabel: 'voltage out (V)', ysize: 12.5,
-               yfmt: function (v) { return v.toFixed(0); } });
-    if (hist.length > 1) ax.poly(hist, { color: K.GRN, width: 2.4 });
-    ax.dots([[tEnd, shown]], { color: settled() ? K.GRN : K.MUT, r: 5 });
-    ax.text(shown.toFixed(2) + ' V', ax.pl + 8, ax.pt + 8,
-            { px: true, size: 13.5, weight: '700', color: K.GRN, base: 'top' });
-    ax.text(applied.toFixed(0) + ' N on the pan', ax.pl + 8, ax.pt + 27,
-            { px: true, size: 12, weight: '600', color: K.MUT, base: 'top' });
-    if (!settled()) {
-      ax.text('settling…', ax.W - ax.pr - 8, ax.pt + 8,
-              { px: true, size: 12, weight: '700', color: K.ORG, base: 'top', align: 'right' });
-    }
-    /* every reading already taken, marked on the trace where it was taken */
-    taken.forEach(function (q) {
-      if (q[2] == null || q[2] < tStart) return;
-      ax.poly([[q[2], VMIN], [q[2], q[1]]], { color: K.MUTED_ACC, width: 1, dash: [3, 3] });
-      ax.dots([[q[2], q[1]]], { color: K.ACC, r: 4 });
-    });
-
-    /* ---------- right: the calibration graph the readings build ---------- */
-    panel('calib');
-    ax.setRange(0, 110, VMIN, VMAX);
-    ax.frame({ grid: true, xticks: [0, 25, 50, 75, 100], yticks: VTICKS,
-               xlabel: 'applied force (N)', ylabel: 'voltage out (V)', ysize: 12.5,
-               yfmt: function (v) { return v.toFixed(0); } });
-    if (mode === 'poly') ax.fn(volts, { color: K.SOFT, width: 1.4, dash: [5, 4], from: 0, to: 110 });
-    if (f) ax.fn(function (x) { return f.m * x + f.b; },
-                 { color: K.BLUE, width: 2.4, from: 0, to: 110 });
-    taken.forEach(function (q) {
-      ax.poly([[q[0], VMIN], [q[0], q[1]]], { color: K.MUTED_ACC, width: 1, dash: [3, 3] });
-    });
-    ax.dots(taken.map(function (q) { return [q[0], q[1]]; }), { color: K.ACC, r: 5.5 });
-    /* the live reading, hovering where it would land */
-    if (settled() && !taken.some(function (q) { return q[0] === applied; })) {
-      ax.c.save(); ax.c.globalAlpha = 0.45;
-      ax.dots([[applied, shown]], { color: K.GRN, r: 5.5 });
-      ax.c.restore();
-      ax.text('take a reading → here', ax.X(applied) + 9, ax.Y(shown) - 4,
-              { px: true, size: 11.5, weight: '600', color: K.GRN, base: 'middle' });
-    }
-    if (f && d.use === '1') {
-      var fx = (useV - f.b) / f.m;
-      ax.poly([[0, useV], [fx, useV]], { color: K.VIO, width: 1.6, dash: [5, 4] });
-      ax.poly([[fx, VMIN], [fx, useV]], { color: K.VIO, width: 1.6, dash: [5, 4] });
-      ax.dots([[fx, useV]], { color: K.VIO, r: 5.5 });
-    }
-    panel('time');
-
-    /* ---------- the table and the arithmetic ---------- */
-    var html = '';
-    if (!taken.length) {
-      html = '<div class="icalc-h">no readings yet</div>' +
-        '<div class="icalc-work"><div class="icalc-t">Hang a known weight on the sensor, wait for ' +
-        'the trace to settle, then <b>take a reading</b>. Two readings give a line; three let you ' +
-        'check it.</div></div>';
-    } else {
-      html = '<div class="icalc-h"><span class="v">' + taken.length + '</span> reading' +
-             (taken.length > 1 ? 's' : '') + ' taken</div>' +
-        '<div class="icalc-work"><table class="icalc-tab">' +
-        '<thead><tr><th>applied force</th><th>voltage out</th></tr></thead><tbody>' +
-        taken.map(function (q) {
-          return '<tr><td>' + q[0].toFixed(0) + ' N</td><td>' + q[1].toFixed(2) + ' V</td></tr>';
-        }).join('') + '</tbody></table></div>';
-      if (f) {
-        var p1 = taken[0], p2 = taken[taken.length - 1];
-        html += '<div class="icalc-work">' +
-          '<div class="icalc-t">slope, from rise over run</div>' +
-          '<div class="icalc-eq">m = Δy/Δx = (' + p2[1].toFixed(2) + ' − ' +
-            p1[1].toFixed(2) + ') / (' + p2[0].toFixed(0) + ' − ' + p1[0].toFixed(0) + ')</div>' +
-          '<div class="icalc-eq">m = <b>' + f.m.toFixed(3) + '</b> V/N</div>' +
-          '<div class="icalc-t" style="margin-top:.45em">offset, from y = mx + b</div>' +
-          '<div class="icalc-eq">b = <b>' + f.b.toFixed(2) + '</b> V</div>' +
-          '</div>';
-        if (d.use === '1') {
-          if (unknown) {
-            var est = (shown - f.b) / f.m;
-            html += '<div class="icalc-work">' +
-              '<div class="icalc-t">an unknown weight is on the pan</div>' +
-              '<div class="icalc-eq">the sensor reads <b>' + shown.toFixed(2) + '</b> V</div>' +
-              '<div class="icalc-eq">x = (y − b) / m = (' + shown.toFixed(2) + ' − ' +
-                f.b.toFixed(2) + ') / ' + f.m.toFixed(3) + '</div>' +
-              '<div class="icalc-eq">x = <b class="r">' + est.toFixed(1) + '</b> N</div>' +
-              '</div>' +
-              '<div class="idrift ' + (Math.abs(est - applied) < 2 ? 'ok' : 'warn') +
-                '"><span>it really was</span><b>' + applied.toFixed(0) + ' N</b><i>' +
-                (est - applied >= 0 ? '+' : '−') + Math.abs(est - applied).toFixed(1) +
-                ' N out</i></div>';
-          } else {
-            html += '<div class="idrift ok"><span>reading ' + useV.toFixed(2) + ' V means</span><b>' +
-              ((useV - f.b) / f.m).toFixed(1) + ' N</b><i>x = (y − b) / m</i></div>';
-          }
-        }
-      } else {
-        html += '<div class="icalc-work"><div class="icalc-t">one reading cannot give a slope — ' +
-                'hang a different weight and take another</div></div>';
+    var K = C(), c = fit(), l = line(), i;
+    ax.setRange(S.fmin, S.fmax, S.vmin, S.vmax); ax.clear(); (GRAV ? rigG : rig)(K); strip(K, TALL ? 44 : 2, 192, TALL ? 392 : GRAV ? 306 : 328, TALL ? 152 : CH - 196);
+    ax.frame({ grid: true, zero: GRAV, xticks: S.xt, yticks: S.yt, xlabel: GRAV ? 'acceleration, x (g)' : 'force, x (N)', ylabel: GRAV ? 'raw number, y' : 'voltage, y (V)', ysize: 15, ylabelx: ax.pl - (GRAV ? 80 : 50),
+               xfmt: function (v) { return (v < 0 ? '−' : '') + Math.abs(v); }, yfmt: function (v) { return GRAV ? num(v) : v.toFixed(0); } });
+    var ready = using && c;
+    if (POLY && l && c) { ax.fn(function (x) { return at(l, x); }, { color: K.MUT, width: 2, dash: [7, 6], from: S.fmin, to: S.fmax });
+      ax.text('straight line', ax.X(S.fmax) - 4, ax.Y(Math.min(S.vmax - 0.2, at(l, S.fmax))) - 14, { px: true, size: 14, weight: '650', color: K.MUT, align: 'right' }); }
+    if (c) {
+      ax.fn(function (x) { return at(c, x); }, { color: K.BLUE, width: 3.4, from: S.fmin, to: S.fmax });
+      if (!POLY && !ready && taken.length > 1) {        /* rise over run, between the first and last reading */
+        var a = taken[0], b = taken[taken.length - 1];
+        ax.poly([[a[0], a[1]], [b[0], a[1]], [b[0], b[1]]], { color: K.ACC, width: 2.2, dash: [6, 4] });
       }
     }
-    side.innerHTML = html;
-
-    out.innerHTML = (f
-      ? 'calibrated: <b>V = ' + f.m.toFixed(3) + ' · F + ' + f.b.toFixed(2) + '</b>'
-      : 'not calibrated yet — <b>' + taken.length + '</b> of 2 readings needed') +
-      '<span class="hint">' + (mode === 'poly'
-        ? 'this sensor is not linear — a straight line through the readings will not describe it, ' +
-          'which is why non-linear sensors get a polynomial instead'
-        : 'the sensor only ever gives volts. The calibration is the thing that turns volts into ' +
-          'newtons, and it comes from weights you already knew the answer to.') + '</span>';
-  }
-
-  /* ---------- the clock, free-running like the strain figure ---------- */
-  var DT = 0.03;
-  function push(v, at) {
-    if (hist.length && at - hist[hist.length - 1][0] < DT) {
-      hist[hist.length - 1][1] = v; return;
+    if (!POLY && c && !ready) {
+      ax.c.save(); ax.c.fillStyle = K.ACC; ax.c.font = '700 15px Inter,ui-sans-serif,system-ui,sans-serif'; ax.c.textBaseline = 'middle'; ax.c.textAlign = 'center';
+      ax.c.fillText('Δx = ' + (taken[taken.length - 1][0] - taken[0][0]) + (GRAV ? ' g' : ' N'), ax.X((taken[0][0] + taken[taken.length - 1][0]) / 2), ax.Y(taken[0][1]) + 16);
+      ax.c.textAlign = 'left'; ax.c.textAlign = GRAV ? 'right' : 'left'; ax.c.fillText('Δy = ' + (GRAV ? num(taken[taken.length - 1][1] - taken[0][1]) : (taken[taken.length - 1][1] - taken[0][1]).toFixed(1) + ' V'), ax.X(taken[taken.length - 1][0]) + (GRAV ? -8 : 7), ax.Y(GRAV ? -1100 : (taken[0][1] + taken[taken.length - 1][1]) / 2));
+      ax.c.restore();
+      ax.dots([[0, c[0]]], { color: K.BLUE, r: 6 }); ax.text('b = ' + c[0].toFixed(GRAV ? 0 : 1), ax.X(0) + 10, ax.Y(c[0]) + 17, { px: true, size: 15, weight: '700', color: K.BLUE });
     }
-    hist.push([at, v]);
-    while (hist.length > 2 && at - hist[0][0] > TH + 1) hist.shift();
+    taken.forEach(function (p) { if (ready) return; ax.poly([[p[0], S.vmin], [p[0], p[1]]], { color: K.MUTED_ACC, width: 1.4, dash: [3, 4] }); });
+    ax.dots(taken, { color: K.ACC, r: 7.5 });
+    if (flash > 0 && taken.length) { var g = ax.c; g.save(); g.globalAlpha = flash; g.strokeStyle = K.ACC; g.lineWidth = 3; var fp = taken.filter(function (p) { return p[0] === w; })[0]; if (fp) { g.beginPath(); g.arc(ax.X(fp[0]), ax.Y(fp[1]), 8 + 22 * (1 - flash), 0, 7); g.stroke(); } g.restore(); }
+    if (!using && !taken.some(function (p) { return p[0] === w; })) {      /* where this reading would go */
+      var h = ax.c; h.save(); h.strokeStyle = K.GRN; h.lineWidth = 2.6; h.beginPath(); h.arc(ax.X(w), ax.Y(shown), 7.5, 0, 7); h.stroke(); h.restore();
+    }
+    if (using && !c) ax.poly([[S.fmin, shown], [S.fmax, shown]], { color: K.VIO, width: 2, dash: [6, 5] });
+    if (ready) {                                        /* volts in, across to the line, down to newtons */
+      var x = force(c, shown);
+      ax.poly([[S.fmin, shown], [x, shown], [x, S.vmin]], { color: K.VIO, width: 3 }); ax.dots([[x, shown]], { color: K.VIO, r: 7.5 });
+      ax.text(vt(shown), ax.X(S.fmin) + 8, ax.Y(shown) - 12, { px: true, size: 16, weight: '750', color: K.VIO });
+      ax.text(GRAV ? sgn(x, 2) + ' g' : x.toFixed(1) + ' N', ax.X(x) + (POLY || (GRAV && x > 0.5) ? -8 : 8), ax.Y(S.vmin) - 14, { px: true, align: POLY || (GRAV && x > 0.5) ? 'right' : 'left', size: 16, weight: '750', color: K.VIO });
+      if (POLY && l) { var xl = (shown - l[0]) / l[1]; if (xl > 0) { ax.poly([[xl, shown], [xl, 0]], { color: K.MUT, width: 1.6, dash: [4, 4] }); } }
+    }
+    cards(c, l);
   }
-  function tick() {
-    var now = (performance.now() - t0) / 1000;
-    var dt = Math.min(0.1, Math.max(0, now - vt));
-    vt = now;
-    var target = volts(applied);
-    shown += (target - shown) * (1 - Math.exp(-dt / TAU));
-    if (Math.abs(target - shown) < 0.002) shown = target;
-    push(shown + (Math.random() - 0.5) * 0.008, vt);
-    draw();
-    raf = requestAnimationFrame(tick);
-  }
-  function start() {
-    if (running) return;
-    running = true; t0 = performance.now() - vt * 1000;
-    raf = requestAnimationFrame(tick);
-  }
-  function stop() { running = false; cancelAnimationFrame(raf); raf = null; }
 
-  /* ---------- controls ---------- */
+  var html0 = '';
+  function cards(c, l) {
+    var h = '', now = using ? 3 : (c ? 2 : 1), i;
+    var pts = S.known.map(function (k) { var p = taken.filter(function (q) { return q[0] === k; })[0]; return '<span class="pr' + (p ? '' : ' no') + '">' + (GRAV ? (k > 0 ? '+' : k < 0 ? '−' : '') + Math.abs(k) + ' g' : k + ' N') + '<b>' + (p ? (GRAV ? num(p[1]) : p[1].toFixed(1) + ' V') : '–') + '</b></span>'; }).join('');
+    h += '<div class="s3' + (now === 1 ? ' now' : '') + '"><i>1</i><div><p>' + (GRAV ? 'Hold it still three ways, record each' : 'Apply known forces, record the voltage') + '</p><div class="prs">' + pts + '</div></div></div>';
+    if (!POLY) {
+      var a = taken[0], b = taken[taken.length - 1];
+      h += '<div class="s3' + (now === 2 ? ' now' : '') + (c ? '' : ' off') + '"><i>2</i><div><p>Fit the line: <span class="q">y = mx + b</span></p>' + (c
+        ? '<div class="ln n1"><span>slope <span class="q">m</span> = <span class="fr"><s>' + (GRAV ? num(b[1] - a[1]) : (b[1] - a[1]).toFixed(1) + ' V') + '</s><s>' + (b[0] - a[0]) + (GRAV ? ' g' : ' N') + '</s></span> = <b>' + (GRAV ? num(c[1]) + '</b> per g' : c[1].toFixed(2) + '</b> V/N') + ', offset <span class="q">b</span> = <b>' + (GRAV ? num(c[0]) + '</b>' : c[0].toFixed(1) + '</b> V') + '</span></div><div class="big q">y = ' + (GRAV ? num(c[1]) + 'x + ' + num(c[0]) : c[1].toFixed(2) + 'x + ' + c[0].toFixed(1)) + '</div>'
+        : '<div class="ln"><span>two readings give a line, a third checks it</span></div><div class="big q">y = ? x + ?</div>') + '</div></div>';
+    } else {
+      h += '<div class="s3' + (now === 2 ? ' now' : '') + (c ? '' : ' off') + '"><i>2</i><div><p>Fit the polynomial</p>' + (c
+        ? '<div class="ln"><span>the <b>coefficients</b> are −0.1 and 1.2. A straight line misses the readings</span></div><div class="big q">y = ' + poly(c) + '</div>'
+        : '<div class="ln"><span>a curve needs all three readings</span></div><div class="big q">y = ? x² + ? x</div>') + '</div></div>';
+    }
+    var x = c ? force(c, shown) : 0;
+    h += '<div class="s3' + (now === 3 ? ' now' : '') + (using && c ? '' : ' off') + '"><i>3</i><div><p>' + (GRAV ? 'Use it: a number in, an acceleration out' : 'Use it: a voltage in, a force out') + '</p>' + (using && c
+      ? '<div class="ln"><span>' + (POLY ? '<span class="q">' + shown.toFixed(2) + ' = ' + poly(c) + '</span>' : '<span class="q">x = <span class="fr"><s>y − b</s><s>m</s></span> = <span class="fr"><s>' + (GRAV ? num(shown) + ' − ' + num(c[0]) : shown.toFixed(2) + ' − ' + c[0].toFixed(1)) + '</s><s>' + (GRAV ? num(c[1]) : c[1].toFixed(2)) + '</s></span></span>') + '</span></div><div class="big q v">x = ' + (GRAV ? sgn(x, 2) + ' g <small>tilted ' + tilt(x) + '° from vertical</small>' : x.toFixed(1) + ' N') + (POLY && l ? ' <small>straight line: ' + ((shown - l[0]) / l[1]).toFixed(1) + ' N</small>' : '') + '</div>'
+      : '<div class="ln"><span>' + (c ? 'the sensor is now <b>calibrated</b>' : 'fit the ' + (POLY ? 'curve' : 'line') + ' first') + '</span></div><div class="big q">x = ?</div>') + '</div></div>';
+    if (h !== html0) { side.innerHTML = h; html0 = h; }
+    vin.disabled = !c; myst.disabled = !c; tb.classList.toggle('off', using);
+  }
+  function tilt(x) { return Math.round(Math.acos(Math.max(-1, Math.min(1, x))) * 180 / Math.PI); }
+  function poly(c) { var s = function (v, d2) { return Math.abs(v).toFixed(d2); };
+    return (c[2] < 0 ? '−' : '') + s(c[2], 1) + 'x² ' + (c[1] < 0 ? '− ' : '+ ') + s(c[1], 1) + 'x' + (Math.abs(c[0]) > 0.04 ? (c[0] < 0 ? ' − ' : ' + ') + s(c[0], 1) : ''); }
+
+  /* ---- controls ---- */
   var row = el('div', 'ictl-row'); u.ctl.appendChild(row);
-  var chips = el('div', 'iseg');
-  KNOWN.forEach(function (w) {
-    var b = el('button', 'iseg-b' + (w === 0 ? ' on' : ''), w === 0 ? 'nothing' : w + ' N');
-    b.addEventListener('click', function () {
-      Array.prototype.forEach.call(chips.children, function (x) { x.classList.remove('on'); });
-      b.classList.add('on');
-      applied = w; unknown = false;
-      if (ch2) Array.prototype.forEach.call(ch2.children,
-        function (x) { x.classList.remove('on'); });
-    });
-    chips.appendChild(b);
+  var chips = el('div', 'iseg'), B = {};
+  (GRAV ? [1, 0, -1] : [0].concat(S.known)).forEach(function (k) {
+    var b = el('button', 'iseg-b', GRAV ? { '1': 'axis up', '0': 'on its side', '-1': 'axis down' }[k] : k ? k + ' N' : 'nothing'); B[k] = b; b.addEventListener('click', function () { w = k; using = false; want = false; marks(); go(); }); chips.appendChild(b);
   });
-  labelled(row, 'hang a known weight', chips);
-
-  var tb = el('button', 'ibtn', 'Take a reading');
-  tb.addEventListener('click', function () {
-    /* reading early just settles the trace there and then, rather than doing
-       nothing and leaving the class wondering whether the button works */
-    shown = volts(applied);
-    var exact = shown;                             /* the settled value, not the noise */
-    var at = applied;
-    taken = taken.filter(function (q) { return q[0] !== at; });
-    taken.push([at, exact, vt]);
-    taken.sort(function (q, r) { return q[0] - r[0]; });
-    draw();
+  function marks() { Object.keys(B).forEach(function (k) { B[k].classList.toggle('on', !using && +k === w); }); }
+  labelled(row, GRAV ? 'hold it' : 'weight', chips);
+  var tb = el('button', 'ibtn', 'Take a reading'); row.appendChild(tb);
+  tb.addEventListener('click', function () {            /* always records: a moving needle is settled first */
+    if (using) { using = false; }
+    take();
   });
-  row.appendChild(tb);
+  var all = el('button', 'ibtn alt', 'Take all three'); row.appendChild(all);
+  /* hangs each weight in turn, lets the voltage settle, takes the reading */
+  var run = 0; function halt() { clearTimeout(run); run = 0; }
+  function take() { shown = S.f(w); taken = taken.filter(function (p) { return p[0] !== w; }); taken.push([w, S.f(w), clk]); push(); taken.sort(function (p, q) { return p[0] - q[0]; }); flash = 1; marks(); go(); }
+  all.addEventListener('click', function () {
+    halt(); taken = []; using = false; var k = 0;
+    (function hang() { w = S.known[k]; marks(); go(); run = setTimeout(function () { take(); if (++k < S.known.length) run = setTimeout(hang, 350); }, 950); })();
+  });
+  ['pointerdown', 'click', 'keydown'].forEach(function (ev) { u.ctl.addEventListener(ev, function (e) { if (run && !all.contains(e.target)) halt(); }, true); });
+  var cb = el('button', 'ibtn alt', 'Start over'); cb.setAttribute('data-reset', '1'); row.appendChild(cb);
+  cb.addEventListener('click', function () { halt(); taken = []; w = 0; using = false; useV = S.use; sv.quiet(useV); marks(); go(); });
+  var row2 = el('div', 'ictl-row use'); u.ctl.appendChild(row2);
+  var vh = el('div'); row2.appendChild(vh);
+  var sv = slider(vh, GRAV ? 'Read a number' : 'Read a voltage', S.v0, S.v1, S.vs, useV, function (v) { return vt(v); }, function (v) { useV = v; if (fit()) { using = true; shown = v; marks(); draw(); } });
+  var vin = vh.querySelector('input'); sv.quiet(useV);
+  var myst = el('button', 'ibtn', GRAV ? 'Unknown tilt' : 'Unknown weight'); row2.appendChild(myst);
+  myst.addEventListener('click', function () { useV = S.f(S.mystery[mi++ % 3]); sv.quiet(useV); using = true; marks(); go(); });
 
-  var cb = el('button', 'ibtn', 'Start over');
-  cb.setAttribute('data-reset', '1');        /* the layout pre-warm uses this to undo itself */
-  cb.addEventListener('click', function () { taken = []; applied = 0;
-    Array.prototype.forEach.call(chips.children, function (x, i) {
-      x.classList.toggle('on', i === 0); });
-    draw(); });
-  row.appendChild(cb);
-
-  if (d.use === '1') {
-    /* the point of calibrating: put a weight on that was NOT one of the known
-       ones, and let the equation say what it was */
-    ch2 = el('div', 'iseg');
-    UNKNOWN.forEach(function (w) {
-      var b2 = el('button', 'iseg-b', w + ' N');
-      b2.addEventListener('click', function () {
-        Array.prototype.forEach.call(ch2.children, function (x) { x.classList.remove('on'); });
-        Array.prototype.forEach.call(chips.children, function (x) { x.classList.remove('on'); });
-        b2.classList.add('on');
-        applied = w; unknown = true;
-      });
-      ch2.appendChild(b2);
-    });
-    labelled(row, 'then an unknown one', ch2);
-    slider(u.ctl, 'Or just read a voltage', 3.5, 11, 0.1, useV,
-      function (v) { return v.toFixed(2) + ' V'; }, function (v) { useV = v; draw(); });
+  /* ---- the clock: the record keeps running while the slide is open ---- */
+  function tick(t) {
+    var dt = Math.min(0.2, (t - last) / 1000); last = t; clk += dt; var g = target();
+    shown += (g - shown) * (1 - Math.exp(-dt / 0.13)); if (Math.abs(g - shown) < (GRAV ? 4 : 0.004)) shown = g;
+    flash = Math.max(0, flash - dt * 1.6); push(); draw(); raf = requestAnimationFrame(tick);
   }
+  var PRINT = /print-pdf/i.test(location.search);            /* on paper the record stands still */
+  function go() { draw(); if (!raf && !PRINT) { last = performance.now(); raf = requestAnimationFrame(tick); } }
 
-  node._draw = draw;
-  node._start = start;
-  node._stop = stop;
-  push(shown, 0); draw();
+  node._draw = draw; node._start = go; node._stop = function () { halt(); cancelAnimationFrame(raf); raf = null; };
   var sec = node.closest ? node.closest('section') : null;
-  if (!sec || sec.classList.contains('present')) start();
+  if (sec && sec.classList.contains('present')) setTimeout(go, 0);
+  if (/print-pdf/i.test(location.search)) {
+    using = true; shown = useV; hist = [];                /* the handout: three readings, then an unknown */
+    taken = S.known.map(function (k, j) { return [k, S.f(k), -8.6 + j * 2.4]; });
+    for (var q = -WIN; q <= 0; q += 0.03) { var seg0 = Math.floor((q + 10.6) / 2.4), v1 = seg0 < 3 ? S.f(S.known[seg0]) : useV, v0 = seg0 < 1 ? S.f(0) : S.f(S.known[seg0 - 1]); hist.push([q, v1 + (v0 - v1) * Math.exp(-((q + 10.6) - seg0 * 2.4) / 0.13) + wob()]); }
+  }
+  marks(); draw();
 });
 
 /* ============================================================
@@ -1025,130 +952,124 @@ D.register('multisensor', function (node, d) {
 D.register('mux', function (node, d) {
   var u = build(node);
   var TALL = D.portrait();
-  var CW = TALL ? 470 : 980, CH = TALL ? 520 : 356;
+  var CW = TALL ? 470 : 900, CH = TALL ? 640 : 352;
   var ax = new Axes(u.cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0,
                             fluid: false, xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
+  if (!TALL) u.cv.style.maxWidth = '900px';
   var out = readout(u.ctl);
+  if (!TALL) {                              /* the reading beside the drawing, not under it */
+    var wrap = u.cv.parentNode.parentNode, col = el('div', 'muxread');
+    wrap.classList.add('isplit'); wrap.insertBefore(col, u.ctl); col.appendChild(out);
+  }
 
   var n = parseInt(d.n || 4, 10);
   var base = parseFloat(d.rate || 100);     /* what the DAQ can do, in Hz */
-  var speed = 20;                           /* slowed right down so it can be watched */
-  var running = false, raf = null, t0 = 0, clock = 0;
-  var taken = [];                           /* [channel, clock] of recent samples */
+  var speed = 180;                          /* slow enough to follow one channel at a time */
+  var running = false, raf = null, last = 0;
+  var phase = 0;                            /* visits so far; the fraction is how far through this one */
+  var taken = [], done = -1;                /* channels recorded, in order */
 
+  /* one visit: the arm swings over, rests, the sample travels, the DAQ writes it */
+  var SWING = 0.30, GO = 0.36, LAND = 0.84;
   function dwell() { return 1 / base; }     /* seconds the arm spends per channel */
-  function current() {
-    var slot = Math.floor(clock / (dwell() / speed));
-    return ((slot % n) + n) % n;
-  }
+  function slot() { return Math.floor(phase); }
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function colour(K, i) { return [K.BLUE, K.ACC, K.GRN, K.VIO, K.ORG, K.DEEP][i % 6]; }
+  function font(w, s) { return w + ' ' + s + 'px Inter,ui-sans-serif,system-ui,sans-serif'; }
 
   function draw() {
     var c = ax.c, K = C(), i;
     ax.clear();
-    var ch = current();
+    var ch = slot() % n, f = phase - slot(), prev = slot() ? (ch + n - 1) % n : ch;
 
-    var lx = TALL ? 70 : 128;               /* where the sensor boxes sit */
-    var mx = TALL ? 250 : 430;              /* the multiplexer hub */
-    var rx = TALL ? 400 : 760;              /* the DAQ */
-    var top = 52, DIAG = CH - 104, bh = (DIAG - top) / n;   /* the strip owns the rest */
+    var bw = TALL ? 178 : 280, bx = TALL ? 10 : 6;            /* the sensors */
+    var mx = TALL ? 268 : 470, mw = TALL ? 92 : 124;          /* the multiplexer */
+    var rx = TALL ? 414 : 800, rw = TALL ? 92 : 164;          /* the DAQ */
+    var top = 34, DIAG = CH - (TALL ? 168 : 92), bh = (DIAG - top) / n, my = (top + DIAG) / 2;
+    function cyOf(k) { return top + bh * (k + 0.5); }
+    var tipX = mx - mw / 2 + 16, pivX = mx + mw / 2 - 20;
+    var armY = cyOf(prev) + (cyOf(ch) - cyOf(prev)) * ease(f / SWING);
+    var on = f >= SWING || !slot();
 
-    /* ---- the sensors, each with its icon ---- */
+    c.save(); c.fillStyle = K.MUT; c.font = font(650, TALL ? 12.5 : 14); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillText('sensors', bx + bw / 2, 20); c.fillText('multiplexer', mx, 20); if (!TALL) c.fillText('one sample at a time', rx, my + 74); c.restore();
+
+    /* ---- the sensors, each with its own colour, symbol and signal ---- */
     for (i = 0; i < n; i++) {
-      var s = SENSOR_KINDS[i % SENSOR_KINDS.length];
-      var cy = top + bh * (i + 0.5);
-      var on = i === ch;
+      var s = SENSOR_KINDS[i % SENSOR_KINDS.length], cy = cyOf(i), hot = i === ch && on, col = colour(K, i);
+      var hh = Math.min(60, bh - 8);
       c.save();
-      c.fillStyle = on ? K.ACCFILL : K.PLATE;
-      c.strokeStyle = on ? K.ACC : K.PANEL;
-      c.lineWidth = on ? 2 : 1;
-      var bw = TALL ? 150 : 176, bhh = Math.min(50, bh - 8);
-      c.beginPath();
-      if (c.roundRect) c.roundRect(lx - bw / 2, cy - bhh / 2, bw, bhh, 8);
-      else c.rect(lx - bw / 2, cy - bhh / 2, bw, bhh);
-      c.fill(); c.stroke();
-      sensorIcon(c, s.name, lx - bw / 2 + 22, cy, 13, on ? K.ACC : K.MUT);
-      c.fillStyle = on ? K.INK : K.MUT;
-      c.font = '700 12px ui-sans-serif,system-ui,sans-serif';
+      c.globalAlpha = hot ? 1 : 0.62;
+      c.fillStyle = K.PLATE; c.strokeStyle = col; c.lineWidth = hot ? 3 : 1.4;
+      c.beginPath(); c.roundRect(bx, cy - hh / 2, bw, hh, 11); c.fill();
+      if (hot) { c.save(); c.globalAlpha = 0.13; c.fillStyle = col; c.fill(); c.restore(); }
+      c.stroke();
+      sensorIcon(c, s.name, bx + (TALL ? 24 : 32), cy, TALL ? 13 : 16, col);
       c.textAlign = 'left'; c.textBaseline = 'middle';
-      c.fillText(s.name, lx - bw / 2 + 42, cy - 6);
-      c.font = '600 10.5px ui-sans-serif,system-ui,sans-serif';
-      c.fillStyle = K.MUT;
-      c.fillText('channel ' + i, lx - bw / 2 + 42, cy + 8);
-      /* the wire to the multiplexer */
-      c.strokeStyle = on ? K.ACC : K.SOFT; c.lineWidth = on ? 2.2 : 1.2;
-      c.beginPath(); c.moveTo(lx + bw / 2, cy); c.lineTo(mx - 34, cy); c.stroke();
+      var tx = bx + (TALL ? 46 : 62), low = hh < 38;              /* many channels: one line each */
+      c.fillStyle = K.INK; c.font = font(700, TALL ? 13 : low ? 14.5 : 16); c.fillText(s.name, tx, low ? cy : cy - (TALL ? 8 : 9.5));
+      c.fillStyle = hot ? col : K.MUT; c.font = font(650, TALL ? 12 : 13.5);
+      if (low) { c.textAlign = 'right'; c.fillText(i, bx + (TALL ? bw - 10 : 186), cy); c.textAlign = 'left'; } else c.fillText('channel ' + i, tx, cy + (TALL ? 9 : 10.5));
+      if (!TALL) {                                    /* what the sensor is saying */
+        c.strokeStyle = col; c.lineWidth = 1.8; c.beginPath();
+        for (var k = 0; k <= 100; k++) { var yy = cy - sensorSig(i, k / 100 * 1.5 + 0.2 * i) * (hh / 2 - 9) * 0.8; k ? c.lineTo(bx + 192 + k * 0.76, yy) : c.moveTo(bx + 192, yy); }
+        c.stroke();
+      }
+      /* its wire to the multiplexer */
+      c.strokeStyle = hot ? col : K.SOFT; c.lineWidth = hot ? 3.4 : 1.6;
+      c.beginPath(); c.moveTo(bx + bw, cy); c.lineTo(tipX - 7, cy); c.stroke();
       c.restore();
     }
 
-    /* ---- the multiplexer: a hub with an arm that points at one channel ---- */
-    var my = top + (DIAG - top) / 2;
+    /* ---- the multiplexer: contacts on the left, one arm ---- */
+    var live = colour(K, ch);
     c.save();
-    c.fillStyle = K.PLATE; c.strokeStyle = K.BLUE; c.lineWidth = 2;
-    c.beginPath();
-    if (c.roundRect) c.roundRect(mx - 34, top - 18, 68, DIAG - top + 20, 10);
-    else c.rect(mx - 34, top - 18, 68, DIAG - top + 20);
-    c.fill(); c.stroke();
-    c.fillStyle = K.BLUE;
-    c.font = '700 12px ui-sans-serif,system-ui,sans-serif';
-    c.textAlign = 'center'; c.textBaseline = 'bottom';
-    c.fillText('multiplexer', mx, top - 24);
-
-    /* the arm */
-    var pivotX = mx + 18, pivotY = my;
-    var targetY = top + bh * (ch + 0.5);
-    c.strokeStyle = K.ACC; c.lineWidth = 3.4; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(pivotX, pivotY); c.lineTo(mx - 26, targetY); c.stroke();
-    /* the arrow head, pointing at the live channel */
-    var ang = Math.atan2(targetY - pivotY, (mx - 26) - pivotX);
-    c.fillStyle = K.ACC;
-    c.beginPath();
-    c.moveTo(mx - 26, targetY);
-    c.lineTo(mx - 26 - Math.cos(ang - 0.4) * -12, targetY - Math.sin(ang - 0.4) * -12);
-    c.lineTo(mx - 26 - Math.cos(ang + 0.4) * -12, targetY - Math.sin(ang + 0.4) * -12);
-    c.closePath(); c.fill();
-    c.beginPath(); c.arc(pivotX, pivotY, 5, 0, 7); c.fill();
+    c.fillStyle = K.PLATE; c.strokeStyle = K.BLUE; c.lineWidth = 2.4;
+    c.beginPath(); c.roundRect(mx - mw / 2, top - 4, mw, DIAG - top + 8, 14);
+    c.globalCompositeOperation = 'destination-over'; c.save(); c.globalAlpha = 0.06; c.fillStyle = K.BLUE; c.fill(); c.restore();
+    c.globalCompositeOperation = 'source-over'; c.stroke();
+    for (i = 0; i < n; i++) {
+      c.beginPath(); c.arc(tipX, cyOf(i), 7, 0, 7);
+      c.fillStyle = i === ch && on ? live : K.PLATE; c.fill(); c.strokeStyle = colour(K, i); c.lineWidth = 2.4; c.stroke();
+    }
+    c.strokeStyle = on ? live : K.MUT; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(pivX, my); c.lineTo(tipX + 9, armY); c.stroke();
+    c.fillStyle = K.INK; c.beginPath(); c.arc(pivX, my, 8, 0, 7); c.fill();
     c.restore();
 
-    /* ---- the wire out to the DAQ ---- */
+    /* ---- the DAQ ---- */
     c.save();
-    c.strokeStyle = K.ACC; c.lineWidth = 2.2;
-    c.beginPath(); c.moveTo(mx + 34, my); c.lineTo(rx - 44, my); c.stroke();
-    c.fillStyle = K.PLATE; c.strokeStyle = K.GRN; c.lineWidth = 2;
-    c.beginPath();
-    if (c.roundRect) c.roundRect(rx - 44, my - 40, 88, 80, 10);
-    else c.rect(rx - 44, my - 40, 88, 80);
-    c.fill(); c.stroke();
-    c.fillStyle = K.GRN;
-    c.font = '700 12.5px ui-sans-serif,system-ui,sans-serif';
+    c.strokeStyle = on ? live : K.SOFT; c.lineWidth = on ? 3.4 : 1.6;
+    c.beginPath(); c.moveTo(pivX + 8, my); c.lineTo(rx - rw / 2, my); c.stroke();
+    c.fillStyle = K.PLATE; c.strokeStyle = K.GRN; c.lineWidth = 2.6;
+    c.beginPath(); c.roundRect(rx - rw / 2, my - 50, rw, 100, 14); c.fill(); c.stroke();
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('DAQ', rx, my - 16);
-    c.font = '700 15px ui-sans-serif,system-ui,sans-serif';
-    c.fillStyle = K.INK;
-    c.fillText(base.toFixed(0) + ' Hz', rx, my + 6);
-    c.font = '600 10.5px ui-sans-serif,system-ui,sans-serif';
-    c.fillStyle = K.MUT;
-    c.fillText('one sample at a time', rx, my + 24);
+    c.fillStyle = K.GRN; c.font = font(750, TALL ? 15 : 18); c.fillText('DAQ', rx, my - 18);
+    c.fillStyle = K.INK; c.font = font(750, TALL ? 19 : 26); c.fillText(base.toFixed(0) + ' Hz', rx, my + 14);
     c.restore();
 
-    /* ---- the record coming out the other side ---- */
-    var ry = CH - 26, rw = CW - 40;
-    c.save();
-    c.strokeStyle = K.SOFT; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(20, ry); c.lineTo(20 + rw, ry); c.stroke();
-    c.fillStyle = K.MUT;
-    c.font = '600 11px ui-sans-serif,system-ui,sans-serif';
-    c.textAlign = 'left'; c.textBaseline = 'top';
-    c.fillText('what the DAQ actually records — one channel per sample, in turn', 20, ry + 7);
-    var NSHOW = Math.min(taken.length, Math.floor(rw / 15));
-    for (i = 0; i < NSHOW; i++) {
-      var t = taken[taken.length - NSHOW + i];
-      var bx = 20 + rw - (NSHOW - i) * 15;
-      var hue = t[0] / Math.max(1, n);
-      c.globalAlpha = 0.35 + 0.65 * (i / Math.max(1, NSHOW - 1));
-      c.fillStyle = t[0] === ch ? K.ACC : K.BLUE;
-      var bhx = 6 + 16 * (1 - hue);
-      c.fillRect(bx, ry - 6 - bhx, 11, bhx);
-      c.globalAlpha = 1;
+    /* ---- the sample on its way ---- */
+    if (f > GO && f < LAND) {
+      var g = ease((f - GO) / (LAND - GO)), P = [[bx + bw - 6, cyOf(ch)], [tipX, cyOf(ch)], [pivX, my], [rx - rw / 2 + 4, my]], L = [], tot = 0;
+      for (i = 0; i < 3; i++) { L[i] = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); tot += L[i]; }
+      var q = g * tot; for (i = 0; i < 2 && q > L[i]; i++) q -= L[i];
+      var X = P[i][0] + (P[i + 1][0] - P[i][0]) * q / L[i], Y = P[i][1] + (P[i + 1][1] - P[i][1]) * q / L[i];
+      c.save(); c.fillStyle = live; c.beginPath(); c.arc(X, Y, 14, 0, 7); c.fill();
+      c.strokeStyle = K.PLATE; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = K.PLATE; c.font = font(800, 15); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, X, Y + 1); c.restore();
+    }
+
+    /* ---- the record: one numbered block per sample, a gap after each round ---- */
+    var bz = TALL ? 25 : 32, gap = 5, turn = 14, x0 = TALL ? 10 : 6, ry = CH - (TALL ? 92 : 36), wide = CW - 2 * x0;
+    c.save(); c.fillStyle = K.MUT; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = font(650, TALL ? 12.5 : 14);
+    c.fillText(TALL ? 'what the DAQ records, in turn' : 'what the DAQ actually records — one channel per sample, in turn', x0, ry - 12);
+    var round = n * (bz + gap) + turn, rounds = Math.max(1, Math.floor((wide + turn) / round)), cap = rounds * n;
+    var start0 = taken.length > cap ? Math.ceil((taken.length - cap) / n) * n : 0;
+    for (i = start0; i < taken.length; i++) {
+      var j = i - start0, x = x0 + Math.floor(j / n) * round + (j % n) * (bz + gap), fresh = i === taken.length - 1 && f >= LAND ? ease((f - LAND) / 0.12) : 1;
+      c.save(); c.translate(x + bz / 2, ry + bz / 2); c.scale(0.55 + 0.45 * fresh, 0.55 + 0.45 * fresh);
+      c.fillStyle = colour(K, taken[i]); c.beginPath(); c.roundRect(-bz / 2, -bz / 2, bz, bz, 7); c.fill();
+      c.fillStyle = K.PLATE; c.font = font(800, TALL ? 14 : 17); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(taken[i], 0, 1); c.restore();
     }
     c.restore();
 
@@ -1164,53 +1085,52 @@ D.register('mux', function (node, d) {
       'samples in a set are not simultaneous. That is sampling skew.</span>';
   }
 
-  function tick() {
-    clock = (performance.now() - t0) / 1000;
-    var slot = Math.floor(clock / (dwell() / speed));
-    var last = taken[taken.length - 1];
-    if (!last || last[1] !== slot) {
-      taken.push([current(), slot]);
-      while (taken.length > 120) taken.shift();
-    }
-    draw();
+  function record() {                       /* everything that has reached the DAQ by now */
+    var upto = slot() + (phase - slot() >= LAND ? 0 : -1);
+    while (done < upto) { done++; taken.push(done % n); }
+    if (taken.length > 40 * n) taken.splice(0, 20 * n);
+  }
+  function tick(now) {
+    var dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    phase += dt / (dwell() * speed);
+    record(); draw();
     raf = requestAnimationFrame(tick);
   }
   function start() {
     if (running) return;
-    running = true; t0 = performance.now() - clock * 1000;
+    running = true; last = performance.now();
     raf = requestAnimationFrame(tick);
   }
   function stop() { running = false; cancelAnimationFrame(raf); raf = null; }
+  function again() { phase = SWING; done = -1; taken = []; }        /* the arm already resting on channel 0 */
 
   var row = el('div', 'ictl-row'); u.ctl.appendChild(row);
   var minus = el('button', 'iseg-b', '− channel'), plus = el('button', 'iseg-b', '+ channel');
   minus.setAttribute('data-unsafe', '1'); plus.setAttribute('data-unsafe', '1');
   var grp = el('div', 'iseg'); grp.appendChild(minus); grp.appendChild(plus);
   labelled(row, 'channels', grp);
-  minus.addEventListener('click', function () { if (n > 2) { n--; taken = []; draw(); } });
-  plus.addEventListener('click', function () { if (n < 6) { n++; taken = []; draw(); } });
+  minus.addEventListener('click', function () { if (n > 2) { n--; again(); draw(); } });
+  plus.addEventListener('click', function () { if (n < 6) { n++; again(); draw(); } });
 
   var sb = el('button', 'ibtn on', '❚❚ Pause the arm');
-  sb.addEventListener('click', function () {
-    if (running) { stop(); sb.classList.remove('on'); sb.textContent = '▶ Run the arm'; }
-    else { start(); sb.classList.add('on'); sb.textContent = '❚❚ Pause the arm'; }
-  });
+  function face() { sb.classList.toggle('on', running); sb.textContent = running ? '❚❚ Pause the arm' : '▶ Run the arm'; }
+  sb.addEventListener('click', function () { running ? stop() : start(); face(); });
   row.appendChild(sb);
 
-  u.ctl.classList.add('g2');
   slider(u.ctl, 'DAQ rate', 20, 400, 10, base, function (v) { return v.toFixed(0) + ' Hz'; },
-    function (v) { base = v; taken = []; draw(); });
-  slider(u.ctl, 'Slow motion', 1, 60, 1, speed, function (v) { return '×' + v.toFixed(0); },
-    function (v) { speed = v; taken = []; draw(); });
+    function (v) { base = v; draw(); });
+  slider(u.ctl, 'Slow motion', 20, 300, 20, speed, function (v) { return '×' + v.toFixed(0); },
+    function (v) { speed = v; draw(); });
 
   node._draw = draw;
-  node._start = start;
-  node._stop = function () {
-    stop(); sb.classList.remove('on'); sb.textContent = '▶ Run the arm';
-  };
+  /* every time the slide opens the arm starts again from channel 0 */
+  node._start = function () { again(); start(); face(); };
+  node._stop = function () { stop(); face(); };
+  again();
+  if (/print-pdf/i.test(location.search)) { phase = 2 * n + 1.5; record(); }
   draw();
   var sec = node.closest ? node.closest('section') : null;
-  if (!sec || sec.classList.contains('present')) start();
+  if (!sec || sec.classList.contains('present')) node._start();
 });
 
 /* ============================================================
@@ -1220,9 +1140,16 @@ D.register('mux', function (node, d) {
 D.register('adclimits', function (node, d) {
   var u = build(node);
   var only0 = d.only || '';
-  var ax = new Axes(u.cv, { w: 900, h: 340, padl: 60,
-                            padr: only0 === 'bits' ? 56 : 18,
-                            padb: 42, padt: 26, xmin: 0, xmax: 1, ymin: -6, ymax: 6 });
+  /* data-amp: the amplified signal, the A/D's levels, and the squared-off signal
+     those levels leave, drawn to the same volts as the graph (under it, on a phone) */
+  var AMP = d.amp === '1', TALL = D.portrait();
+  var ax = new Axes(u.cv, AMP
+    ? { w: TALL ? 470 : 800, h: TALL ? 640 : 350, padl: TALL ? 60 : 392, padr: 46, padb: 42, padt: TALL ? 330 : 30,
+        fluid: false, xmin: 0, xmax: 1, ymin: -6, ymax: 6 }
+    : { w: 900, h: 340, padl: 60,
+        padr: only0 === 'bits' ? 56 : 18,
+        padb: 42, padt: 26, xmin: 0, xmax: 1, ymin: -6, ymax: 6 });
+  if (AMP) u.cv.style.maxWidth = TALL ? '680px' : '800px';
   var out = readout(u.ctl);
   var rangeLo = -5, rangeHi = 5, bits = 3, fs = 40, gain = 1, focus = d.focus || 'all';
   var T = 1;
@@ -1239,6 +1166,42 @@ D.register('adclimits', function (node, d) {
              clipped: v > rangeHi || v < rangeLo };
   }
 
+  function ampPane(K, levels, step, span) {
+    var c = ax.c, i, t, x0 = TALL ? 40 : 6, W = TALL ? 390 : 318, rx = x0 + W * 0.45, rw = 26;
+    var yt = TALL ? 34 : ax.pt, yb = TALL ? 262 : ax.H - ax.pb;
+    function Y(v) { return yb - (v + span) / (2 * span) * (yb - yt); }
+    function wave(f, a, b, col, w, n) {
+      n = n || 160;
+      c.save(); c.beginPath(); c.rect(a - 4, Y(rangeHi) - 1.5, b - a + 8, Y(rangeLo) - Y(rangeHi) + 3); c.clip();
+      c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath();
+      for (i = 0; i <= n; i++) { t = i / n * 0.5; var v = Math.max(rangeLo, Math.min(rangeHi, f(t))); i ? c.lineTo(a + (b - a) * i / n, Y(v)) : c.moveTo(a, Y(v)); }
+      c.stroke(); c.restore();
+    }
+    c.save();
+    c.fillStyle = K.FILL0; c.fillRect(x0, Y(rangeHi), W, Y(rangeLo) - Y(rangeHi));
+    c.strokeStyle = K.ACC; c.lineWidth = 1.6; c.setLineDash([6, 4]);
+    [rangeHi, rangeLo].forEach(function (v) { c.beginPath(); c.moveTo(x0, Y(v)); c.lineTo(x0 + W, Y(v)); c.stroke(); });
+    c.setLineDash([]);
+    /* the A/D's ruler: one tick for every level it can store */
+    c.fillStyle = K.PLATE; c.strokeStyle = K.INK; c.lineWidth = 1.6;
+    c.fillRect(rx, Y(rangeHi), rw, Y(rangeLo) - Y(rangeHi));
+    var lo = Infinity, hi = -Infinity;
+    for (i = 0; i <= 160; i++) { var q = quant(amped(i / 160 * 0.5)).v; lo = Math.min(lo, q); hi = Math.max(hi, q); }
+    c.save(); c.globalAlpha = 0.28; c.fillStyle = K.BLUE; c.fillRect(rx, Y(hi), rw, Math.max(2, Y(lo) - Y(hi))); c.restore();
+    c.strokeRect(rx, Y(rangeHi), rw, Y(rangeLo) - Y(rangeHi));
+    if (levels <= 64) { c.lineWidth = levels > 16 ? 0.8 : 1.3; for (i = 0; i < levels; i++) { var y = Y(rangeLo + i * step); c.beginPath(); c.moveTo(rx, y); c.lineTo(rx + rw * (levels > 16 && i % 4 ? 0.55 : 1), y); c.stroke(); } }
+    if (gain !== 1) wave(raw, x0 + 8, rx - 14, K.SOFT, 1.8);
+    wave(amped, x0 + 8, rx - 14, K.BLUE, 3);
+    wave(amped, rx + rw + 14, x0 + W - 8, K.SOFT, 1.6);
+    wave(function (t) { return quant(amped(t)).v; }, rx + rw + 14, x0 + W - 8, K.ACC, 3, 1200);
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = '700 13.5px Inter,ui-sans-serif,system-ui,sans-serif';
+    var ly = TALL ? 18 : 17;
+    c.fillStyle = K.BLUE; c.fillText('signal ×' + gain, (x0 + rx) / 2 - 9, ly); c.fillStyle = K.INK; c.fillText('A/D range', rx + rw / 2, ly);
+    c.fillStyle = K.ACC; c.fillText('stored', (rx + rw + x0 + W) / 2 + 4, ly);
+    c.restore();
+    return Math.round((hi - lo) / step) + 1;
+  }
+
   function draw() {
     var K = C(), i;
     var levels = Math.pow(2, bits), step = (rangeHi - rangeLo) / (levels - 1);
@@ -1247,14 +1210,14 @@ D.register('adclimits', function (node, d) {
     ax.clear();
     ax.frame({ grid: false, zero: true, xticks: [0, 0.25, 0.5, 0.75, 1],
       xfmt: function (v) { return v.toFixed(2); },
-      yticks: axisTicks(-span, span), xlabel: 'time (s)', ylabel: 'volts', ysize: 13,
+      yticks: axisTicks(-span, span), xlabel: 'time (s)', ylabel: 'volts', ysize: 13, ylabelx: AMP ? ax.pl - 44 : null,
       yfmt: function (v) { return v.toFixed(0); } });
 
     /* the window the A/D can see */
     ax.rect(0, rangeLo, T, rangeHi, { fill: K.FILL0 });
     [rangeHi, rangeLo].forEach(function (y, k) {
       ax.poly([[0, y], [T, y]], { color: K.ACC, width: 1.6, dash: [6, 4] });
-      ax.text(k ? 'lower limit of A/D range' : 'upper limit of A/D range', T, y,
+      if (!AMP) ax.text(k ? 'lower limit of A/D range' : 'upper limit of A/D range', T, y,
         { size: 12, weight: '700', color: K.ACC, align: 'right', base: k ? 'top' : 'bottom' });
     });
 
@@ -1278,13 +1241,14 @@ D.register('adclimits', function (node, d) {
           }
         }
         if (levels <= 32) {
-          ax.text('level stored', ax.W - ax.pr + 4, ax.pt - 13,
-            { px: true, size: 11, weight: '700', color: K.MUT, base: 'bottom' });
+          ax.text('level stored', AMP || TALL ? ax.W - 4 : ax.W - ax.pr + 4, ax.pt - 13,
+            { px: true, size: 11, weight: '700', color: K.MUT, base: 'bottom', align: AMP || TALL ? 'right' : 'left' });
         }
       }
     }
 
     ax.fn(amped, { color: K.SOFT, width: 1.4, n: 700 });
+    var used = AMP ? ampPane(K, levels, step, span) : 0;
 
     /* what actually gets stored */
     var pts = [], clip = 0;
@@ -1307,6 +1271,7 @@ D.register('adclimits', function (node, d) {
       (step >= 0.01 ? step.toFixed(3) : step.toFixed(5)) + '</b> V &nbsp;·&nbsp; ' +
       '<b>' + fs.toFixed(0) + '</b> Hz' +
       (gain !== 1 ? ' &nbsp;·&nbsp; gain <b>×' + gain + '</b>' : '') +
+      (AMP ? ' &nbsp;·&nbsp; the signal uses <b class="r">' + used + '</b> of the <b>' + levels + '</b>' : '') +
       '<span class="hint">' + (clip
         ? '<b class="r">' + clip + ' samples clipped</b> — the signal is outside the window, and everything beyond the limit is recorded as the limit'
         : (bits <= 3
@@ -1357,7 +1322,7 @@ D.register('adclimits', function (node, d) {
 D.register('samplehold', function (node, d) {
   var u = build(node);
   var TALL = D.portrait();
-  var CW = TALL ? 470 : 1140, CH = TALL ? 520 : 318;
+  var CW = TALL ? 470 : 1140, CH = TALL ? 560 : 318;
   var PL = 56, PR = 18, PT = 24, PB = 40;
   var ax = new Axes(u.cv, { w: CW, h: CH, padl: PL, padr: PR, padt: PT, padb: PB,
                             fluid: false, xmin: 0, xmax: 1, ymin: -1.4, ymax: 1.4 });
@@ -1373,9 +1338,9 @@ D.register('samplehold', function (node, d) {
 
   function panel(which) {
     if (TALL) {
-      var hA = (CH - PT - PB - 46) / 2;
+      var hA = (CH - PT - PB - 76) / 2;
       ax.pl = PL; ax.pr = PR;
-      ax.pt = PT + (which === 'left' ? 0 : hA + 46);
+      ax.pt = PT + (which === 'left' ? 0 : hA + 76);
       ax.pb = CH - (ax.pt + hA);
     } else {
       var halfW = (CW - PL - PR - 80) / 2;
@@ -1463,8 +1428,11 @@ D.register('samplehold', function (node, d) {
                 { px: true, size: 11.5, weight: '700', color: K.ACC, base: 'top' });
       }
     }
-    ax.text('the number only becomes definite when the conversion ends',
-      ax.pl + 6, PT - 20, { px: true, size: 12.5, weight: '700', color: K.GRN, base: 'top' });
+    (TALL ? ['the number only becomes definite', 'when the conversion ends'] :
+      ['the number only becomes definite when the conversion ends']).forEach(function (line, k) {
+      ax.text(line, ax.pl + 6, (TALL ? ax.pt - 33 + 16 * k : PT - 20),
+        { px: true, size: 12.5, weight: '700', color: K.GRN, base: 'top' });
+    });
     panel('left');
 
     out.innerHTML =
@@ -1745,123 +1713,101 @@ var CHAIN = [
   { k: 'ad',      t: 'A/D converter',       s: 'volts in, numbers out' },
   { k: 'store',   t: 'storage', t2: '+ software', s: 'written down, then worked on' }
 ];
+/* The chain is drawn as page elements, not on a canvas, so it stays sharp at
+   any size: a tile with a symbol for each stage, lit as far as the lecture has
+   got, the stage being introduced in the accent colour with its one line. */
+var GLYPH = {
+  sensor: '<path d="M7 37 H13 V13 H18 V35 H23 V13 H28 V35 H33 V13 H38 V37 H41"/><path d="M5 43 H43" opacity=".45"/>',
+  box: '<rect x="6" y="13" width="36" height="24" rx="4"/><circle cx="15" cy="21" r="2.6"/><circle cx="24" cy="21" r="2.6"/><circle cx="33" cy="21" r="2.6"/><circle cx="15" cy="30" r="2.6"/><circle cx="24" cy="30" r="2.6"/><circle cx="33" cy="30" r="2.6"/><path d="M15 6 V13 M24 6 V13 M33 6 V13 M24 37 V43"/>',
+  mux: '<path d="M4 10 H12 M4 24 H12 M4 38 H12 M36 24 H44"/><circle cx="14.5" cy="10" r="2.5"/><circle cx="14.5" cy="24" r="2.5"/><circle cx="14.5" cy="38" r="2.5"/><path d="M34 24 L18 11.6"/><circle cx="34" cy="24" r="3" fill="currentColor"/>',
+  amp: '<path d="M14 8 L40 24 L14 40 Z"/><path d="M4 24 H14 M40 24 H45"/><path d="M19.5 24 H27.5 M23.5 20 V28"/>',
+  sh: '<path d="M5 38 C13 38 15 12 24 11 C32 10 34 24 43 25" opacity=".45" stroke-dasharray="3 3.4"/><path d="M6 35 H14 V22 H22 V11 H31 V17 H38 V25 H44"/>',
+  ad: '<path d="M4 24 C7 10 12 10 15 24 C18 38 21 38 23 27"/><path d="M27 8 V40" opacity=".45"/><text x="38" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor" stroke="none">10</text><text x="38" y="37" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor" stroke="none">01</text>',
+  store: '<ellipse cx="24" cy="12" rx="15" ry="5.5"/><path d="M9 12 V36 C9 39 16 41.5 24 41.5 C32 41.5 39 39 39 36 V12"/><path d="M9 20 C9 23 16 25.5 24 25.5 C32 25.5 39 23 39 20 M9 28 C9 31 16 33.5 24 33.5 C32 33.5 39 31 39 28"/>'
+};
 D.register('daqchain', function (node, d) {
-  var wrap = el('div', 'iwrap');
-  var stage = el('div', 'istage');
-  var cv = el('canvas'); stage.appendChild(cv);
-  wrap.appendChild(stage); node.appendChild(wrap);
   var lit = Math.max(1, Math.min(CHAIN.length, parseInt(d.stage || CHAIN.length, 10)));
-  /* Seven boxes in a row need width. On a phone the chain runs down the slide
-     instead, which is the same diagram read top to bottom. */
-  /* Marc, 7 Nov: on the objectives slide the chain is larger, run down the
-     empty column beside the text -- the phone layout, at the height given */
-  var DOWN = D.portrait() || d.down === '1';
-  var CW = DOWN ? 480 : 1000, CH = DOWN ? (+d.h || 620) : 190;
-  var ax = new Axes(cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0,
-                          fluid: false,
-                          xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
+  var down = D.portrait() || d.down === '1', h = '';
+  CHAIN.forEach(function (q, i) {
+    var now = i === lit - 1;
+    h += '<li class="chs' + (i < lit ? ' on' : '') + (now ? ' now' : '') + '">' +
+      '<span class="cht"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + GLYPH[q.k] + '</svg></span>' +
+      '<span class="chx"><b>' + q.t + (q.t2 ? ' ' + q.t2 : '') + '</b>' + (now ? '<i>' + q.s + '</i>' : '') + '</span></li>';
+  });
+  node.innerHTML = '<div class="chain' + (down ? ' down' : '') + '"><p class="chend">a physical quantity</p><ol>' + h + '</ol><p class="chend">numbers on a disk</p></div>';
+});
 
-  function drawDown() {
-    var K = C(), c = ax.c, i;
-    ax.clear();
-    /* the box being introduced carries two lines, so it gets the room for
-       them and the others share what is left */
-    var n = CHAIN.length, gap = 10, nowH = 50;
-    var bh = (CH - 56 - gap * (n - 1) - nowH) / (n - 1);
-    var bx = 8, bw = CW - 16, top = 34;
-    function boxY(i) { return top + i * (bh + gap) + (i > lit - 1 ? nowH - bh : 0); }
-    c.fillStyle = K.MUT; c.font = '600 12.5px ui-sans-serif,system-ui,sans-serif';
-    c.textAlign = 'left'; c.textBaseline = 'bottom';
-    c.fillText('a physical quantity', bx, top - 8);
-    for (i = 0; i < n; i++) {
-      var y = boxY(i), on = i < lit, now = i === lit - 1, hh = now ? nowH : bh;
-      if (i < n - 1) {
-        c.strokeStyle = i < lit - 1 ? K.BLUE : K.PANEL; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(bx + bw / 2, y + hh); c.lineTo(bx + bw / 2, y + hh + gap); c.stroke();
-      }
-      c.save();
-      c.globalAlpha = on ? 1 : .44;
-      c.fillStyle = now ? K.FILL2 : (on ? K.FILL0 : 'transparent');
-      c.strokeStyle = now ? K.ACC : (on ? K.BLUE : K.PANEL);
-      c.lineWidth = now ? 2.2 : 1.4;
-      var r = 9;
-      c.beginPath();
-      c.moveTo(bx + r, y); c.arcTo(bx + bw, y, bx + bw, y + hh, r);
-      c.arcTo(bx + bw, y + hh, bx, y + hh, r); c.arcTo(bx, y + hh, bx, y, r);
-      c.arcTo(bx, y, bx + bw, y, r); c.closePath();
-      c.fill(); c.stroke();
-      c.fillStyle = now ? K.ACC : (on ? K.INK : K.MUT);
-      c.font = '700 15px ui-sans-serif,system-ui,sans-serif';
-      c.textAlign = 'left'; c.textBaseline = 'middle';
-      var label = CHAIN[i].t + (CHAIN[i].t2 ? ' ' + CHAIN[i].t2 : '');
-      /* the box being introduced carries its one-line explanation inside it,
-         where there is width for it — beside it there would not be */
-      c.fillText(label, bx + 14, y + hh / 2 + (now ? -10 : 0));
-      if (now) {
-        c.fillStyle = K.MUT; c.font = '600 12.5px ui-sans-serif,system-ui,sans-serif';
-        c.fillText(CHAIN[i].s, bx + 14, y + hh / 2 + 11);
-      }
-      c.restore();
-    }
-    c.fillStyle = K.MUT; c.font = '600 12.5px ui-sans-serif,system-ui,sans-serif';
-    c.textAlign = 'left'; c.textBaseline = 'top';
-    c.fillText('numbers on a disk', bx, boxY(n - 1) + (lit === n ? nowH : bh) + 8);
+/* The chain again, inside a wearable: what is in the case, what is gone, what is new. */
+GLYPH.cpu = '<rect x="13" y="13" width="22" height="22" rx="3"/><path d="M18 13 V6 M24 13 V6 M30 13 V6 M18 42 V35 M24 42 V35 M30 42 V35 M13 18 H6 M13 24 H6 M13 30 H6 M42 18 H35 M42 24 H35 M42 30 H35"/>';
+GLYPH.radio = '<circle cx="24" cy="30" r="3.4" fill="currentColor"/><path d="M16.5 23.5 a10 10 0 0 1 15 0 M10.5 17.5 a18.5 18.5 0 0 1 27 0 M24 34 V43"/>';
+D.register('wearchain', function (node) {
+  var L = [
+    ['sensor', 'sensor', 'a tiny mass on springs, on a chip', ''],
+    ['mux', 'multiplexer', 'if there is one, it switches between the axes', ''],
+    ['amp', 'amplifier', 'you set it by choosing the range', ''],
+    ['sh', 'sample-and-hold', 'on the same chip', ''],
+    ['ad', 'A/D converter', 'on the same chip, often 16-bit', ''],
+    ['cpu', 'processing', 'filters, works out angles', 'new'],
+    ['radio', 'radio or memory', 'sends numbers, not volts', 'new']];
+  function tile(q) {
+    return '<li class="chs on ' + (q[3] === 'new' ? 'now' : '') + '"><span class="cht"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + GLYPH[q[0]] +
+      '</svg></span><span class="chx"><b>' + q[1] + '</b><i>' + q[2] + '</i></span></li>';
   }
+  node.innerHTML = '<div class="wear"><div class="wcase"><p class="wlab">inside the case, on one small battery</p><ol>' + L.map(tile).join('') + '</ol></div>' +
+    '<div class="wout"><p class="wlab">outside</p><ol>' + tile(['store', 'storage + software', 'a phone or a computer', '']) + '</ol></div>' +
+    '<p class="wgone"><span class="cht"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + GLYPH.box + '<path d="M5 43 L43 5" stroke="var(--accent)" stroke-width="4"/></svg></span><b>break-out box</b> gone: the sensor and the A/D are already connected</p>' +
+    '<p class="wkey"><s></s> new in a wearable</p></div>';
+});
+
+/* A sensor on a runner's shank: pick a range and a sampling rate, and see which
+   impact peaks survive. The trace is modelled on easy running, not measured. */
+D.register('shank', function (node) {
+  var TALL = D.portrait(), u = build(node), wrap = u.cv.parentNode.parentNode;
+  var CW = TALL ? 470 : 1060, CH = TALL ? 400 : 336, T = 2.8;
+  var ax = new Axes(u.cv, { w: CW, h: CH, padl: 62, padr: 16, padt: 30, padb: 44, fluid: false, xmin: 0, xmax: T, ymin: -5, ymax: 12 });
+  u.cv.style.maxWidth = TALL ? '680px' : '1060px';
+  var pic = el('div', 'shpic'); pic.innerHTML = '<img src="assets/r_shank.jpg?v=20261225d" alt="A lower leg in a running shoe with a small sensor strapped to the shin above the ankle; an arrow shows the axis along the shank">';
+  wrap.classList.add('shgrid'); wrap.insertBefore(pic, wrap.firstChild);
+  var tl = el('div', 'shtiles'); wrap.insertBefore(tl, u.ctl);
+  var HIT = [[0.31, 8.6], [1.013, 9.4], [1.716, 8.3], [2.419, 9.0]], range = 4, fs = 50;
+  function g(s, m, w) { var q = (s - m) / w; return Math.exp(-q * q / 2); }
+  function f(t) {
+    var y = 1 + 0.55 * Math.sin(2 * Math.PI * (t - 0.31) / 0.703 + 2.2) + 0.25 * Math.sin(4 * Math.PI * (t - 0.31) / 0.703);
+    HIT.forEach(function (h) { var s = t - h[0]; if (s < -0.12 || s > 0.4) return;
+      y += (h[1] - 1.75) * g(s, 0, 0.0085) - 0.9 * g(s, -0.028, 0.011) - 2.5 * g(s, 0.027, 0.011) + 1.5 * g(s, 0.058, 0.016) - 0.7 * g(s, 0.092, 0.018) + 1.0 * g(s, 0.16, 0.05); });
+    return y;
+  }
+  /* the real peak near each contact, found on the trace itself */
+  var REAL = HIT.map(function (h) { var m = -9, at = 0; for (var i = -300; i <= 300; i++) { var t = h[0] + i / 1e4, v = f(t); if (v > m) { m = v; at = t; } } return [at, m]; });
 
   function draw() {
-    if (DOWN) return drawDown();
-    var K = C(), c = ax.c, i;
+    var K = C(), i, P = [], step = 2 * range / 65536, clip = 0;
+    for (i = 0; i / fs <= T + 1e-9; i++) { var v = f(i / fs), c = Math.max(-range, Math.min(range - step, v)); if (v !== c) clip++; P.push([i / fs, Math.round(c / step) * step]); }
+    var best = REAL.map(function (r) { var b = null; P.forEach(function (p) { if (Math.abs(p[0] - r[0]) < 0.022 && (!b || p[1] > b[1])) b = p; }); return b; });
     ax.clear();
-    var n = CHAIN.length, pad = 8, bw = (1000 - pad * (n - 1)) / n, bh = 62, by = 46;
-    for (i = 0; i < n; i++) {
-      var x = i * (bw + pad), on = i < lit, now = i === lit - 1;
-      if (i < n - 1) {
-        c.strokeStyle = i < lit - 1 ? K.BLUE : K.PANEL; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(x + bw, by + bh / 2); c.lineTo(x + bw + pad, by + bh / 2); c.stroke();
-      }
-      c.save();
-      c.globalAlpha = on ? 1 : .44;
-      c.fillStyle = now ? K.FILL2 : (on ? K.FILL0 : 'transparent');
-      c.strokeStyle = now ? K.ACC : (on ? K.BLUE : K.PANEL);
-      c.lineWidth = now ? 2.2 : 1.4;
-      var r = 9;
-      c.beginPath();
-      c.moveTo(x + r, by); c.arcTo(x + bw, by, x + bw, by + bh, r);
-      c.arcTo(x + bw, by + bh, x, by + bh, r); c.arcTo(x, by + bh, x, by, r);
-      c.arcTo(x, by, x + bw, by, r); c.closePath();
-      c.fill(); c.stroke();
-      c.fillStyle = now ? K.ACC : (on ? K.INK : K.MUT);
-      c.font = '700 13.5px ui-sans-serif,system-ui,sans-serif';
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      var words = CHAIN[i].t2 ? [CHAIN[i].t, CHAIN[i].t2] : CHAIN[i].t.split(' ');
-      if (words.length > 1 && (CHAIN[i].t2 || c.measureText(CHAIN[i].t).width > bw - 12)) {
-        c.fillText(words[0], x + bw / 2, by + bh / 2 - 9);
-        c.fillText(words.slice(1).join(' '), x + bw / 2, by + bh / 2 + 9);
-      } else c.fillText(CHAIN[i].t, x + bw / 2, by + bh / 2);
-      c.restore();
-      if (now) {
-        c.fillStyle = K.MUT; c.font = '600 12px ui-sans-serif,system-ui,sans-serif';
-        c.textAlign = 'center'; c.textBaseline = 'top';
-        var s = CHAIN[i].s, maxw = bw + pad * 2;
-        var lines = c.measureText(s).width > maxw
-          ? (function () { var m = s.lastIndexOf(' ', Math.floor(s.length / 2) + 4);
-                           return [s.slice(0, m), s.slice(m + 1)]; })()
-          : [s];
-        lines.forEach(function (ln, k) {
-          var half = c.measureText(ln).width / 2;
-          var cx = Math.max(half + 2, Math.min(1000 - half - 2, x + bw / 2));
-          c.fillText(ln, cx, by + bh + 9 + k * 16);
-        });
-      }
-    }
-    c.fillStyle = K.MUT; c.font = '600 12.5px ui-sans-serif,system-ui,sans-serif';
-    c.textAlign = 'left'; c.textBaseline = 'top';
-    c.fillText('a physical quantity', 0, 14);
-    c.textAlign = 'right';
-    c.fillText('numbers on a disk', 1000, 14);
+    ax.frame({ grid: false, zero: true, xticks: [0, 0.5, 1, 1.5, 2, 2.5], xfmt: function (v) { return v.toFixed(1); }, yticks: [-4, 0, 4, 8, 12], xlabel: 'time (s)', ylabel: 'acceleration (g)', ysize: 15, yfmt: function (v) { return (v < 0 ? '−' : '') + Math.abs(v); } });
+    if (range < 12) { ax.rect(0, Math.max(-5, -range), T, range, { fill: K.FILL0 });
+      [range, -range].forEach(function (y) { if (y > -5) ax.poly([[0, y], [T, y]], { color: K.ACC, width: 2, dash: [7, 5] }); });
+      ax.text((TALL ? '±' : 'range ±') + range + ' g', ax.X(0) + 7, ax.Y(range) - 12, { px: true, size: 14.5, weight: '700', color: K.ACC }); }
+    ax.fn(f, { color: K.SOFT, width: 5, n: 2200 });
+    ax.poly(P, { color: K.BLUE, width: 2.2 });
+    if (fs <= 220) ax.dots(P, { color: K.BLUE, r: fs > 120 ? 2.4 : 3.6 });
+    best.forEach(function (b, k) { if (!b) return; var r = REAL[k], ok = b[1] / r[1] > 0.95 && b[1] < range - 2 * step, hi = Math.max(r[1], b[1]);
+      ax.dots([b], { color: ok ? K.GRN : K.ACC, r: 7 });
+      ax.text(b[1].toFixed(1) + ' g', ax.X(r[0]) + 13, Math.abs(ax.Y(hi) + 4 - ax.Y(range)) < 14 ? ax.Y(range) - 15 : ax.Y(hi) + 4, { px: true, size: 16.5, weight: '750', color: ok ? K.GRN : K.ACC }); });
+    ax.text('modelled on easy running, not measured', ax.X(T) - 2, 14, { px: true, size: 13, weight: '600', color: K.MUT, align: 'right' });
+    var kept = best.filter(function (b, k) { return b && b[1] / REAL[k][1] > 0.95 && b[1] < range - 2 * step; }).length, mr = REAL.reduce(function (s, r) { return s + r[1]; }, 0) / 4, mb = best.reduce(function (s, b) { return s + b[1]; }, 0) / 4, e = (mb / mr - 1) * 100;
+    var why = clip ? (range < 9.7 && fs < 200 ? 'clipped, and too few samples to catch the top' : 'clipped: the range is too small') : (kept < 4 ? 'the samples land beside the peaks' : 'every peak within 5%');
+    tl.innerHTML = '<div><span>average peak, real</span><b>' + mr.toFixed(1) + ' g</b></div>' +
+      '<div class="' + (kept === 4 ? 'ok' : 'bad') + '"><span>average peak, recorded</span><b>' + mb.toFixed(1) + ' g</b><i>' + (e > -1.5 ? 'within 1%' : Math.abs(e).toFixed(0) + '% low') + '</i></div>' +
+      '<div><span>smallest step, 16-bit</span><b>' + step.toFixed(5) + ' g</b></div>' +
+      '<div><span>data, 3 axes</span><b>' + (fs * 6 * 3600 / 1e6).toFixed(1) + ' MB</b><i>an hour</i></div>' +
+      '<p class="' + (kept === 4 ? 'ok' : 'bad') + '">' + why + '</p>';
   }
-  node._draw = draw;
-  draw();
+  var row = el('div', 'ictl-row'); u.ctl.appendChild(row);
+  labelled(row, 'range', seg(el('div'), [[2, '±2 g'], [4, '±4 g'], [8, '±8 g'], [16, '±16 g']], range, function (v) { range = v; draw(); }));
+  labelled(row, 'samples per second', seg(el('div'), [[25, '25'], [50, '50'], [100, '100'], [200, '200'], [400, '400'], [800, '800']], fs, function (v) { fs = v; draw(); }));
+  node._draw = draw; draw();
 });
 
 D.boot();
