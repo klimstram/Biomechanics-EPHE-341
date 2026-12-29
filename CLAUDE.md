@@ -1306,3 +1306,27 @@ lecture 20, 469 MB in lecture 14, more than an iPhone gives a page. On touch scr
 screen and its two neighbours have a full canvas (`leanSlides` in `deck-core.js`), at most 95 MB. A figure must set
 `node._draw`, or it keeps its full canvas. Computers and the handouts are not affected. On a phone reveal is in
 its scroll view, where all slides are on the page at once.
+
+## Lecture 3: the sprint runs through it (2026-12-27, `?v=20261230b`, 58 slides)
+
+- **Slide 3 `sprint`** (`?v=20261230c`): only the ten timing gates measure. Never draw a line or
+  a fitted curve through the ten dots. During the race each gate gives the velocity of the
+  last interval at once, and from the second gate on the acceleration; before that those
+  graphs are empty. Two more buttons go through the same arithmetic slowly. Gay and Powell are out: they had no split times.
+- **The sprinter** is two movements in `course/hub/people-data.js`: `start` (blocks and 16
+  steps of driving) and `sprint` (one stride at top speed). `steps(d)` gives 41 steps in 100 m.
+- **Every slide 4 to 49** has a small line above its title that says which part and which method
+  it belongs to (h2 + `p.subhead`, as in lecture 1).
+- New figures: `fd-sprint` (23), `cum-vel` (34), `sprint-back` (41, a new slide).
+- 9 draws the slope between two points (average), as the text says. The tangent comes on 10.
+- Joined: old 32, 33, 34 into 32; old 38, 39 into 36. All the text is kept.
+- On a phone all fragments of this lecture show at once.
+
+## Lecture 1, review of 29 December (`?v=20261231a`, 19 slides)
+
+- Out at Marc's request: the ten steps run on one problem, Before next class, the closing
+  cards on 6, 9, 10, 18 and 21, and the two Tutor buttons (the pictures open the Tutor).
+  He wants fewer remarks around the content: do not add closing cards or asides.
+- The review decks are named as on the course page: Basic math, Trigonometry, Planes and
+  axes, Linear kinematics.
+- 8 `jumpkic`: force on top, energy of the centre of mass below (potential, kinetic, total).

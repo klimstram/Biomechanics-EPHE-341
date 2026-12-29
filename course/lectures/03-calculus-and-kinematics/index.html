@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20261225h">
+<link rel="stylesheet" href="theme.css?v=20261230b">
 <link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
@@ -73,17 +73,19 @@ Point out before moving on: all anyone measured was where he was at ten marks, a
 <!-- 2b -->
 <section id="w-sprint">
   <h2>Measuring a 100 m sprint</h2>
-  <p class="lead">Ten split times are the only measurement. Speed and acceleration are <strong>calculated</strong> from them — each graph is the slope of the one above it.</p>
-  <div class="iplot wide" data-widget="sprint"></div>
-  <aside class="notes">Real data: the 2009 Berlin final. Black dots are Bolt's measured 10 m splits; reaction time 0.146 s.
+  <p class="lead">Ten split times are the only measurement. Velocity and acceleration are <strong>calculated</strong> from them — each graph is the slope of the one before it.</p>
+  <div class="iplot wide" data-widget="sprint" data-nowarm="1"></div>
+  <aside class="notes">Real data: the 2009 Berlin final. The dots on the first graph are Bolt's ten 10 m split times.
 His segment speeds peak at 12.35 m/s over 60–70 m, matching the reported top speed of 12.32 m/s.
-Gay and Powell are modelled from their official finish and reaction times — drawn dashed.
+Press Run the race. Only the gates record anything, ten times at ten known places, and there is no line between the dots because nothing was measured between the gates. At the first gate there is enough to calculate one velocity: the change in position over the change in time. It is one average for the whole interval, so it is drawn as a flat step. The first acceleration has to wait for the second gate, because it needs two velocities. Ask why the acceleration graph is always one step behind.
+After the race the slider picks any interval and shows its arithmetic. The other two buttons go through the velocities, and then the accelerations, slowly. The time between two velocities is taken from the middle of one interval to the middle of the next.
 Ask: we only ever measured distance and time. Where did the speed and acceleration graphs come from?</aside>
 </section>
 
 <!-- 3 -->
 <section>
-<h2>Relationship between displacement and velocity</h2>
+<h2>Slopes</h2>
+<p class="subhead">Relationship between displacement and velocity</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -100,7 +102,8 @@ Ask: we only ever measured distance and time. Where did the speed and accelerati
 
 <!-- 4 -->
 <section>
-<h2>Relationship between velocity and acceleration</h2>
+<h2>Slopes</h2>
+<p class="subhead">Relationship between velocity and acceleration</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -117,7 +120,8 @@ Ask: we only ever measured distance and time. Where did the speed and accelerati
 
 <!-- 5 -->
 <section>
-<h2>Average and instantaneous</h2>
+<h2>Slopes</h2>
+<p class="subhead">Average and instantaneous</p>
 <div class="cols tc w23">
     <div class="box points">
       <p>The kinematics equations take only two values, final and initial, so they give an
@@ -136,7 +140,8 @@ The question to land on: how many sections do we need? The answer is the limit �
 
 <!-- 9 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Differentiation</h2>
+<p class="subhead">The time derivative</p>
 <div class="box points full">
       <p>But what if we wanted to find the slope of a line over an <strong>infinitely small</strong> time interval? This is where calculus comes in handy.</p>
       <p class="fragment"><strong>Time derivative</strong> — the instantaneous change in some quantity with respect to time; the change in a kinematic variable over the theoretically smallest change in time.</p>
@@ -149,7 +154,8 @@ The question to land on: how many sections do we need? The answer is the limit �
 
 <!-- 10 -->
 <section>
-  <h2>Tangents</h2>
+  <h2>Differentiation</h2>
+<p class="subhead">Tangents</p>
   <p class="lead">Before we go any further we need to review tangents. A tangent is a line that:
     <span class="inline-list">is the best "straight" line approximation of the curve at that point &nbsp;·&nbsp; is the instantaneous slope of the line at any point.</span></p>
   <div class="iplot wide" data-widget="tangent-zoom"></div>
@@ -160,7 +166,8 @@ That is the whole idea behind a derivative — zoom in far enough and every smoo
 
 <!-- 6 -->
 <section>
-  <h2>Displacement, velocity and acceleration</h2>
+  <h2>Differentiation</h2>
+<p class="subhead">Displacement, velocity and acceleration</p>
   <p class="lead">All three are related by the <strong>slopes</strong> of their graphs: the slope of the
      displacement graph is the average <strong>velocity</strong>, and the slope of the velocity graph is the
      average <strong>acceleration</strong>.</p>
@@ -174,8 +181,8 @@ Point out that we have not used a single formula yet; this is all read off the s
 
 <!-- 11 -->
 <section>
-<h2>Calculus and kinematics</h2>
-<h3>Graphical method</h3>
+<h2>Differentiation &middot; graphical method</h2>
+<p class="subhead">From two points to a tangent</p>
 <div class="cols tc wide roomy">
     <div class="box points">
       <p>The smaller the distance between points A and B, the closer we get to an instantaneous value (a tangent).</p>
@@ -190,8 +197,8 @@ But… can we determine velocity from an acceleration–time graph, or displacem
 
 <!-- 12 -->
 <section>
-<h2>Calculus and kinematics</h2>
-<h3>Graphical method</h3>
+<h2>Differentiation &middot; graphical method</h2>
+<p class="subhead">Drawing tangents</p>
 <div class="box topcard">
     <div><p>A graphical method of differentiation is really just <strong>drawing tangents</strong> on the graph at different points on the function/data. The slope of the tangent at one point on the curve is the <strong>instantaneous time derivative</strong> — plot it on a second graph and repeat. <span class="muted">But this is a time consuming process.</span></p></div>
   </div>
@@ -201,10 +208,10 @@ But… can we determine velocity from an acceleration–time graph, or displacem
 
 <!-- 13 -->
 <section id="w-grapher">
-<h2>Calculus and kinematics</h2>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">Graphs as equations</p>
 <div class="cols tc half roomy">
     <div class="box points">
-      <h3>Analytical method</h3>
       <p>Every graph of displacement, velocity and acceleration can be represented both graphically and with an equation (function).</p>
       <p>Think about drawing a line with a graphing calculator — it uses equations.</p>
       <p>The analytical method involves evaluating the equations that define the graph of the kinematic value.</p>
@@ -219,7 +226,8 @@ GRAPHICAL METHOD: consists of calculating the slope of tangent lines drawn at va
 
 <!-- 14 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">The equation for a straight line</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -237,7 +245,8 @@ Point at m in both: it is the same number, and on the graph beside it, it is the
 
 <!-- 15 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">Equations are made of terms</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -258,7 +267,8 @@ Move the slider slowly from 0 to 4. The first term keeps pulling down while the 
 
 <!-- 16 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">Velocity as a straight line</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -277,7 +287,8 @@ Move the slider slowly from 0 to 4. The first term keeps pulling down while the 
 
 <!-- 17 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">Velocity as a curve</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -294,8 +305,8 @@ Move the slider slowly from 0 to 4. The first term keeps pulling down while the 
 
 <!-- 18 -->
 <section>
-<h2>Calculus and kinematics</h2>
-<h3>Analytical method</h3>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">The equation of the slope</p>
 <div class="box topcard">
     <div><p>If we know the equation of a graph of data in the form <span class="eq">c t<sup>n</sup></span>, then we can determine the equation of the <strong>slope of that line at any time</strong>.</p></div>
   </div>
@@ -311,7 +322,8 @@ Move the slider slowly from 0 to 4. The first term keeps pulling down while the 
 
 <!-- 19 -->
 <section id="w-curvefit">
-<h2>Side note on curve fitting</h2>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">Side note on curve fitting</p>
 <div class="cols tc half roomy">
     <div class="box points">
       <p>In the previous examples it was easy to determine the functions that define the kinematic data.</p>
@@ -328,8 +340,8 @@ Order 1 cannot bend. Order 2 or 3 catches the shape. Push to order 9 and R² cli
 
 <!-- 20 -->
 <section>
-<h2>Calculus and kinematics</h2>
-<h3>Differentiation transfer function</h3>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">Differentiation transfer function</p>
 <div class="cols tc step2 roomy1">
     <div class="box points">
       <p>To find the time derivative for a kinematic equation, apply the differentiation
@@ -348,7 +360,8 @@ The rule is on the left and a real term beside it, so each step can be read acro
 
 <!-- 21 -->
 <section>
-<h2>Differentiation transfer function</h2>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">Differentiation transfer function</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -366,7 +379,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 22 -->
 <section>
-<h2>Differentiation transfer function</h2>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">Differentiation transfer function</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -384,7 +398,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 23 -->
 <section>
-<h2>Differentiation transfer function</h2>
+<h2>Differentiation &middot; analytical method</h2>
+<p class="subhead">Differentiation transfer function</p>
 <div class="cols tc half">
     <div class="box points">
       <p>This transfer function will allow us to determine an equation for the <strong>time derivative</strong> of a kinematic function.</p>
@@ -395,20 +410,24 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
   </section>
 
 <!-- 24 -->
-<section class="section-slide-wrap">
-<h2>Calculus and kinematics</h2>
-<h3>3 · Finite difference equation</h3>
+<section>
+<h2>Differentiation &middot; finite difference</h2>
+<p class="subhead">Finite difference equation</p>
 <div class="box points full">
       <p>Using the kinematic equations (velocity, acceleration) on <strong>time-series data</strong> derived from sensors.</p>
       <p class="eq eq-in"><span>v<sub>i</sub></span><span class="op">=</span><span class="frac"><span>d<sub>i+1</sub> − d<sub>i</sub></span><span class="den">t<sub>i+1</sub> − t<sub>i</sub></span></span>
 <span style="width:2.6em"></span>
 <span>a<sub>i</sub></span><span class="op">=</span><span class="frac"><span>v<sub>i+1</sub> − v<sub>i</sub></span><span class="den">t<sub>i+1</sub> − t<sub>i</sub></span></span></p>
     </div>
+  <div class="iplot wide" data-widget="fd-sprint" data-nowarm="1" style="margin-top:.6em"></div>
+  <aside class="notes">This is what we did with the timing gates at the start of the lecture. i counts the gates, and 0 is the start line. Take the positions at gate i and at the next one, and the times at the same two gates, and divide the differences. It goes through the gates by itself; move the slider to stop on one.
+With a sensor the samples are evenly spaced in time, so every difference in time is the same. The gates are evenly spaced along the track instead, so the times between them change.</aside>
   </section>
 
 <!-- 25 -->
 <section>
-  <h2>Sample differentiation</h2>
+  <h2>Differentiation &middot; finite difference</h2>
+<p class="subhead">Sample differentiation</p>
   <p class="lead"><strong>Example problem:</strong> find acceleration from the velocity vs. time curve.</p>
   <div class="iplot wide" data-widget="series-reveal" data-start="1"></div>
   <aside class="notes">These data were sampled at 5 Hz, which leaves 0.2 s between each data point.</aside>
@@ -416,7 +435,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 26 -->
 <section>
-<h2>Sample differentiation</h2>
+<h2>Differentiation &middot; finite difference</h2>
+<p class="subhead">Sample differentiation</p>
 <h3>Solution</h3>
 <div class="box points full">
       <p class="num">Use the equation for acceleration.</p>
@@ -429,7 +449,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 27 -->
 <section>
-  <h2>Sample differentiation</h2>
+  <h2>Differentiation &middot; finite difference</h2>
+<p class="subhead">Sample differentiation</p>
   <div class="iplot wide" data-widget="finite-diff" data-table="1"></div>
   <aside class="notes">Note that we lose a data point when we differentiate — acceleration is undefined at t = 0.</aside>
 </section>
@@ -439,7 +460,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 29 -->
 <section id="w-track">
-<h2>Calculus and kinematics</h2>
+<h2>Differentiation &middot; finite difference</h2>
+<p class="subhead">Position from video</p>
 <div class="cols tc trk">
     <div class="box points">
       <p class="def">Where the numbers come from: marker positions, captured frame by frame.</p>
@@ -458,7 +480,8 @@ A camera only counts pixels. Something of known length in the picture turns pixe
 
 <!-- 29b — the original capture stills -->
 <section id="w-golf">
-  <h2>Calculus and kinematics</h2>
+  <h2>Differentiation &middot; finite difference</h2>
+<p class="subhead">Differentiating a golf swing</p>
   <p class="lead">Determine point displacement from video analysis, then differentiate to find velocity and acceleration.</p>
   <div class="iplot wide" data-widget="golf"></div>
   <aside class="notes">This is a real capture, not a drawing: CMU motion capture database, subject 64, swing 1 — 45 optical markers at 120 Hz, three of them on the club shaft, so the club head is measured too (the shaft line extended until it sits on the floor at address).
@@ -471,7 +494,8 @@ This is a relaxed lab swing — about 24 m/s (55 mph) at the ball, not a tour dr
 
 <!-- 30 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Integration</h2>
+<p class="subhead">Going the other way</p>
 <div class="box topcard">
     <div><p>Differentiation will help to determine velocity from displacement and acceleration from velocity — but how would we determine velocity from acceleration, and displacement from velocity? <strong>First we need to rearrange our original equations to see how they fit together.</strong></p></div>
   </div>
@@ -493,7 +517,8 @@ This is a relaxed lab swing — about 24 m/s (55 mph) at the ball, not a tour dr
 
 <!-- 31 -->
 <section>
-<h2>Why is it the area from a graph?</h2>
+<h2>Integration</h2>
+<p class="subhead">Why is it the area from a graph?</p>
 <div class="cols tc half">
     <div class="box points">
       <p><strong>Area of a rectangle</strong></p>
@@ -510,7 +535,8 @@ This is a relaxed lab swing — about 24 m/s (55 mph) at the ball, not a tour dr
 
 <!-- 32 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Integration</h2>
+<p class="subhead">The running total</p>
 <div class="cols tc wide roomy">
     <div class="box points">
       <p>The kinematics equation only provides the <strong>final</strong> velocity as a factor of the
@@ -526,44 +552,28 @@ This is a relaxed lab swing — about 24 m/s (55 mph) at the ball, not a tour dr
 
 <!-- 34 -->
 <section>
-<h2>Calculus and kinematics</h2>
-<div class="box topcard">
-    <div><p>In the previous example the area under the curve was easy to calculate — but how do we
-      calculate the area under a <strong>complex</strong> plot? Fill it with rectangles and add them up.</p><p>But we are <strong>missing some area</strong> — every rectangle stops short of the curve. What should we
-      do about it?</p></div>
+<h2>Integration</h2>
+<p class="subhead">Area under a complex curve</p>
+<div class="cols tc half">
+    <div class="box points">
+      <p>In the previous example the area under the curve was easy to calculate — but how do we
+      calculate the area under a <strong>complex</strong> plot? Fill it with rectangles and add them up.</p>
+      <p>But we are <strong>missing some area</strong> — every rectangle stops short of the curve. What should we
+      do about it?</p>
+      <p class="fragment">The <strong>thinner</strong> the rectangles, the less error there is in the estimate of the total area under the curve.</p>
+      <p class="fragment">As the rectangles become <strong>infinitely thinner</strong>, the estimate becomes more accurate.</p>
+      <p class="fragment">This is closer to the actual area… But how can we keep doing this?</p>
+    </div>
+    <div class="iplot" data-widget="riemann" data-start="8" data-rule="lower" data-rules="0" data-play="0"></div>
   </div>
-<div class="iplot wide" data-widget="riemann" data-start="8" data-rule="lower" data-rules="0" data-play="0"></div>
-  </section>
+  <aside class="notes">Start with eight rectangles and ask what is missing. Then move the slider: at 24 the error is about 18%, at 60 about 7%.
+Therefore, when calculating a Riemann sum, we always want to use rectangles of the smallest possible base. What is the smallest base that we can use? Consider the following example…</aside>
+</section>
 
 <!-- 35 -->
 <section>
-<h2>Calculus and kinematics</h2>
-<div class="cols tc wide roomy">
-    <div class="box points">
-      <p>The <strong>thinner</strong> the rectangles, the less error there is in the estimate of the total area under the curve.</p>
-      <p>As the rectangles become <strong>infinitely thinner</strong>, the estimate becomes more accurate.</p>
-    </div>
-    <div class="iplot" data-widget="riemann" data-start="24" data-rule="lower" data-rules="0" data-play="0"></div>
-  </div>
-  <aside class="notes">Therefore, when calculating a Riemann sum, we always want to use rectangles of the smallest possible base. What is the smallest base that we can use? Consider the following example…</aside>
-</section>
-
-<!-- 36 -->
-<section>
-<h2>Calculus and kinematics</h2>
-<div class="cols tc wide roomy">
-    <div class="box points">
-      <p>This is closer to the actual area…</p>
-      <p>But how can we keep doing this?</p>
-    </div>
-    <div class="iplot" data-widget="riemann" data-start="60" data-rule="lower" data-rules="0" data-play="0"></div>
-  </div>
-  <aside class="notes">Therefore, when calculating a Riemann sum, we always want to use rectangles of the smallest possible base. What is the smallest base that we can use?</aside>
-</section>
-
-<!-- 37 -->
-<section>
 <h2>Integration</h2>
+<p class="subhead">Three ways to calculate the area</p>
 <div class="box points full">
       <p>Unless calculus can help? Of course it can.</p>
       <p><strong>Integration</strong> — "to make into a whole" — a way to determine the area under the curve. There are 3 ways to calculate it:</p>
@@ -577,6 +587,7 @@ This is a relaxed lab swing — about 24 m/s (55 mph) at the ball, not a tour dr
 <!-- 38 -->
 <section>
 <h2>Integration</h2>
+<p class="subhead">Adding up the strips</p>
 <div class="cols tc wide roomy">
     <div class="box points">
       <p>Multiply each velocity by the time between samples and you get the area of one strip.
@@ -585,13 +596,14 @@ This is a relaxed lab swing — about 24 m/s (55 mph) at the ball, not a tour dr
       <p>Drag through the samples and watch the strips fill in above and the total climb below. But do we have
       <strong>too much area</strong>? Every strip is a rectangle, and the curve is not.</p>
     </div>
-    <div class="iplot wide" data-widget="cumulative"></div>
+    <div class="iplot wide" data-widget="cum-vel"></div>
   </div>
   </section>
 
 <!-- 39 -->
 <section>
-<h2>Riemann sum</h2>
+<h2>Integration</h2>
+<p class="subhead">Riemann sum</p>
 <div class="cols tc half">
     <div class="box points">
       <p>A <strong>Riemann sum</strong> approximates the area under a curve by filling it with
@@ -611,51 +623,42 @@ This is a relaxed lab swing — about 24 m/s (55 mph) at the ball, not a tour dr
 
 <!-- 40 -->
 <section>
-  <h2>How few rectangles do we need?</h2>
-  <p class="lead">Neither sum is ever the answer — but together they <strong>bracket</strong> it.
+<h2>Integration &middot; Riemann sum</h2>
+<p class="subhead">Riemann sum and integral sum</p>
+<div class="box topcard">
+    <div class="t3x"><p><strong>How few rectangles do we need?</strong> Neither sum is ever the answer — but together they <strong>bracket</strong> it.
      Add rectangles and the floor rises, the ceiling falls, and the gap between them is exactly how
-     much we still do not know.</p>
+     much we still do not know.</p><p>Keep narrowing the rectangles and the floor and the ceiling are squeezed together until
+          there is only <strong>one number</strong> left between them. That number is the <strong>integral</strong> — the exact area, defined as the limit the
+          two Riemann sums close in on.</p><p>It is written <span class="eq">∫ f(t) dt</span>, where <span class="eq">dt</span> is the
+          width of a rectangle taken to be infinitely small. <span class="muted">In practice we stop long before infinity: we stop when the bracket is
+          narrower than we care about.</span></p></div>
+  </div>
   <div class="iplot wide" data-widget="bracket" data-start="4" data-tol="20"></div>
   <aside class="notes">The right-hand panel is the whole argument on one picture: the blue line is the lower sum, the red the upper, the shaded region everything still possible, and the green dashed line the true area they are closing in on.
-Press "within 5%" and it jumps to the fewest rectangles that get the bracket that tight — then 1% and watch how many more it costs. That is the real engineering question: not "is it exact" but "is it close enough yet".</aside>
+Press "within 5%" and it jumps to the fewest rectangles that get the bracket that tight — then 1% and watch how many more it costs. That is the real engineering question: not "is it exact" but "is it close enough yet".
+The integral is the limit of the Riemann sums as the subdivisions become infinitely small. Worth saying out loud: nobody ever takes that limit with real data — the sample rate sets the thinnest rectangle you can build, which is the next slide.</aside>
 </section>
 
 <!-- 41 -->
 <section>
-<h2>Riemann sum and integral sum</h2>
-<div class="cols tc half">
-    <div class="box points">
-      <p>Keep narrowing the rectangles and the floor and the ceiling are squeezed together until
-          there is only <strong>one number</strong> left between them.</p>
-      <p>That number is the <strong>integral</strong> — the exact area, defined as the limit the
-          two Riemann sums close in on.</p>
-      <p>It is written <span class="eq">∫ f(t) dt</span>, where <span class="eq">dt</span> is the
-          width of a rectangle taken to be infinitely small.</p>
-      <p class="muted">In practice we stop long before infinity: we stop when the bracket is
-          narrower than we care about.</p>
-    </div>
-    <div class="iplot" data-widget="bracket" data-start="30" data-conv="0"></div>
-  </div>
-  <aside class="notes">The integral is the limit of the Riemann sums as the subdivisions become infinitely small. Worth saying out loud: nobody ever takes that limit with real data — the sample rate sets the thinnest rectangle you can build, which is the next slide.</aside>
-</section>
-
-<!-- 42 -->
-<section>
-<h2>Integral sum</h2>
+<h2>Integration</h2>
+<p class="subhead">Integral sum</p>
 <div class="cols tc half">
     <div class="box points">
       <p>The integral sum is similar to the Riemann sum, but we add rectangles (or trapezoids) with the <strong>smallest width possible</strong> to increase the accuracy of the estimate.</p>
       <p>The smallest width possible is the time between each data point — i.e. <span class="eq">1 / sampling frequency</span>.</p>
       <p>Therefore we multiply the height (y-value) by the width between data points, then <strong>cumulatively sum</strong> the results.</p>
     </div>
-    <div class="fig"><img src="figs/s42-integral-fill.svg" alt="Area fully filled under the curve"/></div>
+    <div class="fig"><img src="figs/s42-integral-fill.svg?v=20261230b" alt="Area fully filled under the curve"/></div>
   </div>
   <aside class="notes">The smallest base we can use is set by the sample rate of the data.</aside>
 </section>
 
 <!-- 43 -->
 <section>
-  <h2>Example integration</h2>
+  <h2>Integration &middot; integral sum</h2>
+<p class="subhead">Example integration</p>
   <p class="lead"><strong>Example problem:</strong> integrate the velocity vs. time curve.</p>
   <div class="iplot wide" data-widget="series-reveal" data-start="1"></div>
   <aside class="notes">These data were sampled at 5 Hz, which leaves 0.2 s between each data point.</aside>
@@ -663,7 +666,8 @@ Press "within 5%" and it jumps to the fewest rectangles that get the bracket tha
 
 <!-- 44 -->
 <section>
-<h2>Example integration</h2>
+<h2>Integration &middot; integral sum</h2>
+<p class="subhead">Example integration</p>
 <h3>Solution</h3>
 <div class="cols tc half">
     <div class="box points">
@@ -699,7 +703,8 @@ Press "within 5%" and it jumps to the fewest rectangles that get the bracket tha
 
 <!-- 45 -->
 <section>
-<h2>Example integration</h2>
+<h2>Integration &middot; integral sum</h2>
+<p class="subhead">Example integration</p>
 <div class="cols tc w23">
     <div class="box points">
       <p><strong>t = 0.0 s</strong> — nothing tells us where the object started, so the position
@@ -714,9 +719,20 @@ Press "within 5%" and it jumps to the fewest rectangles that get the bracket tha
 </section>
 
 <!-- 46 -->
+<section id="w-sprintback">
+<h2>Integration &middot; integral sum</h2>
+<p class="subhead">The sprint, the other way round</p>
+<div class="box topcard">
+    <div><p>Go back to the sprint. The velocity of each interval multiplied by the time it lasted is the area of one strip, and that area is <strong>the distance covered</strong>.</p><p>Add up the strips and we are back at the <strong>ten positions of the timing gates</strong>, up to 100 m. The initial value is zero, because the race starts at 0 m.</p></div>
+  </div>
+<div class="iplot wide" data-widget="sprint-back" data-nowarm="1"></div>
+  <aside class="notes">Differentiation took us from the ten positions to the velocities. This is the way back, with the same numbers. Every strip has the same area, 10 m: the first is wide and low, the later ones are narrow and tall.
+The rings are where the gates were. The running total lands on every one of them, because no information was lost on the way. With real sensor data there is noise, and the starting value has to be known.</aside>
+</section>
+
 <section>
-<h2>Calculus and kinematics</h2>
-<h3>Analytical method</h3>
+<h2>Integration &middot; analytical method</h2>
+<p class="subhead">The equation of the area</p>
 <div class="box topcard">
     <div><p>If we know the equation of a graph of data in the form <span class="eq">c t<sup>n</sup></span>, then we can determine the <strong>integral</strong> of that equation — the area under that curve.</p></div>
   </div>
@@ -732,7 +748,8 @@ Press "within 5%" and it jumps to the fewest rectangles that get the bracket tha
 
 <!-- 47 -->
 <section>
-<h2>Integral transfer function</h2>
+<h2>Integration &middot; analytical method</h2>
+<p class="subhead">Integral transfer function</p>
 <div class="cols tc step2 ">
     <div class="box points">
       <p>To find the area under a curve for a given equation you need to use the <strong>integral transfer function</strong>.</p>
@@ -745,7 +762,8 @@ Press "within 5%" and it jumps to the fewest rectangles that get the bracket tha
 
 <!-- 48 -->
 <section>
-<h2>Integral transfer function</h2>
+<h2>Integration &middot; analytical method</h2>
+<p class="subhead">Integral transfer function</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -763,7 +781,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 49 -->
 <section>
-<h2>Integral transfer function</h2>
+<h2>Integration &middot; analytical method</h2>
+<p class="subhead">Integral transfer function</p>
 
 <div class="cols tc half">
     <div class="box points">
@@ -780,7 +799,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 50 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Integration &middot; analytical method</h2>
+<p class="subhead">Area and the initial velocity</p>
 <div class="cols tc wide roomy">
     <div class="box points">
       <p><strong>Area of a rectangle</strong> = length (l) × width (w)</p>
@@ -793,7 +813,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 51 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Integration &middot; analytical method</h2>
+<p class="subhead">Initial values</p>
 
 <div class="cols tc wide">
     <div class="box points">
@@ -808,7 +829,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 52 -->
 <section>
-<h2>Calculus and kinematics</h2>
+<h2>Integration &middot; analytical method</h2>
+<p class="subhead">A constant for initial values</p>
 <div class="box points full">
       <p>Since we don't know what happens at <span class="eq">t = 0</span> (the initial values), we need to add an <strong>unknown</strong> to the integral transfer function.</p>
       <div class="pt"><div class="iplot" data-widget="transfer" data-mode="int" data-c="12" data-n="1" data-compact="1" data-controls="0"></div></div>
@@ -818,7 +840,8 @@ The equation box at the bottom is live: put any polynomial in it and the worked 
 
 <!-- 53 -->
 <section>
-<h2>Integral transfer function</h2>
+<h2>Integration &middot; analytical method</h2>
+<p class="subhead">Integral transfer function</p>
 <div class="cols tc half">
     <div class="box points">
       <p>This transfer function will give us a kinematic equation (function) that lets us determine the <strong>area under a curve</strong>.</p>
@@ -985,8 +1008,8 @@ Reveal.initialize(Object.assign({
 <script src="data/imu.js"></script>
 <script src="data/video.js"></script>
 <script src="data/golf.js"></script>
-<script src="../../hub/people.js?v=20261227f"></script>
-<script src="interactives.js?v=20261230a"></script>
+<script src="../../hub/people.js?v=20261230b"></script>
+<script src="interactives.js?v=20261230c"></script>
 <script src="deck-tools.js?v=20261225h"></script>
 <script src="skin.js?v=20261226d"></script>
 <script src="fit.js?v=20261225h"></script>

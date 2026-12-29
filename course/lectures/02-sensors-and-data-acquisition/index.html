@@ -345,7 +345,9 @@ We can plug in any of our known force–voltage pairs for x and y and get the sa
        when the force is incrementally increased, compared with when it is incrementally decreased.</p><p>Hysteresis is undesirable because it would require different calibration coefficients — or
        different equations — for <strong>loading</strong> and <strong>unloading</strong>.</p></div>
   </div>
-  <div class="iplot wide" data-widget="hysteresis"></div>
+  <div class="iplot wide" data-widget="hysteresis" data-nowarm="1"></div>
+  <aside class="notes">Force and voltage are on one graph, against the same time. The two axes are lined up with the calibration from the last few slides, y = 0.06x + 3.5: 0 N sits beside 3.5 V and 100 N beside 9.5 V. So with no hysteresis the voltage lies exactly on the force, and any gap between the two lines is the hysteresis. Slide it to zero to show that, then bring it back.
+Follow 50 N: the same force on the way up and on the way down, and two different voltages. The dashed line carries the live voltage across to the graph on the right, where the same two passes make the loop.</aside>
 </section>
 
 <!-- 19 -->
@@ -805,7 +807,7 @@ Reveal.initialize(Object.assign({
 }, window.DECK_GEOM || {}));
 </script>
 <script src="deck-core.js?v=20261230a"></script>
-<script src="sensors.js?v=20261230c"></script>
+<script src="sensors.js?v=20261230d"></script>
 <script src="deck-tools.js?v=20261225d"></script>
 <script src="skin.js?v=20261226d"></script>
 <script src="fit.js?v=20261225d"></script>

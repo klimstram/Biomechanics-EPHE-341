@@ -39,9 +39,7 @@ function chips(host, items, current, onPick) {
   host.appendChild(row); return row;
 }
 function ctlRow(host) { var r = el('div', 'ictl-row'); host.appendChild(r); return r; }
-function fmt(v, n) { n = n == null ? 2 : n; return v.toFixed(n); }
 function minus(s) { return String(s).replace(/-/g, '−'); }
-function num(v, n) { return minus(fmt(v, n)); }
 function label(c, s, x, y, o) {
   o = o || {};
   c.save();
@@ -317,12 +315,23 @@ D.register('jumpkin', function (node) {
   }
   jctl(node, b, draw); turnable(node, b, V, 0, 0, p ? 430 : 420, p ? 390 : 408, function () { draw(); }); node._draw = function () { draw(); }; draw();
 });
+/* the energy of the centre of mass: height above the lowest point of the dip, and the vertical velocity */
+var EN = (function () { var z0 = Math.min.apply(null, JH), P = JH.map(function (h) { return JP.bw * (h - z0); }), Q = JV.map(function (v) { return .5 * JP.mass * v * v; }); return { p: P, k: Q, t: P.map(function (v, i) { return v + Q[i]; }) }; })();
+function egraph(ax, x0, y0, x1, y1, i, sz, port) {
+  var c = ax.c, K = C(), t = function (k) { return ax.X(k / JP.rate); }, z = port ? 15 : sz, G = [['p', K.GRN, 'potential', 4], ['k', K.ACC, 'kinetic', 4], ['t', K.INK, 'total', 4]], x = x0; part(ax, x0, y0, x1, y1, 0, (JP.n - 1) / JP.rate, 0, 470);
+  c.save(); c.fillStyle = tint(K.ORG, light() ? .10 : .16); c.fillRect(t(JP.takeoff), y0, t(JP.land) - t(JP.takeoff), y1 - y0); c.restore();
+  [0, 100, 200, 300, 400].forEach(function (v) { line(c, [[x0, ax.Y(v)], [x1, ax.Y(v)]], v ? K.GRID : K.INK, v ? 1.3 : 1.8); label(c, String(v), x0 - 8, ax.Y(v), { size: 15, align: 'right' }); });
+  G.forEach(function (g) { var L = EN[g[0]].map(function (v, k) { return [t(k), ax.Y(v)]; }), dash = g[0] === 't' ? [9, 6] : null; line(c, L, tint(g[1], .38), 3, dash); line(c, L.slice(0, i + 1), g[1], g[3], dash); });
+  line(c, [[t(i), y0], [t(i), y1]], K.MUT, 1.5); G.forEach(function (g) { dot(c, t(i), ax.Y(EN[g[0]][i]), g[0] === 't' ? 8 : 7, g[1]); });
+  label(c, port ? 'energy (J)' : 'energy (J)', x0, y0 - 14, { size: z, color: K.INK }); c.save(); c.font = '700 ' + z + 'px Inter,ui-sans-serif,system-ui,sans-serif'; x = x1; c.restore();
+  G.slice().reverse().forEach(function (g) { label(c, g[2] + ' ' + d0(EN[g[0]][i]), x, y0 - 14, { size: z, align: 'right', color: g[1] }); x -= port ? (g[0] === 't' ? 78 : 92) : (g[0] === 't' ? 116 : 132); });
+}
 D.register('jumpkic', function (node) {
   var b = fig(node, 1160, 408, 430, 790), ax = b.ax, c = ax.c, p = b.port, i = PHS[2][0], V = { az: 0, tl: .02 }, BW = JP.grf.tot.map(function (v) { return v / JP.bw; });
   function draw(k) {
     if (k != null) i = k; ax.clear(); var K = C(), S = p ? 150 : 176, x = p ? 200 : 210, gy = p ? 372 : 392, sz = p ? 16 : 18, ks = (p ? 118 : 138) / JP.bw * .8; ground(c, 14, p ? 416 : 410, gy, K); var P = guy(c, 'jump', ju(i), x, gy, S, { who: 'kenji', floor: gy, az: V.az, tl: V.tl }), F = JP.grf.tot[i], ca = Math.cos(V.az); if (P.B) { var g = P.com, a = P('ankR'); if (F > 8) { var ox = a[0] + jcop(i) * S * ca; arrow(c, ox, gy, ox + 2 * JP.grf.fx[i] * ks * ca, gy - F * ks, { color: K.BLUE, width: 9 }); label(c, 'ground reaction', ox + (p ? 60 : 74), gy - F * ks - 2, { size: sz, color: K.BLUE, plate: true }); label(c, d0(F) + ' N · ' + (F / JP.bw).toFixed(2) + ' BW', ox + (p ? 60 : 74), gy - F * ks + 22, { size: sz, color: K.BLUE, plate: true }); } else label(c, 'nothing is touching the floor', p ? 215 : 210, gy - 18, { size: sz, align: 'center', color: K.INK, plate: true }); arrow(c, g[0], g[1], g[0], g[1] + JP.bw * ks, { color: K.ORG, width: 7 }); cgm(c, g[0], g[1], 9); label(c, 'weight', g[0] - (p ? 44 : 54), g[1] + JP.bw * ks * .5 - 4, { size: sz, align: 'right', color: K.ORG, plate: true }); label(c, d0(JP.bw) + ' N', g[0] - (p ? 44 : 54), g[1] + JP.bw * ks * .5 + 20, { size: sz, align: 'right', color: K.ORG, plate: true }); } handSign(c, 28, 28, 14);
-    var X0 = p ? 52 : 500, X1 = b.W - 16, y = p ? 424 : 28, h = p ? 140 : 148, G = p ? 186 : 196; jgraph(ax, X0, y, X1, y + h, BW, i, { t: p ? 'ground reaction, body weights' : 'ground reaction force, in body weights', u: ' BW', col: K.BLUE, lo: 0, hi: 3.6, ticks: [0, 1, 2, 3], zero: 1, dash: [7, 6], fill: true, dp: 2, sz: sz }); jgraph(ax, X0, y + G, X1, y + G + h, JAc, i, { t: 'and the acceleration it produced', u: ' m/s²', col: K.GRN, lo: -14, hi: 22, ticks: [-10, 0, 10, 20], zero: 0, dp: 1, sz: sz });
-    label(c, p ? 'time (s); dashed: body weight' : 'time (s); dashed: body weight; shaded: in the air', (X0 + X1) / 2, b.H - 10, { size: 15, align: 'center' });
+    var X0 = p ? 52 : 500, X1 = b.W - 16, y = p ? 424 : 28, h = p ? 140 : 148, G = p ? 186 : 196; jgraph(ax, X0, y, X1, y + h, BW, i, { t: p ? 'ground reaction, body weights' : 'ground reaction force, in body weights', u: ' BW', col: K.BLUE, lo: 0, hi: 3.6, ticks: [0, 1, 2, 3], zero: 1, dash: [7, 6], fill: true, dp: 2, sz: sz }); egraph(ax, X0, y + G, X1, y + G + h, i, sz, p);
+    label(c, 'time (s); shaded: in the air', (X0 + X1) / 2, b.H - 10, { size: 15, align: 'center' });
   }
   jctl(node, b, draw); turnable(node, b, V, 0, 0, p ? 430 : 420, p ? 390 : 408, function () { draw(); }); node._draw = function () { draw(); }; draw();
 });
@@ -408,59 +417,6 @@ D.register('topics', function (node) {
   /* no caption under the grid (Marc, 28 Oct): the links say it */
 
   node._draw = function () {};
-});
-D.register('method', function (node) {
-  /* The steps themselves are text in the slide (an <ol class="msteps"> next
-     to this figure) so that they can be edited like any other text; this
-     draws the diagram, which is step 3, and moves the highlight down the
-     list.  Click a step, or use the slider. */
-  var port = D.portrait();
-  var u = build(node, {});
-  var S = { step: 10 };
-  var sec = node.closest('section');
-  var list = sec ? sec.querySelector('ol.msteps') : null;
-  var items = list ? Array.prototype.slice.call(list.children) : [];
-  var feet = sec ? Array.prototype.slice.call(sec.querySelectorAll('.mfoot')) : [];
-  var N = items.length || 11;
-
-  var ax = new Axes(u.cv, { w: port ? 430 : 520, h: port ? 250 : 270,
-                            padl: 0, padr: 0, padt: 0, padb: 0, fluid: false, xmin: 0, xmax: 1, ymin: 0, ymax: 1 });
-  var c = ax.c;
-  var VF = 14, A = 2, D0 = 8;
-  var VI = Math.sqrt(VF * VF - 2 * A * D0);
-
-  function draw() {
-    var K = C(), W = ax.W, H = ax.H, p = port, x0 = p ? 40 : 54, x1 = W - x0, y = H - (p ? 62 : 74), n = S.step, d = n >= 2, now = still() ? 1 : pos, X = x0 + (x1 - x0) * now, v = Math.sqrt(VI * VI + 2 * A * D0 * now);
-    ax.clear(); ground(c, 6, W - 6, y, K); if (n >= 2) { [x0, x1].forEach(function (q) { line(c, [[q, y - 14], [q, y + 14]], K.INK, 3); }); span(c, x0, y + 34, x1, y + 34, K.INK); label(c, 'd = 8 m', W / 2, y + 34, { size: 19, align: 'center', plate: true }); }
-    guy(c, 'fast', ph, X, y, p ? 58 : 66, { who: 'nia', floor: y }); if (d) { label(c, n >= 8 ? 'Vᵢ = 12.81 m/s' : 'Vᵢ = ?', p ? 10 : 12, 22, { size: 20, color: K.ACC }); label(c, 'Vƒ = 14 m/s', W - (p ? 10 : 12), 22, { size: 20, align: 'right', color: K.GRN }); label(c, 'a = 2 m/s²', W / 2, 22, { size: 18, align: 'center', color: K.INK }); }
-  }
-  var pos = 1, ph = .3, raf = 0, t0 = 0;
-  function loop(ts) { if (!t0) t0 = ts; var t = ((ts - t0) / 1000) % 3.4; pos = Math.min(1, (Math.sqrt(VI * VI + 4 * A * D0 * 0 + 0) * t * .16 + .5 * A * t * t * .0256) / D0 * 2.6); ph = (pos * D0 / 3.1) % 1; draw(); raf = requestAnimationFrame(loop); }
-  function show() {
-    items.forEach(function (li, i) {
-      li.classList.toggle('cur', i === S.step);
-      li.classList.toggle('later', i > S.step);
-    });
-    /* the note under the figure: step 6 (index 5) and step 9 (index 9) have
-       their own; everything else gets the general one */
-    var key = S.step === 5 ? '5' : S.step === 9 ? '9' : '';
-    feet.forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-at') === key); });
-    draw();
-  }
-
-  u.ctl.className = 'ictls';
-  var ss = slider(u.ctl, 'Step', 0, N - 1, 1, S.step,
-                  function (v) { var li = items[v]; return li ? li.getAttribute('data-num') : String(v); },
-                  function (v) { S.step = Math.round(v); show(); });
-  ss.quiet(S.step);
-  items.forEach(function (li, i) {
-    li.addEventListener('click', function () {
-      S.step = i; ss.quiet(i); show();
-    });
-  });
-
-  node._draw = draw; node._start = function () { cancelAnimationFrame(raf); if (still()) return; t0 = 0; raf = requestAnimationFrame(loop); }; node._stop = function () { cancelAnimationFrame(raf); pos = 1; ph = .3; draw(); };
-  show();
 });
 
 

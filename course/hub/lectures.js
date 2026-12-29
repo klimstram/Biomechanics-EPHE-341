@@ -26,7 +26,7 @@ window.EPHE341_LECTURES = [
   { n: '1', title: 'Introduction',
     path: 'lectures/01a-intro-and-review',
     blurb: 'What biomechanics is, how it measures a body, and how the course runs.',
-    slides: 21, widgets: 8, updated: '2026-12-26',
+    slides: 19, widgets: 7, updated: '2026-12-29',
     handout: 'handout.pdf',
     live: [['one stride, and both kinds of force', 'w-walk'],
            ['the whole course, as a map', 'w-topics'],
@@ -93,11 +93,11 @@ window.EPHE341_LECTURES = [
     path: 'lectures/03-calculus-and-kinematics',
     blurb: 'Displacement, velocity and acceleration, and how to get from any one of them ' +
            'to the others.',
-    slides: 60, widgets: 57, updated: '2026-12-26',
+    slides: 58, widgets: 56, updated: '2026-12-27',
     handout: 'handout.pdf',
     live: [['a function and its derivative', 'w-grapher'],
            ['curve fitting', 'w-curvefit'],
-           ['a real 100 m final', 'w-sprint'],
+           ['a 100 m final from ten timing gates', 'w-sprint'],
            ['one squat, recorded two ways', 'w-squat']] },
 
   { n: '4', title: 'Forces',

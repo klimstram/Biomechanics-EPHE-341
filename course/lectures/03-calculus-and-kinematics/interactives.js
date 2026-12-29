@@ -734,6 +734,35 @@ W.cumulative = function (node) {
   draw();
 };
 
+/* the same running total one step further: velocity times time gives displacement. The velocity is
+   v = 2t, so each strip, as high as the velocity at its end, takes a little too much. */
+W.cumVel = function (node) {
+  var u = build(node), ax = new Axes(u.cv, { w: 760, h: 470, xmin: 0, xmax: 10.4, ymin: 0, ymax: 25 }), out = readout(u.ctl), k = 4, playing = false, timer;
+  function draw() {
+    var i, run = 0, T = [], R = [], pts = [[0, 0]]; ax.clear();
+    ax.setRange(0, 10.4, 0, 22); ax.pt = 14; ax.pb = 246;
+    ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8, 10], yticks: [0, 5, 10, 15, 20], ylabel: 'velocity (m/s)' });
+    for (i = 0; i < 10; i++) {
+      ax.rect(i, 0, i + 1, 2 * (i + 1), { fill: i < k ? FILL2 : FILL0, stroke: i < k ? BLUE : SOFT, dash: [3, 3] });
+      if (i < k) { ax.c.save(); ax.c.fillStyle = ACC; ax.c.globalAlpha = .55; ax.c.beginPath(); ax.c.moveTo(ax.X(i), ax.Y(2 * i)); ax.c.lineTo(ax.X(i), ax.Y(2 * i + 2)); ax.c.lineTo(ax.X(i + 1), ax.Y(2 * i + 2)); ax.c.closePath(); ax.c.fill(); ax.c.restore(); ax.text(String(2 * (i + 1)), i + 0.5, 2 * i + 3.3, { align: 'center', color: INK, size: 16, weight: '700' }); }
+    }
+    ax.fn(function (t) { return 2 * t; }, { from: 0, to: 10, color: INK, width: 3 });
+    ax.setRange(0, 10.4, 0, 120); ax.pt = 256; ax.pb = 46;
+    ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8, 10], yticks: [0, 40, 80, 120], xlabel: 'time (s)', ylabel: 'displacement (m)' });
+    for (i = 1; i <= k; i++) { run += 2 * i; T.push(2 * i); R.push(run); pts.push([i, run]); }
+    ax.poly(pts, { color: BLUE, width: 3 }); ax.dots(pts, { color: BLUE, r: 5 });
+    ax.pt = 14; ax.pb = 246;
+    out.innerHTML = k === 0 ? 'add the strips one at a time…' : '<span class="a">' + T.join(' + ') + '</span> &nbsp;=&nbsp; <b>' + run + ' m</b>' +
+      '<span class="hint">each strip is velocity × 1 s. <b class="r">Orange</b>: the part of the strips above the line, ' + k + ' m too much so far</span>';
+  }
+  var s1 = slider(u.ctl, 'Seconds accumulated', 0, 10, 1, k, function (v) { return v + ' s'; }, function (v) { k = v; draw(); });
+  var b = playBtn(u.ctl, '▶ Accumulate');
+  b.addEventListener('click', function () { playing = !playing; b.textContent = playing ? '❚❚ Pause' : '▶ Accumulate'; if (playing) { if (k >= 10) s1.set(0); tick(); } else clearTimeout(timer); });
+  function tick() { if (k >= 10) { playing = false; b.textContent = '↻ Replay'; return; } s1.set(k + 1); timer = setTimeout(tick, 700); }
+  node._stop = function () { playing = false; clearTimeout(timer); b.textContent = '▶ Accumulate'; };
+  node._draw = draw; draw();
+};
+
 /* --- 8. Riemann sum convergence --- */
 W.riemann = function (node, d) {
   var u = build(node);
@@ -823,7 +852,7 @@ W.bracket = function (node, d) {
   var u = build(node);
   var wide = d.conv !== '0';
   var TALL = wide && !!window.DECK_PORTRAIT;
-  var W0 = wide ? 1000 : 640, H0 = TALL ? 620 : wide ? 430 : 400;
+  var W0 = TALL ? 1000 : wide ? 1300 : 640, H0 = TALL ? 620 : wide ? 440 : 400;
   var ax = new Axes(u.cv, { w: W0, h: H0, xmin: 0, xmax: 8.6, ymin: 0, ymax: 3.25, padl: 56 });
   var out = readout(u.ctl);
   var NMAX = 200;
@@ -1619,132 +1648,178 @@ function segAccels(r) {
   return out;
 }
 
+/* The gates are the only instrument. The race stamps ten times on the track and puts ten
+   dots on the first graph, with no line between them, because nothing was measured there.
+   At each gate the velocity of the last interval, and from the second gate on the acceleration,
+   is worked out at once. Two more buttons go through the same arithmetic slowly. */
 W.sprint = function (node) {
-  var TALL = !!window.DECK_PORTRAIT;
-  var u = build(node), wrap = u.cv.parentNode.parentNode;
-  wrap.classList.add('i3');
-  var side = el('div', 'i3-side');
-  var tab = el('div', 'isp-tab');
-  side.appendChild(tab); side.appendChild(u.ctl); wrap.appendChild(side);
+  var TALL = !!window.DECK_PORTRAIT, PRINT = /print-pdf/i.test(location.search);
+  var u = build(node), W_ = TALL ? 400 : 1560, H_ = TALL ? 1150 : 556, f = TALL ? 1 : 1.25;       /* f: larger letters on the wide canvas */
+  var ax = new Axes(u.cv, { w: W_, h: H_, padl: 0, padr: 0, padt: 0, padb: 0, xmin: 0, xmax: W_, ymin: H_, ymax: 0 });
+  var B = RUNNERS[0], T = [0].concat(B.splits), N = 10, k, V = [0], M = [0], A = [0, 0];      /* one entry per interval, 1 to 10 */
+  for (k = 1; k <= N; k++) { V[k] = 10 / (T[k] - T[k - 1]); M[k] = (T[k] + T[k - 1]) / 2; }
+  for (k = 2; k <= N; k++) A[k] = (V[k] - V[k - 1]) / (M[k] - M[k - 1]);
+  /* where to draw him between two gates: a smooth curve through the ten crossings */
+  var KN = [[B.rt, 0]].concat(B.splits.map(function (q, i) { return [q, 10 * (i + 1)]; })), SL = KN.map(function (q, i) { if (!i) return 0; if (i === N) return V[N]; var l = (q[1] - KN[i - 1][1]) / (q[0] - KN[i - 1][0]), r = (KN[i + 1][1] - q[1]) / (KN[i + 1][0] - q[0]); return 2 * l * r / (l + r); });
+  function at(t) { if (t <= B.rt) return 0; if (t >= B.time) return 100 + V[N] * (t - B.time); var i = 1; while (KN[i][0] < t) i++; var a = KN[i - 1], b = KN[i], h = b[0] - a[0], x = (t - a[0]) / h; return a[1] * (1 + 2 * x) * (1 - x) * (1 - x) + SL[i - 1] * h * x * (1 - x) * (1 - x) + b[1] * x * x * (3 - 2 * x) + SL[i] * h * x * x * (x - 1); }
 
-  var TMAX = 9.84;
-  var ax = new Axes(u.cv, { w: 700, h: TALL ? 460 : 446, padl: 66, padr: TALL ? 14 : 20, xmin: -0.1, xmax: 10.1, ymin: 0, ymax: 100 });
-  var t = RUNNERS[0].time, playing = false, raf, last = 0, show = 'bolt', card = PLATE;
-  /* three graphs of the same height, one under the other on one clock */
-  var TOP = 8, BOT = 46, GAP = 16, PH = (ax.H - TOP - BOT - 2 * GAP) / 3;
-  var P = [0, 1, 2].map(function (i) { var pt = TOP + i * (PH + GAP); return { pt: pt, pb: ax.H - pt - PH }; });
+  /* his steps: about a metre out of the blocks, 2.7 m at top speed, 41 in all */
+  function steps(d) { var a = 1.0, L = 2.765, n = 0, q = 0, h = .25; for (; q < d; q += h) n += Math.min(h, d - q) / (L - (L - a) * Math.exp(-q / 11)); return n; }
 
-  function colour(r) { return r.key === 'bolt' ? ACC : (r.key === 'gay' ? BLUE : ORG); }
-  function visible(r) { return show === 'all' || show === r.key; }
-  function focusRunner() {
-    return show === 'all' ? RUNNERS[0] : RUNNERS.filter(function (r) { return r.key === show; })[0];
-  }
+  var lit = 1, st = 0, clk = 0, sel = 2, done = true, playing = false, raf, last = 0;     /* st: 0 ready, 1 race, 2 velocity, 3 acceleration */
+  var SLOW = [2.6, 2.0, 1.1, .7, .6, .6, .6, .6, .6, .6], END1 = B.time + .8;
+  if (PRINT) { st = 3; lit = 3; sel = 2; }
+  function step() { /* which interval is being worked out, and how far along */ var i = st === 3 ? 2 : 1, c = clk; for (; i < N; i++) { var d = SLOW[i - (st === 3 ? 2 : 1)]; if (c < d) return [i, c / d]; c -= d; } return [N, Math.min(1, c / .6)]; }
+  function total() { if (st === 1) return END1; var s = 0, i; for (i = 0; i < (st === 3 ? N - 1 : N); i++) s += SLOW[i]; return s; }
 
-  function panel(i, f, lo, hi, ticks, label) {
-    ax.setRange(-0.1, 10.1, lo, hi); ax.pt = P[i].pt; ax.pb = P[i].pb;
-    ax.frame({ grid: true, xticks: [0, 2, 4, 6, 8, 10], yticks: ticks,
-      xfmt: i < 2 ? function () { return ''; } : null,
-      xlabel: i === 2 ? 'time (s)' : null, ylabel: label, ysize: 14.5 });
-    RUNNERS.forEach(function (r) {
-      if (!visible(r)) return;
-      ax.fn(function (x) { return f(r, x); },
-        { from: 0, to: Math.min(t, r.time), color: colour(r), width: 3,
-          dash: r.measured ? null : [7, 4] });
-      if (t < r.time) ax.fn(function (x) { return f(r, x); },
-        { from: t, to: r.time, color: SOFT, width: 1.6, dash: [5, 4] });
-    });
-  }
-  function head(f) {
-    RUNNERS.forEach(function (r) {
-      if (visible(r)) ax.dots([[Math.min(t, r.time), f(r, t)]], { color: colour(r), r: 6.5 });
-    });
-  }
-  /* the word that matters, on the graph it belongs to, with the number now */
-  function tag(word, how, solid, right, bottom, value) {
-    var c = ax.c, x = right ? ax.W - ax.pr - 8 : ax.pl + 14, y = bottom ? ax.H - ax.pb - 52 : ax.pt + 10;
-    c.save(); c.font = '700 15px ui-sans-serif,system-ui,sans-serif';
-    var w = c.measureText(word).width + 20, hw, vw, full;
-    c.font = '600 15px ui-sans-serif,system-ui,sans-serif'; hw = how ? c.measureText(how).width + 10 : 0;
-    c.font = '750 17px ui-sans-serif,system-ui,sans-serif'; vw = c.measureText(value).width;
-    full = Math.max(w + hw, vw); if (right) x -= full;
-    c.fillStyle = card; c.globalAlpha = .86; c.fillRect(x - 5, y - 3, full + 10, 48); c.globalAlpha = 1;
-    c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, 23, 7); else c.rect(x, y, w, 23);
-    c.fillStyle = solid ? INK : card; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
-    c.fillStyle = solid ? card : INK; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.font = '700 15px ui-sans-serif,system-ui,sans-serif'; c.fillText(word, x + 10, y + 12);
-    if (how) { c.fillStyle = INK; c.font = '600 15px ui-sans-serif,system-ui,sans-serif'; c.fillText(how, x + w + 9, y + 12); }
-    c.fillStyle = colour(focusRunner()); c.font = '750 17px ui-sans-serif,system-ui,sans-serif'; c.fillText(value, x, y + 36);
+  function draw() {
+    var c = ax.c, z = 16 * f, i, card = getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || PLATE; ax.clear(); c.save(); c.lineJoin = c.lineCap = 'round';
+    function F(w, q) { c.font = w + ' ' + q + 'px Inter,ui-sans-serif,system-ui,sans-serif'; }
+    function tx(t, x, y, w, q, col, al) { F(w, q); c.fillStyle = col; c.textAlign = al || 'left'; c.textBaseline = 'middle'; c.fillText(t, x, y); return c.measureText(t).width; }
+    function ln(L, col, w, dash) { c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); c.beginPath(); L.forEach(function (q, j) { c[j ? 'lineTo' : 'moveTo'](q[0], q[1]); }); c.stroke(); c.setLineDash([]); }
+    function dot(x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    function tag(t, x, y, on) { F(750, 15 * f); var w = c.measureText(t).width + 20; c.beginPath(); c.roundRect(x, y - 12 * f, w, 24 * f, 8); c.fillStyle = on ? BLUE : card; c.fill(); c.strokeStyle = on ? BLUE : ACC; c.lineWidth = 1.8; c.stroke(); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = on ? card : ACC; c.fillText(t, x + 10, y + 1); return w; }
+    var q = st > 1 && !done ? step() : [sel, 1], cur = q[0], pr = q[1], race = st === 1 && !done, tm = race ? clk : st ? B.time : 0;
+    var g = 0; for (i = 1; i <= N; i++) if (st > 1 || (st === 1 && tm >= T[i] - 1e-6)) g = i;
+    var nv = st < 2 ? (st ? g : 0) : st === 2 && !done ? (pr > .4 ? cur : cur - 1) : N, na = st === 1 ? (g > 1 ? g : 0) : st < 3 ? 0 : !done ? (pr > .4 ? cur : cur - 1) : N, vk = st >= 2 ? cur : st ? g : 0, ak = st === 3 ? Math.max(2, cur) : na, LV = [true, st > 1 || nv > 0, st > 2 || na > 0];      /* in the race each gate gives the next velocity and acceleration at once */
+
+    /* ---- the track and its gates ---- */
+    var gx = TALL ? 44 : 70, gw = TALL ? 326 : 1370, gy = TALL ? 144 : 154, gh = TALL ? 52 : 92, X0 = function (d) { return gx + gw * d / 100; };
+    var w = tag('measured', TALL ? 4 : 22, 17, true); tx(TALL ? 'the time at each timing gate' : 'the time he crosses each timing gate', (TALL ? 4 : 22) + w + 12, 18, 600, z, INK);
+    tx((race ? Math.min(clk, B.time) : tm).toFixed(2) + ' s', TALL ? 4 : W_ - 14, TALL ? 50 : 18, 800, TALL ? 24 : 32, INK, TALL ? 'left' : 'right');
+    ln([[2, gy], [W_ - 2, gy]], INK, 2.4);
+    for (i = 1; i <= N; i++) { var x = X0(10 * i), hit = i <= g, fl = race && hit && tm - T[i] < .35, pair = vk && (race || st === 2) && (i === vk || i === vk - 1), col = fl || pair ? ACC : hit ? BLUE : MUT;
+      ln([[x, gy], [x, gy - gh]], col, fl ? 6 : 3.4); c.fillStyle = col; c.beginPath(); c.roundRect(x - 6, gy - gh - 9, 12, 12, 3); c.fill(); if (fl) { c.globalAlpha = .22; dot(x, gy - gh / 2, TALL ? 24 : 40, ACC); c.globalAlpha = 1; }
+      tx(TALL ? String(10 * i) : 10 * i + ' m', x, gy + (TALL ? 15 : 19), 600, TALL ? 14 : 19, MUT, 'center'); if (hit) tx(T[i].toFixed(2) + (TALL ? '' : ' s'), x, gy + (TALL ? (i % 2 ? 36 : 54) : 46), 800, TALL ? 14.5 : 23, pair || fl ? ACC : BLUE, 'center'); }
+    if (TALL) tx('m', 2, gy + 15, 600, 14, MUT); if (TALL && g) tx('s', 2, gy + 36, 700, 14.5, BLUE);
+    var dn = st ? (race ? at(clk) : 107) : 0, S = TALL ? 30 : 57; if (dn < 106) { var ns = steps(dn), X1 = X0(dn) - .55 * S * Math.max(0, 1 - dn / 8), run = race && clk > B.rt; if (!st || race) guy(c, run && ns >= 16 ? 'sprint' : 'start', run ? (ns >= 16 ? .06 + ns / 2 : ns / 16) : 0, X1, gy, S, { who: 'marcus', shirt: 'yellow', floor: gy }); }
+
+    /* ---- three graphs: one measured, two worked out ---- */
+    var P = [0, 1, 2].map(function (j) { return TALL ? { x0: 40, x1: 394, y0: 246 + j * 318, y1: 418 + j * 318 } : { x0: 70 + j * 530, x1: 482 + j * 530, y0: 274, y1: 442 }; });
+    var R = [[0, 104, [0, 50, 100], 'position (m)'], [0, 14, [0, 4, 8, 12], 'velocity (m/s)'], [-.6, 4, [0, 1, 2, 3, 4], 'acceleration (m/s²)']];
+    function X(j, t) { return P[j].x0 + 6 + (P[j].x1 - P[j].x0 - 12) * t / 10; } function Y(j, v) { return P[j].y1 - (v - R[j][0]) / (R[j][1] - R[j][0]) * (P[j].y1 - P[j].y0); }
+    [0, 1, 2].forEach(function (j) { var p = P[j], live = LV[j]; c.fillStyle = FILL; c.globalAlpha = .55; c.fillRect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0); c.globalAlpha = 1;
+      var tw = tag(j ? 'calculated' : 'measured', p.x0 - (TALL ? 36 : 48), p.y0 - 24 * f, !j); tx(R[j][3], p.x0 - (TALL ? 36 : 48) + tw + 12, p.y0 - 24 * f + 1, 700, z, INK);
+      if (live) R[j][2].forEach(function (v) { ln([[p.x0, Y(j, v)], [p.x1, Y(j, v)]], v ? GRID : MUT, v ? 1 : 1.6); tx(String(v), p.x0 - 8, Y(j, v), 600, 15 * f, MUT, 'right'); });
+      if (live) { [0, 2, 4, 6, 8, 10].forEach(function (v) { tx(String(v), X(j, v), p.y1 + 14 * f, 600, 15 * f, MUT, 'center'); }); tx('time (s)', (p.x0 + p.x1) / 2, p.y1 + 33 * f, 650, 15 * f, INK, 'center'); }
+      else { c.strokeStyle = MUT; c.lineWidth = 1.6; c.setLineDash([7, 6]); c.strokeRect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0); c.setLineDash([]); tx('nothing measured this', (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, 650, 17 * f, MUT, 'center'); } });
+    /* the arrow from one graph to the next */
+    [0, 1].forEach(function (j) { if (!LV[j + 1]) return; var x, y; if (TALL) { return; } x = P[j].x1 + 8; y = (P[j].y0 + P[j].y1) / 2 - 16; ln([[x, y], [x + 46, y]], j ? VIO : ACC, 4); c.fillStyle = j ? VIO : ACC; c.beginPath(); c.moveTo(x + 62, y); c.lineTo(x + 44, y - 10); c.lineTo(x + 44, y + 10); c.fill(); tx('slope', x + 30, y - 22, 750, 19, j ? VIO : ACC, 'center'); });
+
+    /* position: ten dots, and no line between them */
+    if (vk) { var a1 = [X(0, T[vk - 1]), Y(0, 10 * vk - 10)], b1 = [X(0, T[vk]), Y(0, 10 * vk)]; ln([a1, [b1[0], a1[1]], b1], ACC, 1.6, [4, 4]); ln([a1, b1], ACC, 4); }
+    for (i = 1; i <= g; i++) dot(X(0, T[i]), Y(0, 10 * i), vk && (i === vk || i === vk - 1) ? 7 * f : 5.4 * f, vk && (i === vk || i === vk - 1) ? ACC : BLUE); if (vk === 1) dot(X(0, 0), Y(0, 0), 7 * f, ACC);
+    /* velocity: one average for each interval, so a flat step; the point belongs to the middle of it */
+    for (i = 1; i <= nv; i++) { var on = i === vk || (ak && i === ak - 1), xa = X(1, T[i - 1]), xb = X(1, T[i]), y = Y(1, V[i]); c.fillStyle = ACC; c.globalAlpha = on ? .30 : .12; c.fillRect(xa, y, xb - xa, Y(1, 0) - y); c.globalAlpha = 1; ln([[xa + 1, y], [xb - 1, y]], ACC, on ? 4 : 2.6); }
+    if (ak) { var a2 = [X(1, M[ak - 1]), Y(1, V[ak - 1])], b2 = [X(1, M[ak]), Y(1, V[ak])]; ln([a2, [b2[0], a2[1]], b2], VIO, 1.6, [4, 4]); ln([a2, b2], VIO, 4); }
+    for (i = 1; i <= nv; i++) dot(X(1, M[i]), Y(1, V[i]), ak && (i === ak || i === ak - 1) ? 6.4 * f : 4.4 * f, ak && (i === ak || i === ak - 1) ? VIO : ACC);
+    /* acceleration: from one velocity to the next */
+    for (i = 2; i <= na; i++) { var y3 = Y(2, A[i]), z3 = Y(2, 0), xc = X(2, M[i - 1]), xd = X(2, M[i]); c.fillStyle = VIO; c.globalAlpha = i === ak ? .34 : .14; c.fillRect(xc, Math.min(y3, z3), xd - xc, Math.abs(z3 - y3)); c.globalAlpha = 1; ln([[xc + 1, y3], [xd - 1, y3]], VIO, i === ak ? 4 : 2.6); }
+
+    /* ---- the arithmetic, under the graph it makes ---- */
+    function frac(x, y, a, b, col) { F(650, 16 * f); var w = Math.max(c.measureText(a).width, c.measureText(b).width) + 6; tx(a, x + w / 2, y - 11 * f, 650, 16 * f, col, 'center'); tx(b, x + w / 2, y + 12 * f, 650, 16 * f, col, 'center'); ln([[x, y], [x + w, y]], col, 1.5); return w + 8; }
+    function sum(j, v, n1, d1, n2, d2, res, col) { var x = P[j].x0 - (TALL ? 36 : 48), y = P[j].y1 + 74 * f; x += tx(v + ' = ', x, y, 700, 17 * f, INK) + 2; x += frac(x, y, n1, d1, INK); x += tx('= ', x, y, 700, 17 * f, INK) + 3; x += frac(x, y, n2, d2, INK); if (pr > .3) { x += tx('= ', x, y, 700, 17 * f, INK) + 3; tx(res, x, y, 800, 19 * f, col); } }
+    var mn = function (v, d) { return v.toFixed(d).replace('-', '−'); };
+    if (st === 0) tx('press Run the race', P[0].x0 - (TALL ? 36 : 48), P[0].y1 + 68 * f, 650, 16 * f, MUT); else tx(g < N ? g + ' of 10 times recorded' : 'ten positions, ten times: all that was measured', P[0].x0 - (TALL ? 36 : 48), P[0].y1 + 68 * f, 650, 16 * f, BLUE);
+    if (vk) sum(1, 'v', 'Δd', 'Δt', 10 * vk + ' − ' + (10 * vk - 10), T[vk].toFixed(2) + ' − ' + (vk > 1 ? T[vk - 1].toFixed(2) : '0'), V[vk].toFixed(2) + ' m/s', ACC);
+    if (ak) sum(2, 'a', 'Δv', 'Δt', V[ak].toFixed(2) + ' − ' + V[ak - 1].toFixed(2), M[ak].toFixed(2) + ' − ' + M[ak - 1].toFixed(2), mn(A[ak], 2) + ' m/s²', VIO);
     c.restore();
   }
 
-  function END() { return show === 'all' ? TMAX : focusRunner().time; }
-
-  function draw() {
-    ax.clear();
-    card = getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || PLATE;
-    var f = focusRunner(), d = runD(f, t), v = runV(f, t), a = runA(f, t), B = RUNNERS[0], real = visible(B) && B.measured;
-    function past(q) { return q[0] <= t + 0.001; }
-    panel(0, runD, 0, 104, [0, 50, 100], 'distance (m)');
-    if (real) ax.dots(B.splits.map(function (tt, k) { return [tt, SPLIT_D[k]]; }).filter(past), { color: INK, r: 4.6 });
-    head(runD); tag(f.measured ? 'measured' : 'modelled', '', f.measured, false, false, Math.min(100, d).toFixed(1) + ' m');
-    panel(1, runV, 0, 14, [0, 4, 8, 12], 'speed (m/s)');
-    if (real) ax.dots(segSpeeds(B).filter(past), { color: INK, r: 4.6 });
-    head(runV); tag('calculated', 'Δd / Δt', false, true, true, v.toFixed(2) + ' m/s');
-    panel(2, runA, -1, 11, [0, 4, 8], 'accel (m/s²)');
-    if (real) ax.dots(segAccels(B).filter(past), { color: INK, r: 4.6 });
-    head(runA); tag('calculated', 'Δv / Δt', false, true, false, a.toFixed(2) + ' m/s²');
-    ax.pt = P[0].pt; ax.pb = P[0].pb;
-
-    /* the ten split times, and the two columns worked out from them */
-    var sp = segSpeeds(B), ac = segAccels(B), k, rows = '';
-    for (k = 0; k < B.splits.length; k++) {
-      var tk = B.splits[k];
-      var cls = t >= tk ? (t < (B.splits[k + 1] || 1e9) ? ' class="now"' : '') : ' class="off"';
-      rows += '<tr' + cls + '><td>' + SPLIT_D[k] + '</td><td class="m">' + tk.toFixed(2) + '</td><td class="c">' +
-        sp[k][1].toFixed(2) + '</td><td>' + (k ? ac[k - 1][1].toFixed(2).replace('-', '−') : '–') + '</td></tr>';
-    }
-    tab.innerHTML =
-      '<table><thead><tr class="g"><th colspan="2"><span class="tg on">measured</span></th>' +
-      '<th colspan="2"><span class="tg">calculated</span></th></tr>' +
-      '<tr><th>distance<i>m</i></th><th class="m">time<i>s</i></th><th class="c">speed<i>m/s</i></th><th>accel<i>m/s²</i></th></tr></thead>' +
-      '<tbody>' + rows + '</tbody></table>' +
-      '<p class="isp-n">Bolt’s 10 m splits, Berlin 2009.' +
-      (show === 'bolt' ? '' : ' Dashed: modelled from the official finish and reaction time.') + '</p>';
-  }
-
-  var seg = el('div', 'iseg');
-  RUNNERS.map(function (r) { return [r.key, r.name + ' ' + r.time.toFixed(2)]; }).concat([['all', 'All three']]).forEach(function (pair) {
-    var btn = el('button', 'iseg-b' + (pair[0] === show ? ' on' : ''), pair[1]);
-    btn.addEventListener('click', function () {
-      show = pair[0];
-      if (!playing && t > END()) s1.set(END());
-      Array.prototype.forEach.call(seg.children, function (x) { x.classList.remove('on'); });
-      btn.classList.add('on'); draw();
-    });
-    seg.appendChild(btn);
-  });
-  u.ctl.appendChild(seg);
-  var s1 = slider(u.ctl, 'Time', 0, TMAX, 0.01, t,
-    function (v) { return v.toFixed(2) + ' s'; }, function (v) { t = v; draw(); });
-  var b = playBtn(u.ctl, '▶ Run the race');
-  b.addEventListener('click', function () {
-    playing = !playing; b.textContent = playing ? '❚❚ Pause' : '▶ Run the race';
-    if (playing) { if (t >= END() - 0.005) { t = 0; s1.set(0); } last = 0; raf = requestAnimationFrame(loop); }
-    else cancelAnimationFrame(raf);
-  });
+  var row = el('div', 'iseg isp3'), BT = ['▶ Run the race', 'Velocity, step by step', 'Acceleration, step by step'].map(function (t, j) { var b = el('button', 'iseg-b', t); b.addEventListener('click', function () { st = lit = j + 1; clk = 0; done = false; playing = true; last = 0; face(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }); row.appendChild(b); return b; });
+  u.ctl.appendChild(row); if (TALL) u.stage.parentNode.insertBefore(u.ctl, u.stage);      /* on a phone the buttons stand right above the track */
+  if (!TALL) { u.ctl.style.cssText = 'display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4em 2em;align-items:center;max-width:none'; }
+  var s1 = slider(u.ctl, 'Interval', 1, N, 1, sel, function (v) { return (10 * v - 10) + ' to ' + 10 * v + ' m'; }, function (v) { if (!s1) return; sel = st === 3 ? Math.max(2, v) : v; if (sel !== v) s1.quiet(sel); if (st > 1) { halt(); done = true; } draw(); });
+  function face() { BT.forEach(function (b, j) { b.classList.toggle('on', j + 1 === lit); }); s1.row.style.visibility = st > 1 ? 'visible' : 'hidden'; }
+  function halt() { playing = false; cancelAnimationFrame(raf); }
   function loop(ts) {
-    if (!last) last = ts;
-    t = Math.min(END(), t + (ts - last) / 1000 * 0.8);
-    last = ts; s1.input.value = t; s1.sync();
-    if (t >= END()) { playing = false; b.textContent = '↻ Run again'; return; }
-    raf = requestAnimationFrame(loop);
+    if (!last) last = ts; clk += Math.min(.1, (ts - last) / 1000); last = ts;
+    if (clk >= total()) { done = true; halt(); if (st === 1) { st = 3; sel = N; } else sel = 2; s1.quiet(sel); face(); draw(); return; }      /* after the race the slider goes through the intervals */
+    if (st > 1) s1.quiet(step()[0]); draw(); raf = requestAnimationFrame(loop);
   }
-  node._stop = function () { playing = false; cancelAnimationFrame(raf); b.textContent = '▶ Run the race'; };
+  node._stop = function () { if (playing) { done = true; if (st === 1) { st = 0; } } halt(); face(); draw(); };
   node._draw = draw;
-  draw();
+  s1.row.lastChild.style.whiteSpace = 'nowrap'; if (!TALL) s1.row.style.gridTemplateColumns = 'auto minmax(0,1fr) 6.6em'; s1.quiet(sel); face(); draw();
 };
 
-/* --- 17. displacement → velocity → acceleration, all by slope --- */
+/* what the two sprint slides further on draw with */
+var GATE_T = [0].concat(RUNNERS[0].splits), GATE_V = GATE_T.map(function (q, i) { return i ? 10 / (q - GATE_T[i - 1]) : 0; });
+function pen(c) {
+  var o = { f: function (w, q) { c.font = w + ' ' + q + 'px Inter,ui-sans-serif,system-ui,sans-serif'; },
+    tx: function (t, x, y, w, q, col, al) { o.f(w, q); c.fillStyle = col; c.textAlign = al || 'left'; c.textBaseline = 'middle'; c.fillText(t, x, y); return c.measureText(t).width; },
+    ln: function (L, col, w, dash) { c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); c.beginPath(); L.forEach(function (q, j) { c[j ? 'lineTo' : 'moveTo'](q[0], q[1]); }); c.stroke(); c.setLineDash([]); },
+    dot: function (x, y, q, col, ring) { c.beginPath(); c.arc(x, y, q, 0, 7); if (ring) { c.strokeStyle = col; c.lineWidth = 2.4; c.stroke(); } else { c.fillStyle = col; c.fill(); } },
+    frac: function (x, y, a, b, q, col) { o.f(650, q); var w = Math.max(c.measureText(a).width, c.measureText(b).width) + 8; o.tx(a, x + w / 2, y - q * .72, 650, q, col, 'center'); o.tx(b, x + w / 2, y + q * .78, 650, q, col, 'center'); o.ln([[x, y], [x + w, y]], col, 1.8); return w + 8; } };
+  return o;
+}
+/* steps through 0..n by itself while its slide is on, until a slider is touched */
+function stepper(node, n, ms, hold, show) {
+  var k = 0, timer = null; function next() { timer = setTimeout(function () { k = k >= n ? 0 : k + 1; show(k); next(); }, k >= n ? hold : ms(k)); }
+  node._start = function () { clearTimeout(timer); if (/print-pdf/i.test(location.search)) return; k = 0; show(0); next(); };
+  node._stop = function () { clearTimeout(timer); timer = null; };
+}
+
+/* --- the finite difference equation, with the timing gates put into it --- */
+W.fdSprint = function (node) {
+  var TALL = !!window.DECK_PORTRAIT, u = build(node), W_ = TALL ? 400 : 1500, H_ = TALL ? 560 : 330, ax = new Axes(u.cv, { w: W_, h: H_, padl: 0, padr: 0, padt: 0, padb: 0, xmin: 0, xmax: W_, ymin: H_, ymax: 0 });
+  var i = 2;
+  function draw() {
+    var c = ax.c, o = pen(c), q, x, y; ax.clear(); c.save(); c.lineJoin = c.lineCap = 'round';
+    if (TALL) {                                    /* a table with one row for each gate */
+      var X = [34, 116, 206, 322], R = 33, Y = function (j) { return 50 + j * R; };
+      o.tx('i', X[0], 18, 750, 16, INK, 'center'); o.tx('d (m)', X[1], 18, 750, 16, BLUE, 'center'); o.tx('t (s)', X[2], 18, 750, 16, BLUE, 'center'); o.tx('v (m/s)', X[3], 18, 750, 16, ACC, 'center');
+      c.fillStyle = ACC; c.globalAlpha = .15; c.fillRect(4, Y(i) - R / 2, 250, 2 * R); c.globalAlpha = 1;
+      for (q = 0; q <= 10; q++) { var on = q === i || q === i + 1; o.ln([[4, Y(q) + R / 2], [254, Y(q) + R / 2]], GRID, 1); o.tx(String(q), X[0], Y(q), 650, 16, on ? INK : MUT, 'center'); o.tx(String(10 * q), X[1], Y(q), on ? 800 : 600, 16, on ? ACC : INK, 'center'); o.tx(GATE_T[q].toFixed(2), X[2], Y(q), on ? 800 : 600, 16, on ? ACC : INK, 'center');
+        if (q < 10 && q <= i) { y = Y(q) + R / 2; o.ln([[260, y - 12], [270, y - 12], [270, y + 12], [260, y + 12]], ACC, q === i ? 2.6 : 1.4); o.tx(GATE_V[q + 1].toFixed(2), X[3], y, q === i ? 850 : 650, q === i ? 19 : 16, ACC, 'center'); } }
+      y = 458; x = 6;
+    } else {                                       /* one column for each gate */
+      var x0 = 138, dx = 130, Xc = function (j) { return x0 + 20 + j * dx; };
+      o.tx('i', 60, 24, 750, 21, INK, 'center'); o.tx('d (m)', 60, 66, 750, 21, BLUE, 'center'); o.tx('t (s)', 60, 108, 750, 21, BLUE, 'center'); o.tx('v (m/s)', 60, 176, 750, 21, ACC, 'center');
+      c.fillStyle = ACC; c.globalAlpha = .15; c.beginPath(); c.roundRect(Xc(i) - 56, 44, dx + 112, 86, 10); c.fill(); c.globalAlpha = 1;
+      for (q = 0; q <= 10; q++) { var on2 = q === i || q === i + 1; o.tx(String(q), Xc(q), 24, 650, 21, on2 ? INK : MUT, 'center'); o.tx(String(10 * q), Xc(q), 66, on2 ? 800 : 600, 22, on2 ? ACC : INK, 'center'); o.tx(GATE_T[q].toFixed(2), Xc(q), 108, on2 ? 800 : 600, 22, on2 ? ACC : INK, 'center');
+        if (q < 10 && q <= i) { x = Xc(q) + dx / 2; o.ln([[Xc(q) + 8, 136], [Xc(q) + 8, 147], [Xc(q) + dx - 8, 147], [Xc(q) + dx - 8, 136]], ACC, q === i ? 3 : 1.5); o.tx(GATE_V[q + 1].toFixed(2), x, 176, q === i ? 850 : 650, q === i ? 28 : 22, ACC, 'center'); } }
+      y = 270; x = 120;
+    }
+    /* the equation with the two gates in it */
+    var z = TALL ? 17 : 27, sub = function (b, e, col) { x += o.tx(b, x, y, 750, z, col) + 1; x += o.tx(e, x, y + z * .32, 700, z * .68, col) + 6; }, eq = function () { x += o.tx('=', x, y, 700, z, INK) + 9; };
+    sub('v', String(i), ACC); eq(); x += o.frac(x, y, '' + (10 * i + 10) + ' − ' + 10 * i, GATE_T[i + 1].toFixed(2) + ' − ' + GATE_T[i].toFixed(2), z, INK); eq(); x += o.tx(GATE_V[i + 1].toFixed(2) + ' m/s', x, y, 850, z * 1.15, ACC) + 40;
+    if (TALL) { x = 6; y += 62; }
+    o.tx('gate ' + i + ' to gate ' + (i + 1) + (i ? '' : ' (0 is the start)'), x, y, 600, TALL ? 16 : 22, MUT);
+    c.restore();
+  }
+  var s1 = slider(u.ctl, 'i', 0, 9, 1, i, function (v) { return String(v); }, function (v) { if (!s1) return; node._stop(); i = v; draw(); });
+  stepper(node, 9, function (k) { return k < 2 ? 2600 : 1500; }, 3500, function (k) { i = k; s1.quiet(k); draw(); });
+  node._draw = draw; s1.quiet(i); draw();
+};
+
+/* --- the sprint integrated: velocity times time for each interval, added up --- */
+W.sprintBack = function (node) {
+  var TALL = !!window.DECK_PORTRAIT, PRINT = /print-pdf/i.test(location.search), u = build(node), W_ = TALL ? 400 : 1500, H_ = TALL ? 800 : 440, ax = new Axes(u.cv, { w: W_, h: H_, padl: 0, padr: 0, padt: 0, padb: 0, xmin: 0, xmax: W_, ymin: H_, ymax: 0 });
+  var k = 3;
+  function draw() {
+    var c = ax.c, o = pen(c), z = TALL ? 16 : 20, i, P = TALL ? [{ x0: 42, x1: 394, y0: 40, y1: 270 }, { x0: 42, x1: 394, y0: 440, y1: 660 }] : [{ x0: 70, x1: 690, y0: 44, y1: 304 }, { x0: 850, x1: 1470, y0: 44, y1: 304 }];
+    ax.clear(); c.save(); c.lineJoin = c.lineCap = 'round';
+    var R = [[14, [0, 4, 8, 12], 'velocity (m/s)'], [108, [0, 20, 40, 60, 80, 100], 'position (m)']];
+    function X(j, t) { return P[j].x0 + (P[j].x1 - P[j].x0) * t / 10; } function Y(j, v) { return P[j].y1 - v / R[j][0] * (P[j].y1 - P[j].y0); }
+    [0, 1].forEach(function (j) { var p = P[j]; c.fillStyle = FILL; c.globalAlpha = .55; c.fillRect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0); c.globalAlpha = 1; o.tx(R[j][2], p.x0 - (TALL ? 38 : 60), p.y0 - 20, 750, z, INK);
+      R[j][1].forEach(function (v) { o.ln([[p.x0, Y(j, v)], [p.x1, Y(j, v)]], v ? GRID : MUT, v ? 1 : 1.8); o.tx(String(v), p.x0 - 8, Y(j, v), 600, z - 1, MUT, 'right'); }); [0, 2, 4, 6, 8, 10].forEach(function (v) { o.tx(String(v), X(j, v), p.y1 + z, 600, z - 1, MUT, 'center'); }); o.tx('time (s)', (p.x0 + p.x1) / 2, p.y1 + z * 2.3, 650, z, INK, 'center'); });
+    for (i = 1; i <= 10; i++) { var xa = X(0, GATE_T[i - 1]), xb = X(0, GATE_T[i]), y = Y(0, GATE_V[i]), on = i <= k, now = i === k; if (on) { c.fillStyle = now ? ACC : BLUE; c.globalAlpha = now ? .42 : .22; c.fillRect(xa, y, xb - xa, Y(0, 0) - y); c.globalAlpha = 1; o.ln([[xa, Y(0, 0)], [xa, y], [xb, y], [xb, Y(0, 0)]], now ? ACC : BLUE, 1.6); if (!TALL || i === 1 || i === k) o.tx(TALL ? '10' : '10 m', (xa + xb) / 2, Y(0, i === 1 ? 2 : 5), 750, TALL ? 15 : 18, now ? ACC : BLUE, 'center'); } o.ln([[xa + 1, y], [xb - 1, y]], ACC, 4); }
+    for (i = 1; i <= 10; i++) o.dot(X(1, GATE_T[i]), Y(1, 10 * i), TALL ? 6 : 9, MUT, true);
+    var L = [[X(1, 0), Y(1, 0)]]; for (i = 1; i <= k; i++) L.push([X(1, GATE_T[i]), Y(1, 10 * i)]); if (k) o.ln(L, BLUE, 3); L.forEach(function (q, j) { o.dot(q[0], q[1], TALL ? 5 : 7, j === k && k ? ACC : BLUE); });
+    if (k) { var a = [X(1, GATE_T[k - 1]), Y(1, 10 * k - 10)], b = [X(1, GATE_T[k]), Y(1, 10 * k)]; o.ln([a, [b[0], a[1]], b], ACC, 2, [5, 4]); }
+    o.dot(P[1].x1 - (TALL ? 176 : 236), P[1].y1 - (TALL ? 18 : 24), TALL ? 6 : 9, MUT, true); o.tx('the timing gates', P[1].x1 - (TALL ? 162 : 218), P[1].y1 - (TALL ? 17 : 23), 600, z, MUT);
+    var y1 = TALL ? 346 : 396, y2 = TALL ? 736 : 396, q = z * 1.25, x = P[0].x0 - (TALL ? 38 : 60);
+    if (k) { x += o.tx('v × Δt = ', x, y1, 700, q, INK); x += o.tx(GATE_V[k].toFixed(2) + ' × ' + (GATE_T[k] - GATE_T[k - 1]).toFixed(2) + ' = ', x, y1, 700, q, INK); o.tx('10.0 m', x, y1, 850, q * 1.1, ACC);
+      x = P[1].x0 - (TALL ? 38 : 60); x += o.tx((10 * k - 10) + ' + ', x, y2, 700, q, INK); x += o.tx('10', x, y2, 850, q, ACC); o.tx(' = ' + 10 * k + ' m' + (k === 10 ? ', the whole race' : ''), x, y2, 800, q, INK); }
+    else o.tx('add the strips one at a time', x, y1, 650, q, MUT);
+    c.restore();
+  }
+  var s1 = slider(u.ctl, 'Strips added', 0, 10, 1, k, function (v) { return String(v); }, function (v) { if (!s1) return; node._stop(); k = v; draw(); });
+  stepper(node, 10, function (j) { return j < 3 ? 1900 : 1000; }, 4500, function (j) { k = j; s1.quiet(j); draw(); });
+  if (PRINT) k = 10; node._draw = draw; s1.quiet(k); draw();
+};
+
+/* --- 17. displacement → velocity → acceleration, by the slope between two points --- */
 W.tripleSlope = function (node) {
   var TALL = !!window.DECK_PORTRAIT;
   var u = build(node), wrap = u.cv.parentNode.parentNode, col = el('div', 'i3-side');
@@ -1753,70 +1828,57 @@ W.tripleSlope = function (node) {
   col.appendChild(side); col.appendChild(u.ctl); wrap.appendChild(col);
 
   var ax = new Axes(u.cv, { w: 700, h: TALL ? 460 : 446, padl: 66, xmin: 0, xmax: 6.3, ymin: 0, ymax: 36 });
-  var t = 1.4, playing = false, raf, dir = 1;
+  var t = 0.4, playing = false, raf, dir = 1;
   var TOP = 8, BOT = 46, GAP = 16, PH = (ax.H - TOP - BOT - 2 * GAP) / 3;
   var P = [0, 1, 2].map(function (i) { var pt = TOP + i * (PH + GAP); return { pt: pt, pb: ax.H - pt - PH }; });
 
-  function panel(i, f, slope, lo, hi, ticks, label, col, showTan) {
+  var DT = 1;                                          /* the two points are 1 s apart */
+  function panel(i, f, lo, hi, ticks, label, col, chord) {
     ax.setRange(0, 6.3, lo, hi); ax.pt = P[i].pt; ax.pb = P[i].pb;
     ax.frame({ grid: true, zero: true, xticks: [0, 1, 2, 3, 4, 5, 6], yticks: ticks,
       xfmt: i < 2 ? function () { return ''; } : null,
       xlabel: i === 2 ? 'time (s)' : null, ylabel: label, ysize: 15 });
-    ax.fn(f, { from: 0, to: 6, color: col, width: 3 });
-    if (showTan) {
-      var m = slope(t), y = f(t);
-      ax.fn(function (x) { return y + m * (x - t); },
-        { from: Math.max(0, t - 1.0), to: Math.min(6.3, t + 1.0), color: ACC, width: 2.6 });
+    ax.fn(f, { from: 0, to: 6, color: col, width: 2.6 });
+    if (chord) {
+      var a = [t, f(t)], b = [t + DT, f(t + DT)];
+      ax.poly([a, [b[0], a[1]], b], { color: chord, width: 1.6, dash: [4, 4] });
+      ax.poly([a, b], { color: chord, width: 4.4 }); ax.dots([a, b], { color: chord, r: 6.5 });
     }
-    ax.dots([[t, f(t)]], { color: ACC, r: 6.5 });
-    return ax.Y(f(t));
   }
+  /* the average over the interval is one number, so it is a flat piece */
+  function flat(v, col) { ax.poly([[t, v], [t + DT, v]], { color: col, width: 7 }); return ax.Y(v); }
+  function n2(v) { return v.toFixed(2).replace('-', '−'); }
 
   function draw() {
-    var c = ax.c;
+    var c = ax.c, d1 = D(t), d2 = D(t + DT), v1 = V(t), v2 = V(t + DT), va = (d2 - d1) / DT, aa = (v2 - v1) / DT, m = t + DT / 2;
     ax.clear();
-    var y0 = panel(0, D, V, -2, 36, [0, 16, 32], 'd (m)', INK, true);
-    var y1 = panel(1, V, A, -40, 16, [-36, -12, 12], 'v (m/s)', BLUE, true);
-    /* The acceleration panel gets a red tangent too, so the marker sits in front
-       of the green line instead of under it. Its slope is da/dt = −6: a(t) is
-       −6t + 12, a straight line, NOT a constant — so the tangent lies along the
-       acceleration graph itself rather than lying flat across it. */
-    var y2 = panel(2, A, function () { return -6; }, -26, 16, [-24, 0, 12], 'a (m/s²)', GRN, true);
-
-    /* arrows carrying each slope down to the next panel */
-    c.save(); c.strokeStyle = ACC; c.lineWidth = 1.6; c.setLineDash([5, 4]);
-    [[y0, y1], [y1, y2]].forEach(function (pair) {
-      c.beginPath(); c.moveTo(ax.X(t), pair[0] + 8); c.lineTo(ax.X(t), pair[1] - 10); c.stroke();
-      c.setLineDash([]);
-      c.fillStyle = ACC; c.beginPath();
-      c.moveTo(ax.X(t), pair[1] - 4);
-      c.lineTo(ax.X(t) - 4.6, pair[1] - 12);
-      c.lineTo(ax.X(t) + 4.6, pair[1] - 12);
-      c.closePath(); c.fill();
-      c.setLineDash([5, 4]);
-    });
+    panel(0, D, -2, 36, [0, 16, 32], 'd (m)', INK, ACC); var y0 = ax.Y((d1 + d2) / 2);
+    panel(1, V, -40, 16, [-36, -12, 12], 'v (m/s)', BLUE, VIO); var y1 = flat(va, ACC), y1b = ax.Y((v1 + v2) / 2);
+    panel(2, A, -26, 16, [-24, 0, 12], 'a (m/s²)', GRN, null); var y2 = flat(aa, VIO);
+    /* arrows carrying each slope down to the next graph */
+    c.save(); c.lineWidth = 1.8;
+    [[y0, y1, ACC, -5], [y1b, y2, VIO, 5]].forEach(function (q) { var x = ax.X(m) + q[3]; if (q[1] - q[0] < 26) return;
+      c.strokeStyle = c.fillStyle = q[2]; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x, q[0] + 10); c.lineTo(x, q[1] - 14); c.stroke(); c.setLineDash([]);
+      c.beginPath(); c.moveTo(x, q[1] - 5); c.lineTo(x - 5, q[1] - 15); c.lineTo(x + 5, q[1] - 15); c.closePath(); c.fill(); });
     c.restore();
     ax.pt = P[0].pt; ax.pb = P[0].pb;
 
+    function fr(a, b) { return '<span class="fr"><span>' + a + '</span><span class="dn">' + b + '</span></span>'; }
+    function par(v) { return v < 0 ? '(' + n2(v) + ')' : n2(v); }
+    var tt = n2(t + DT) + ' − ' + n2(t);
     side.innerHTML =
-      '<div class="icalc-h">at <span class="v">t = ' + t.toFixed(2) + ' s</span></div>' +
+      '<div class="icalc-h">from <span class="v">t = ' + n2(t) + ' s</span> to <span class="v">' + n2(t + DT) + ' s</span></div>' +
       '<div class="icalc-work">' +
-        '<div class="icalc-t">slope of the displacement graph</div>' +
-        '<div class="icalc-eq">v = <span class="fr"><span>Δd</span><span class="dn">Δt</span></span>' +
-        ' = <b>' + V(t).toFixed(2) + '</b> m/s</div>' +
-        '<div class="icalc-t" style="margin-top:.5em">slope of the velocity graph</div>' +
-        '<div class="icalc-eq">a = <span class="fr"><span>Δv</span><span class="dn">Δt</span></span>' +
-        ' = <b>' + A(t).toFixed(2) + '</b> m/s²</div>' +
-      '</div>' +
-      '<div class="icalc-vals">' +
-        '<div><span>d</span><b>' + D(t).toFixed(2) + ' m</b></div>' +
-        '<div><span>v</span><b>' + V(t).toFixed(2) + ' m/s</b></div>' +
-        '<div><span>a</span><b>' + A(t).toFixed(2) + ' m/s²</b></div>' +
+        '<div class="icalc-t">slope of the displacement graph: average velocity</div>' +
+        '<div class="icalc-eq">v = ' + fr('Δd', 'Δt') + ' = ' + fr(n2(d2) + ' − ' + par(d1), tt) + '</div>' +
+        '<div class="icalc-eq">= <b>' + n2(va) + '</b> m/s</div>' +
+        '<div class="icalc-t" style="margin-top:.6em">slope of the velocity graph: average acceleration</div>' +
+        '<div class="icalc-eq">a = ' + fr('Δv', 'Δt') + ' = ' + fr(n2(v2) + ' − ' + par(v1), tt) + '</div>' +
+        '<div class="icalc-eq">= <b style="color:' + VIO + '">' + n2(aa) + '</b> m/s²</div>' +
       '</div>';
-
   }
 
-  var s1 = slider(u.ctl, 'Time', 0, 6, 0.02, t, function (v) { return v.toFixed(2) + ' s'; },
+  var s1 = slider(u.ctl, 'First point', 0, 5, 0.02, t, function (v) { return v.toFixed(2) + ' s'; },
     function (v) { t = v; draw(); });
   var b = playBtn(u.ctl, '▶ Sweep');
   b.addEventListener('click', function () {
@@ -1824,7 +1886,7 @@ W.tripleSlope = function (node) {
     if (playing) loop(); else cancelAnimationFrame(raf);
   });
   function loop() {
-    t += dir * 0.022; if (t >= 6) { t = 6; dir = -1; } if (t <= 0) { t = 0; dir = 1; }
+    t += dir * 0.016; if (t >= 5) { t = 5; dir = -1; } if (t <= 0) { t = 0; dir = 1; }
     s1.input.value = t; s1.sync();
     raf = requestAnimationFrame(loop);
   }
@@ -3501,6 +3563,7 @@ function poseSag(c, J, S, o) {
   if (o.tall) Sk = S * o.tall / (B.com[1] - bl + z0); if (o.com) return guy(c, 'stand', 0, o.com[0] - f * B.com[0] * Sk, o.com[1] + B.com[1] * Sk, Sk, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1], flip: f < 0, alpha: o.alpha, shirt: o.shirt });
   return guy(c, 'stand', 0, f * ht[0] * S - f * hb[0] * Sk, -fl * S + (bl - z0) * Sk, Sk, { who: W, add: ad, ri: [1, 0, 0], up: [0, 0, 1], flip: f < 0, alpha: o.alpha, shirt: o.shirt });
 }
+function light() { return document.documentElement.getAttribute('data-theme') === 'light'; }
 function castOf_(n) { return window.CAST[n] || 'mateo'; }
 /* pictures that do not change while something else moves: drawn once, then copied */
 function keep3(c, store, key, x, y, w, h, alpha, fn) {
@@ -3730,6 +3793,7 @@ var MAP = {
   'squat-start': W.squatStart, 'squat-both': W.squatBoth,
   vkin: W.vkin,
   video: W.video,
+  'fd-sprint': W.fdSprint, 'sprint-back': W.sprintBack, 'cum-vel': W.cumVel,
   sprint: W.sprint, 'triple-slope': W.tripleSlope,
   'tangent-zoom': W.tangentZoom, 'slope-transfer': W.slopeTransfer,
   'series-reveal': W.seriesReveal,

@@ -1375,15 +1375,14 @@ D.register('samplehold', function (node, d) {
 D.register('hysteresis', function (node, d) {
   var u = build(node);
   var TALL = D.portrait();
-  var CW = TALL ? 470 : 1140, CH = TALL ? 520 : 348;
-  var PL = 54, PR = 18, PT = 12, PB = 40;
-  var ax = new Axes(u.cv, { w: CW, h: CH, padl: PL, padr: PR, padt: PT, padb: PB,
-                            fluid: false, xmin: 0, xmax: 100, ymin: 3, ymax: 10 });
+  var CW = TALL ? 470 : 1560, CH = TALL ? 706 : 372;
+  var ax = new Axes(u.cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0, fluid: false, xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
   var out = readout(u.ctl);
   var h = 0.7, playing = false, raf = null, ph = 0;   /* ph 0..2 : up then down */
   var CYCLE = 4.6;                                    /* seconds for load + unload */
-  var TW = 9.2;                                       /* seconds of time window */
-  var trace = [], clock = 0, t0 = 0;
+  var TW = 6.9;                                       /* seconds of time window */
+  var trace = [], clock = 0, t0 = 0;                  /* trace: [time, phase] */
+  var PRINT = /print-pdf/i.test(location.search);
 
   function up(f)   { return 3.5 + 0.06 * f - h * 0.55 * Math.sin(Math.PI * f / 100); }
   function down(f) { return 3.5 + 0.06 * f + h * 0.55 * Math.sin(Math.PI * f / 100); }
@@ -1393,98 +1392,96 @@ D.register('hysteresis', function (node, d) {
      "loading" and "unloading" are still exactly the two halves. */
   function forceAt(p) { return 100 * Math.pow(Math.sin(Math.PI * p / 2), 2); }
   function voltAt(p)  { return p <= 1 ? up(forceAt(p)) : down(forceAt(p)); }
+  var FT = function (w, z) { return w + ' ' + z + 'px Inter,ui-sans-serif,system-ui,sans-serif'; };
 
-  /* three bands: force against time, voltage against time, and the loop the
-     two of them trace out when you plot one against the other */
-  function band(which) {
-    if (TALL) {
-      var hA = (CH - PT - PB - 96) / 3;
-      ax.pl = PL; ax.pr = PR;
-      var k = which === 'force' ? 0 : (which === 'volt' ? 1 : 2);
-      ax.pt = PT + k * (hA + 48);
-      ax.pb = CH - (ax.pt + hA);
-    } else {
-      var halfW = (CW - PL - PR - 86) / 2;
-      if (which === 'loop') {
-        ax.pl = PL + halfW + 86; ax.pr = PR; ax.pt = PT; ax.pb = PB;
-      } else {
-        var hB = (CH - PT - PB - 44) / 2;
-        ax.pl = PL; ax.pr = CW - (PL + halfW);
-        ax.pt = PT + (which === 'force' ? 0 : hB + 44);
-        ax.pb = CH - (ax.pt + hB);
-      }
-    }
-  }
-
+  /* Force and voltage share ONE time graph. The two axes are lined up with the
+     straight calibration (V = 0.06 F + 3.5), so with no hysteresis the voltage lies
+     exactly on the force and any gap between them IS the hysteresis. The loop
+     beside it uses the same voltage axis at the same height. */
   function draw() {
-    var K = C(), i;
-    ax.clear();
+    var c = ax.c, K = C(), z = TALL ? 18 : 19, FC = K.VIO;
+    var A = TALL ? { l: 46, r: 420, t: 88, b: 336 } : { l: 56, r: 960, t: 36, b: CH - 52 };
+    var B = TALL ? { l: 46, r: 458, t: 400, b: 654 } : { l: 1056, r: 1544, t: 36, b: CH - 52 };
+    var F0 = -5, F1 = 108;
+    function YF(b, f) { return b.b - (f - F0) / (F1 - F0) * (b.b - b.t); }
+    function YV(b, v) { return YF(b, (v - 3.5) / 0.06); }
+    function R2(v) { return Math.round(v * 100 + 1e-6) / 100; }
+    ax.clear(); c.save(); c.lineJoin = c.lineCap = 'round'; c.textBaseline = 'middle';
+    [A, B].forEach(function (b) {
+      c.fillStyle = K.FILL0; c.fillRect(b.l, b.t, b.r - b.l, b.b - b.t);
+      [0, 25, 50, 75, 100].forEach(function (f) { c.strokeStyle = K.GRID; c.lineWidth = 1; c.beginPath(); c.moveTo(b.l, YF(b, f)); c.lineTo(b.r, YF(b, f)); c.stroke(); });
+    });
+    c.font = FT(650, z);
+    [0, 25, 50, 75, 100].forEach(function (f) {
+      var v = (3.5 + 0.06 * f).toFixed(1);
+      c.fillStyle = FC; c.textAlign = 'right'; c.fillText(f, A.l - 8, YF(A, f));
+      c.fillStyle = K.INK; c.textAlign = 'left'; c.fillText(v, A.r + 9, YF(A, f));
+      if (TALL) { c.textAlign = 'right'; c.fillText(v, B.l - 8, YF(B, f)); }
+      c.fillStyle = FC; c.textAlign = f === 100 && !TALL ? 'center' : 'center'; c.fillText(f, B.l + 14 + (B.r - B.l - 34) * f / 100, B.b + 16);
+    });
+    /* axis names above the axes */
+    c.font = FT(700, z); c.fillStyle = FC; c.textAlign = 'left'; c.fillText('force (N)', TALL ? 4 : 10, TALL ? 72 : 14);
+    c.fillStyle = K.INK; if (TALL) { c.textAlign = 'right'; c.fillText('voltage (V)', CW - 4, 72); c.textAlign = 'left'; c.fillText('voltage (V)', 4, 384); } else { c.textAlign = 'center'; c.fillText('voltage (V)', (A.r + B.l) / 2, 14); }
+    c.font = FT(700, z); c.textAlign = 'center'; c.fillStyle = K.INK; c.fillText('time', (A.l + A.r) / 2, A.b + (TALL ? 17 : 19)); c.fillStyle = FC; c.fillText('force (N)', (B.l + B.r) / 2, B.b + (TALL ? 38 : 39));
+
+    /* what each line is */
+    var kx = TALL ? 4 : 200, ky = 14;
+    [['force', FC, [7, 6]], ['voltage, loading', K.BLUE, []], ['voltage, unloading', K.ACC, []]].forEach(function (q, k) {
+      if (TALL && k === 1) { kx = 4; ky = 42; }
+      c.font = FT(700, TALL ? 17 : 19); c.strokeStyle = c.fillStyle = q[1]; c.lineWidth = 3.4; c.setLineDash(q[2]); c.beginPath(); c.moveTo(kx + 2, ky); c.lineTo(kx + 28, ky); c.stroke(); c.setLineDash([]);
+      c.textAlign = 'left'; c.fillText(q[0], kx + 36, ky); kx += c.measureText(q[0]).width + (TALL ? 50 : 72);
+    });
+
+    /* both signals against time */
     var tEnd = Math.max(clock, TW), tStart = tEnd - TW;
-    var seen = trace.filter(function (q) { return q[0] >= tStart; });
+    function X(t) { return A.l + (t - tStart) / TW * (A.r - A.l); }
+    var runs = [], cur = null;
+    trace.forEach(function (q) { var dir = q[1] <= 1; if (!cur || cur.dir !== dir) { var last = cur && cur.pts[cur.pts.length - 1]; cur = { dir: dir, pts: last ? [last] : [] }; runs.push(cur); } cur.pts.push(q); });
+    c.save(); c.beginPath(); c.rect(A.l, A.t, A.r - A.l, A.b - A.t); c.clip();
+    runs.forEach(function (r) {
+      var col = r.dir ? K.BLUE : K.ACC; c.beginPath();
+      r.pts.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](X(q[0]), YV(A, voltAt(q[1]))); });
+      c.strokeStyle = col; c.lineWidth = 3.8; c.stroke();
+      r.pts.slice().reverse().forEach(function (q) { c.lineTo(X(q[0]), YF(A, forceAt(q[1]))); }); c.closePath(); c.globalAlpha = .16; c.fillStyle = col; c.fill(); c.globalAlpha = 1;
+    });
+    c.strokeStyle = FC; c.lineWidth = 2.8; c.setLineDash([7, 6]); c.lineDashOffset = trace.length ? X(0) - X(trace[0][0]) : 0; c.beginPath();
+    trace.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](X(q[0]), YF(A, forceAt(q[1]))); }); c.stroke(); c.setLineDash([]);
+    /* the same 50 N, once on the way up and once on the way down */
+    for (var k = Math.floor(tStart / CYCLE); k <= Math.ceil(tEnd / CYCLE); k++) [0.5, 1.5].forEach(function (p) {
+      var t = (k + p / 2) * CYCLE; if (!trace.length || t > trace[trace.length - 1][0] || t < trace[0][0]) return;
+      var x = X(t), v = R2(p < 1 ? up(50) : down(50)), y = YV(A, v), y0 = YF(A, 50), col = p < 1 ? K.BLUE : K.ACC;
+      c.strokeStyle = K.INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y); c.stroke();
+      c.fillStyle = FC; c.beginPath(); c.arc(x, y0, 4.6, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, 5.6, 0, 7); c.fill();
+      c.font = FT(750, TALL ? 17 : 19); c.textAlign = 'left';
+      if (TALL) c.fillText(v.toFixed(2) + ' V', x + 9, y + (p < 1 ? 15 : -13)); else c.fillText('50 N: ' + v.toFixed(2) + ' V', x + 13, y + (p < 1 ? 17 : -13));
+    });
+    c.restore();
+    var L = trace[trace.length - 1], f = L ? forceAt(L[1]) : 0, v = L ? voltAt(L[1]) : 0, lc = L && L[1] <= 1 ? K.BLUE : K.ACC;
+    if (L) { c.fillStyle = lc; c.beginPath(); c.arc(X(L[0]), YV(A, v), 6, 0, 7); c.fill(); c.fillStyle = FC; c.beginPath(); c.arc(X(L[0]), YF(A, f), 4.6, 0, 7); c.fill(); }
 
-    /* ---- applied force against time ---- */
-    band('force');
-    ax.setRange(tStart, tEnd, 0, 112);
-    ax.frame({ grid: true, xticks: [], yticks: [0, 50, 100],
-               ylabel: 'force (N)', ysize: 11.5, ylabelx: 13,
-               yfmt: function (v) { return v.toFixed(0); } });
-    if (seen.length > 1) {
-      ax.poly(seen.map(function (q) { return [q[0], q[1]]; }), { color: K.ORG, width: 2.4 });
-      ax.dots([[seen[seen.length - 1][0], seen[seen.length - 1][1]]], { color: K.ORG, r: 4.5 });
+    /* and the loop the pair of them draws */
+    function XF(q) { return B.l + 14 + (B.r - B.l - 34) * q / 100; }
+    [[up, K.BLUE], [down, K.ACC]].forEach(function (q) { c.strokeStyle = q[1]; c.lineWidth = 3.4; c.beginPath(); for (var i = 0; i <= 60; i++) c[i ? 'lineTo' : 'moveTo'](XF(i / .6), YV(B, q[0](i / .6))); c.stroke(); });
+    c.font = FT(700, z); c.fillStyle = K.BLUE; c.textAlign = 'left'; c.fillText('loading', XF(72) + 8, YV(B, up(72)) + 18); c.fillStyle = K.ACC; c.textAlign = 'right'; c.fillText('unloading', XF(30) - 8, YV(B, down(30)) - 14);
+    var lo = YV(B, up(50)), hi = YV(B, down(50)); c.strokeStyle = K.INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(XF(50), lo); c.lineTo(XF(50), hi); c.stroke();
+    [[lo, K.BLUE], [hi, K.ACC]].forEach(function (q) { c.fillStyle = q[1]; c.beginPath(); c.arc(XF(50), q[0], 5.6, 0, 7); c.fill(); });
+    c.fillStyle = K.INK; c.textAlign = 'left'; c.fillText('Δ ' + (R2(down(50)) - R2(up(50))).toFixed(2) + ' V', XF(50) + 14, lo + 24);
+    if (L && (playing || ph > 0)) {
+      if (!TALL) { c.strokeStyle = K.MUT; c.lineWidth = 1.4; c.setLineDash([4, 5]); c.beginPath(); c.moveTo(Math.min(A.r, X(L[0]) + 8), YV(A, v)); c.lineTo(A.r, YV(A, v)); c.moveTo(A.r + 46, YV(A, v)); c.lineTo(XF(f) - 9, YV(B, v)); c.stroke(); c.setLineDash([]); }
+      c.fillStyle = lc; c.strokeStyle = K.PLATE; c.lineWidth = 2; c.beginPath(); c.arc(XF(f), YV(B, v), 8, 0, 7); c.fill(); c.stroke();
     }
+    c.restore();
 
-    /* ---- the voltage it reads back ---- */
-    band('volt');
-    ax.setRange(tStart, tEnd, 3, 10);
-    ax.frame({ grid: true, xticks: [], yticks: [4, 6, 8, 10],
-               xlabel: 'time →', ylabel: 'volts (V)', ysize: 11.5, ylabelx: 13,
-               yfmt: function (v) { return v.toFixed(0); } });
-    if (seen.length > 1) {
-      /* loading and unloading drawn in their own colours, so the two passes
-         over the SAME force are visibly different voltages */
-      var runs = [], cur = null;
-      seen.forEach(function (q) {
-        if (!cur || cur.dir !== q[3]) { cur = { dir: q[3], pts: [] }; runs.push(cur); }
-        cur.pts.push([q[0], q[2]]);
-      });
-      runs.forEach(function (r) {
-        ax.poly(r.pts, { color: r.dir ? K.BLUE : K.ACC, width: 2.4 });
-      });
-      var L = seen[seen.length - 1];
-      ax.dots([[L[0], L[2]]], { color: L[3] ? K.BLUE : K.ACC, r: 4.5 });
-    }
-
-    /* ---- and the loop the pair of them draws ---- */
-    band('loop');
-    ax.setRange(0, 100, 3, 10);
-    ax.frame({ grid: true, xticks: [0, 25, 50, 75, 100], yticks: [4, 6, 8, 10],
-      xlabel: 'force (N)', ylabel: 'voltage (V)', ysize: 12.5, ylabelx: 13,
-      yfmt: function (v) { return v.toFixed(0); } });
-    ax.fn(up,   { color: K.BLUE, width: 2.6, from: 0, to: 100 });
-    ax.fn(down, { color: K.ACC,  width: 2.6, from: 0, to: 100 });
-    ax.text('loading', 74, up(74) - 0.32, { size: 12, color: K.BLUE, base: 'top' });
-    ax.text('unloading', 26, down(26) + 0.3, { size: 12, color: K.ACC, align: 'right' });
-    var f0 = 50, lo = up(f0), hi = down(f0);
-    ax.poly([[f0, lo], [f0, hi]], { color: K.MUT, width: 1.4, dash: [4, 3] });
-    ax.text('Δ ' + (hi - lo).toFixed(2) + ' V', f0 + 2, (lo + hi) / 2,
-      { size: 12, weight: '700', color: K.MUT });
-    if (playing || trace.length) {
-      var f = forceAt(ph), v = voltAt(ph);
-      ax.dots([[f, v]], { color: ph <= 1 ? K.BLUE : K.ACC, r: 6 });
-      ax.poly([[f, 3], [f, v]], { color: K.MUT, width: 1, dash: [3, 3] });
-    }
-    band('force');
-
-    var err = (down(f0) - up(f0)) / 0.06;
+    var err = (down(50) - up(50)) / 0.06;
     out.innerHTML =
-      'at <b>50 N</b> the sensor reads <b class="b">' + up(f0).toFixed(2) +
-      '</b> V loading and <b class="r">' + down(f0).toFixed(2) + '</b> V unloading' +
+      'at <b>50 N</b> the sensor reads <b class="b">' + R2(up(50)).toFixed(2) +
+      '</b> V loading and <b class="r">' + R2(down(50)).toFixed(2) + '</b> V unloading' +
       '<span class="hint">' + (h < 0.05
-        ? 'no hysteresis — the two passes lie on top of each other and one calibration describes ' +
+        ? 'no hysteresis — the voltage lies exactly on the force, and one calibration describes ' +
           'the sensor in both directions'
-        : 'watch the middle panel: the force goes up and comes back down through exactly the same ' +
-          'values, but the voltage does not retrace its path. One calibration equation applied to ' +
-          'both is wrong by up to <b class="r">' + Math.abs(err).toFixed(0) + ' N</b>.') + '</span>';
+        : 'the force goes up and comes back down through the same values, but the voltage does not ' +
+          'retrace its path: it runs below the force going up and above it coming down. One calibration ' +
+          'equation applied to both is wrong by up to <b class="r">' + Math.abs(err).toFixed(0) + ' N</b>.') + '</span>';
   }
 
   var row = el('div', 'ictl-row'); u.ctl.appendChild(row);
@@ -1498,23 +1495,23 @@ D.register('hysteresis', function (node, d) {
   });
   var cb = el('button', 'ibtn', 'Clear the trace');
   cb.setAttribute('data-reset', '1');
-  cb.addEventListener('click', function () { trace = []; clock = 0; ph = 0; draw(); });
+  cb.addEventListener('click', function () { trace = []; clock = 0; ph = 0; t0 = performance.now(); draw(); });
   row.appendChild(cb);
 
+  function add(t) { ph = (t * 2 / CYCLE) % 2; trace.push([t, ph]); while (trace.length > 2 && t - trace[0][0] > TW + 0.2) trace.shift(); }
   function loop() {
+    cancelAnimationFrame(raf);
     clock = (performance.now() - t0) / 1000;
-    ph = (clock * 2 / CYCLE) % 2;
     var last = trace[trace.length - 1];
-    if (!last || clock - last[0] > 0.025) {
-      trace.push([clock, forceAt(ph), voltAt(ph), ph <= 1 ? 1 : 0]);
-      while (trace.length > 2 && clock - trace[0][0] > TW + 1) trace.shift();
-    }
+    if (last && clock - last[0] > 0.3) trace = [];     /* a hidden tab: do not join across the gap */
+    if (!last || clock - last[0] > 0.02) add(clock);
     draw();
     raf = requestAnimationFrame(loop);
   }
 
-  slider(u.ctl, 'Hysteresis', 0, 1.5, 0.05, h, function (v) { return v.toFixed(2); },
-    function (v) { h = v; trace = []; draw(); });
+  var sH = slider(u.ctl, 'Hysteresis', 0, 1.5, 0.05, h, function (v) { return v.toFixed(2); },
+    function (v) { h = v; draw(); });
+  sH.quiet(h);
 
   node._draw = draw;
   node._start = function () { if (playing) { t0 = performance.now() - clock * 1000; loop(); } };
@@ -1522,6 +1519,9 @@ D.register('hysteresis', function (node, d) {
     playing = false; cancelAnimationFrame(raf);
     pb.classList.remove('on'); pb.textContent = '▶ Load and unload';
   };
+  /* the slide opens with a load and unload already drawn, so the graph is not empty */
+  for (var q = 0, E = PRINT ? TW - 1.1 : TW; q <= E; q += 0.025) add(q);
+  clock = trace[trace.length - 1][0];
   draw();
 });
 

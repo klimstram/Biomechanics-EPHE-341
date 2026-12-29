@@ -937,3 +937,8 @@ html[data-portrait] .reveal .isq-tab table{ font-size:.74em; }
 .dic2.think .dic{ text-align:left; } .dic2.think .dic > b{ text-align:center; font-size:.9em; } .dic2.think .dic p{ font-size:.82em; line-height:1.4; margin:0 !important; padding:.62em .95em; } .dic2.think .dic p + p{ border-top:1px solid var(--hair); }
 .dic2.think{ margin-top:.9em; } html[data-portrait] .dic2.think{ grid-template-columns:minmax(0,1fr); } html[data-portrait] .dic2.think .dic p{ font-size:.95em; }
 .kv{ color:var(--brand); font-weight:700; } .ka{ color:var(--org); font-weight:700; }
+
+/* a top card with three equal columns */
+html[data-portrait] .reveal .slides .fragment{ opacity:1 !important; visibility:visible !important; }
+html:not([data-portrait]) .reveal .iplot[data-widget="triple-slope"] .icalc{ font-size:.92em; } html:not([data-portrait]) .reveal .iplot[data-widget="triple-slope"] .icalc-eq{ margin:.35em 0; }
+html:not([data-portrait]) .reveal .topcard > div.t3x{ grid-template-columns:1fr 1fr 1fr; } html:not([data-portrait]) .reveal .topcard > div.t3x p{ padding-right:1em; }

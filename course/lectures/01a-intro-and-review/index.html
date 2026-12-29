@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20261229a">
+<link rel="stylesheet" href="theme.css?v=20261231a">
 <link rel="stylesheet" href="skin.css?v=20261229a">
 <script>
 /* set the theme before first paint so nothing flashes */
@@ -44,7 +44,6 @@
     <p class="course">Biomechanics (EPHE 341)</p>
     <h1>Introduction</h1>
     <div class="rule"></div>
-    <p class="sub">Course administration, and relevant review material.</p>
   </div>
   <aside class="notes">First class. Two jobs: make them want to be here, and find out what they remember.
 
@@ -55,7 +54,7 @@ The review is homework, in its own decks under Review material on the course pag
 <section>
   <h2>Introduction</h2>
   <p class="subhead">Today&rsquo;s objectives</p>
-  <div class="cols half two"><div class="box obj acc"><h3>Section 1: Course administration</h3><ul><li>Course details</li><li>Assessment</li></ul></div><div class="box obj "><h3>Review (homework)</h3><ul><li><a href="../review-basic-math/index.html">Basic math</a></li><li><a href="../review-trigonometry/index.html">Trigonometry</a></li><li><a href="../review-planes-and-axes/index.html">Basic functional anatomy</a></li><li><a href="../01b-linear-kinematics-review/index.html">Linear kinematics</a></li></ul></div></div>
+  <div class="cols half two"><div class="box obj acc"><h3>Section 1: Course administration</h3><ul><li>Course details</li><li>Assessment</li></ul></div><div class="box obj "><h3>Review (homework)</h3><ul><li><a href="../review-basic-math/index.html">Basic math</a></li><li><a href="../review-trigonometry/index.html">Trigonometry</a></li><li><a href="../review-planes-and-axes/index.html">Planes and axes</a></li><li><a href="../01b-linear-kinematics-review/index.html">Linear kinematics</a></li></ul></div></div>
   <aside class="notes">Two halves, and the second one is homework: the four Review material decks, linked here and from the course page.</aside>
 </section>
 
@@ -107,7 +106,7 @@ The 50 mm moment arm is a textbook figure, not a measurement. Say so if anyone a
   <h2>Introduction</h2>
   <p class="subhead">Qualitative and Quantitative Biomechanics?</p>
   <div class="cols tc w4">
-    <div class="box points"><p><strong class="pacc">Qualitative:</strong> describing movement without numbers. <em>EPHE 201.</em></p><p><strong class="psag">Quantitative:</strong> putting numbers on it. <em>EPHE 341.</em></p><p>Neither is the better one. A clinician has fifteen minutes and needs a judgement; a researcher testing a protocol needs a measurement.</p><p>The same stride either way: the difference is whether you leave with a description or a number.</p><p class="srcs">Source: SUSU-49, Running 3, SUSU youth motion dataset · UVic · CC BY 4.0</p></div>
+    <div class="box points"><p><strong class="pacc">Qualitative:</strong> describing movement without numbers. <em>EPHE 201.</em></p><p><strong class="psag">Quantitative:</strong> putting numbers on it. <em>EPHE 341.</em></p><p>Neither is the better approach. A clinician has fifteen minutes and needs a judgement; a researcher testing a protocol needs a measurement.</p><p class="srcs">Source: SUSU-49, Running 3, SUSU youth motion dataset · UVic · CC BY 4.0</p></div>
     <div class="iplot" data-widget="runwords"></div>
   </div>
   <aside class="notes">Source slide 5 and its speaker note: both approaches are valuable, with different ranges of application and limitations.
@@ -119,9 +118,8 @@ The thing to add, which the source slide does not say: the reason to put numbers
 <section>
   <h2>Introduction</h2>
   <p class="subhead">Statics and dynamics</p>
-  <div class="cols tc half sd6"><div class="stk"><div class="box points"><p><strong>Statics:</strong> the branch of physical science concerned with bodies, static or at rest, upon which balanced forces act. We will be able to quantify forces and torques for objects in static equilibrium. <em>Lecture 19.</em></p></div><div class="iplot" data-widget="statdyn" data-k="stat"></div></div>
-  <div class="stk"><div class="box points"><p><strong>Dynamics:</strong> the study of the relationship between motion and the forces affecting motion. It is the combined study of kinetics and kinematics. <em>Lecture 20.</em></p></div><div class="iplot" data-widget="statdyn" data-k="dyn"></div></div></div>
-  <div class="box topcard after"><p>Moving at a constant velocity is statics too: the forces still sum to zero.</p></div>
+  <div class="cols tc half sd6"><div class="stk"><div class="box points"><p><strong>Statics:</strong> the branch of physical science concerned with bodies, static or at rest, upon which balanced forces act.</p></div><div class="iplot" data-widget="statdyn" data-k="stat"></div></div>
+  <div class="stk"><div class="box points"><p><strong>Dynamics:</strong> the study of the relationship between motion and the forces affecting motion. It is the combined study of kinetics and kinematics.</p></div><div class="iplot" data-widget="statdyn" data-k="dyn"></div></div></div>
   <p class="small mut credit">Source: SUSU-46, Vertical Jump (Single) 1, SUSU youth motion dataset · UVic · CC BY 4.0 · segment parameters: Winter (2009)</p>
   <aside class="notes">Source slide 6, kept as its own slide because the pair is an axis the whole course runs along.
 
@@ -159,7 +157,7 @@ Flip back and forth between the two rather than reading two definitions. Same bo
 
 The arrow comes out of the floor because that is where the measurement is made. Watch where it starts: the centre of pressure walks from the heel to the toe through the push, which is not something anyone guesses.
 
-The reason both traces are on this slide is that the second one is also on the slide before. The acceleration was computed from the markers; the force was measured by the plates; divide the net force by the body mass and you get the same curve. Over the push the two agree at r = 0.998.
+The lower graph is the energy of the centre of mass. Potential energy is weight times height, with the lowest point of the dip as zero, and kinetic energy is half the mass times the velocity squared, from the vertical motion. In the push the ground force is above body weight and the total climbs from 0 to about 425 J. In the air nothing pushes, so the total stays at 425 J while kinetic turns into potential and back again. In the landing the legs take it out. Work, energy and power get their own lecture; here it is enough to see that a force changes the energy.
 
 There is a second version of the same check that is worth doing out loud, because it is the impulse-momentum theorem and it arrives in lecture 7. Integrate the force above body weight from the start of the dip to take-off, divide by the body mass, and you get 2.31 metres per second. Differentiate the markers at take-off and you get 2.33. Two instruments that share nothing, agreeing to within a per cent about one event. That is the sentence the whole course is built on.</aside>
 </section>
@@ -187,9 +185,7 @@ There is a second version of the same check that is worth doing out loud, becaus
       <figcaption><strong>Sport</strong><span>assess performance techniques</span></figcaption>
     </figure>
   </div>
-  <div class="box topcard after"><p>All three are the same question asked by
-      different people: <em>what is this doing to the inside of the body,
-      and would a change help?</em></p></div>
+  
   <p class="small mut credit">Source: OpenSim full-body model (Hamner 2010) &middot; walking and running: trials distributed with OpenSim &middot; the lift is posed, not recorded</p>
   <aside class="notes">Source slide 9, the three settings it names, with one moving example of each. The number on each figure is the kind of thing you would measure: how far the trunk leans in a lift, how much the knee bends in walking, how far the hip flexes and extends in running.
 
@@ -203,8 +199,7 @@ The walk and the run are recordings. The lift is posed by hand on the same skele
   <h2>Introduction</h2>
   <p class="subhead">Quantitative biomechanics techniques</p>
   <div class="box topcard">
-    <p>We will be discussing and using each of these, and each one
-      gets a lecture of its own later in the term.</p>
+    <p>We will be discussing and using different technologies and their associated analysis.</p>
   </div>
   <div class="techrow">
     <figure><span class="pic fill"><img src="figs/tech-sprinter.webp?v=20261229a" width="366" height="366" alt="A sprinter at full stride on an outdoor track."></span><figcaption>motion analysis</figcaption></figure>
@@ -212,9 +207,7 @@ The walk and the run are recordings. The lift is posed by hand on the same skele
     <figure><span class="pic fill"><img src="figs/tech-plate.webp?v=20261229a" width="494" height="361" alt="Two bare feet with reflective markers on the legs, stepping across force plates set into a walkway."></span><figcaption>force measurement</figcaption></figure>
     <figure><span class="pic"><img src="figs/tech-imu.webp?v=20261229a" width="442" height="458" alt="A small wearable motion sensor, black with an orange face."></span><figcaption>accelerometers</figcaption></figure>
   </div>
-  <div class="box topcard after"><p>Every one of them appears in
-    this deck series on a <strong>real recording</strong>, a measured
-    stride, a measured jump. When a figure is a simulation, it says so.</p></div>
+  
   <aside class="notes">Source slide 10, with its own four pictures.
 
 The promise about real data matters: students arrive expecting textbook diagrams of frictionless blocks. Tell them the walking stride they will see in week two is a real person.</aside>
@@ -234,7 +227,7 @@ Spend a minute on the shape of it rather than the contents: the left column is m
 <section>
   <h2>How This Course Works</h2>
   <p class="subhead">The optional text</p>
-  <div class="cols tc bk"><div class="box points"><p>The lectures will present the laws of physics that will be used to analyse human movement. <strong>All test content will come from the lecture notes.</strong> The lectures can be supplemented by the optional course text.</p><p><em>Biomechanics of Sport and Exercise</em>, McGinnis</p><div class="li"><p>Three reasons for choosing it:</p><ul><li>it presents mechanics well;</li><li>it covers some important concepts in qualitative analysis;</li><li>it may be useful in future courses.</li></ul></div></div>
+  <div class="cols tc bk"><div class="box points"><p>The lectures will present the laws of physics that will be used to analyse human movement. <strong>All test content will come from the lecture notes.</strong> The lectures can be supplemented by the optional course text.</p><p><em>Biomechanics of Sport and Exercise</em>, McGinnis</p><div class="li"><p>Two reasons for choosing it:</p><ul><li>it presents mechanics well;</li><li>it covers some important concepts in qualitative analysis.</li></ul></div></div>
   <div class="box pcd bkc"><div><img src="figs/mcginnis-cover.webp" width="420" height="544" alt="Cover of Biomechanics of Sport and Exercise, fourth edition, by Peter M. McGinnis: a hurdler clearing a hurdle on an outdoor track."><p class="small mut credit" style="text-align:center;margin:.35em 0 0">Cover: McGinnis, <em>Biomechanics of Sport and Exercise</em>, 4th ed. · Human Kinetics</p></div></div></div>
   <aside class="notes">Source slide 12. Optional means optional, say so plainly, and then say that the figures in the anatomy section of this deck follow McGinnis chapter 6 closely, so the text is a good companion for that part in particular.</aside>
 </section>
@@ -251,15 +244,15 @@ Spend a minute on the shape of it rather than the contents: the left column is m
 <section>
   <h2>How This Course Works</h2>
   <p class="subhead">Problem sets</p>
-  <div class="cols tutcols top"><div><div class="box points"><p>Whenever a mechanics concept comes up in class I will go over a few examples.</p><p>I will also post problem sets for you to practise. <strong>These will not be graded.</strong></p><p>However, some test material will be based on the problem sets, so it is important that you have a good knowledge of this material.</p></div><div class="small gorow"><a class="golink" href="../../tools/tutor/index.html">Open the problem sets</a></div></div><a class="shot" href="../../tools/tutor/index.html" title="Open the Biomechanics Tutor"><img src="figs/tutor-menu.webp?v=20261229a" width="1600" height="1104" alt="The Biomechanics Tutor's main menu: fourteen sections of practice problems, from Basic Math to Dynamic Equilibrium, each with a count of problems answered."></a></div>
-  <aside class="notes">Source slide 14. The not-graded line always gets a reaction; follow it immediately with the second line. The problem sets are in the Tutor, one section per topic; the picture opens it.</aside>
+  <div class="cols tutcols top"><div class="box points"><p>Whenever a mechanics concept comes up in class I will go over a few examples.</p><p>There is also an interactive tutor that includes problems for you to practice on.</p></div><a class="shot" href="../../tools/tutor/index.html" title="Open the Biomechanics Tutor"><img src="figs/tutor-menu.webp?v=20261229a" width="1600" height="1104" alt="The Biomechanics Tutor's main menu: fourteen sections of practice problems, from Basic Math to Dynamic Equilibrium, each with a count of problems answered."></a></div>
+  <aside class="notes">Source slide 14. The problem sets are in the Tutor, one section per topic; the picture opens it.</aside>
 </section>
 
 <!-- 15 -->
 <section>
   <h2>How This Course Works</h2>
   <p class="subhead">The Biomechanics Tutor</p>
-  <div class="cols tutcols top"><div><div class="box points"><p>Tutor and problem sets available online.</p><p>How the Tutor works: <strong>leading questions</strong>. It does not just mark your final answer, it walks you through the step you got stuck on.</p><p>One warning you will be glad of. The Tutor grades your number against an exact range with <strong>no tolerance</strong>, so enter the rounded value it is expecting, not every digit your calculator produced.</p></div><div class="small gorow"><a class="golink" href="../../tools/tutor/index.html">Open the Tutor</a></div></div><a class="shot" href="../../tools/tutor/index.html#/s/angular-kinematics/1" title="Open this question in the Tutor"><img src="figs/tutor-question.webp?v=20261229a" width="1600" height="1168" alt="A question in the Tutor, about the angular velocity of a bicycle tire, with its first leading question open below it: which equation would you use to find the angular velocity?"></a></div>
+  <div class="cols tutcols top"><div class="box points"><p>How the Tutor works: <strong>leading questions</strong>. It does not just mark your final answer, it walks you through the step you got stuck on.</p></div><a class="shot" href="../../tools/tutor/index.html#/s/angular-kinematics/1" title="Open this question in the Tutor"><img src="figs/tutor-question.webp?v=20261229a" width="1600" height="1168" alt="A question in the Tutor, about the angular velocity of a bicycle tire, with its first leading question open below it: which equation would you use to find the angular velocity?"></a></div>
   <aside class="notes">Source slide 15. The picture is a real question with its leading questions open; clicking it opens that question.
 
 The no-tolerance warning is real and worth giving on day one, because the first time a student enters 12.806 and is told they are wrong, they conclude the Tutor is broken and stop using it. It is not broken; it is strict. Tell them to enter what the worked solution shows.</aside>
@@ -269,46 +262,25 @@ The no-tolerance warning is real and worth giving on day one, because the first 
 <section>
   <h2>How This Course Works</h2>
   <p class="subhead">Basic problem solving in biomechanics</p>
-  <div class="ten"><div class="box"><span class="ln">1</span><p>Read the problem carefully to understand what is asked.</p></div><div class="box"><span class="ln">2</span><p>Write down what is to be determined.</p></div><div class="box"><span class="ln">3</span><p>When helpful, draw a diagram.</p></div><div class="box"><span class="ln">4</span><p>Identify and write down helpful formulas related to the variable that is to be determined.</p></div><div class="box"><span class="ln">5</span><p>Write down all the given information relevant to those formulas.</p></div><div class="box"><span class="ln">6</span><p>Select the formula(s) that contain the given variables and the unknown variable. <em>If a workable formula cannot be found, it may be necessary to return to step 1 for more analysis of the given data.</em></p></div><div class="box"><span class="ln">7</span><p>If a workable formula can be found, write it out and substitute the known quantities.</p></div><div class="box"><span class="ln">8</span><p>Use basic math (algebra) to solve for the unknown variable.</p></div><div class="box"><span class="ln">9</span><p>Check to see if the answer makes sense.</p></div><div class="box"><span class="ln">10</span><p>Box in the answer and check the units.</p></div></div>
-  <aside class="notes">Source slide 16, its wording, its numbering.
-
-Read as a list these sound like the kind of advice nobody follows. The next slide runs them once on a real problem, and two of them turn out to be doing all the work.</aside>
+  <div class="box points full tenlist"><p class="num">Read the problem carefully to understand what is asked.</p><p class="num">Write down what is to be determined.</p><p class="num">When helpful, draw a diagram.</p><p class="num">Identify and write down helpful formulas related to the variable that is to be determined.</p><p class="num">Write down all the given information relevant to those formulas.</p><p class="num">Select the formula(s) that contain the given variables and the unknown variable. <em>If a workable formula cannot be found, it may be necessary to return to step 1 for more analysis of the given data.</em></p><p class="num">If a workable formula can be found, write it out and substitute the known quantities.</p><p class="num">Use basic math (algebra) to solve for the unknown variable.</p><p class="num">Check to see if the answer makes sense.</p><p class="num">Box in the answer and check the units.</p></div>
+  <aside class="notes">Source slide 16, its wording, its numbering.</aside>
 </section>
 
 <!-- 17 -->
-<section id="w-method">
-  <h2>How This Course Works</h2>
-  <p class="subhead">The same ten steps, run on one problem</p>
-  <div class="cols method top">
-    <div>
-      <div class="iplot" data-widget="method"></div>
-      <p class="small mfoot" data-at="5">This is where the real decision is made. Two of the three equations need a time that was never given; only the third does not. Choosing the formula <em>is</em> the problem, the algebra afterwards is bookkeeping.</p><p class="small mfoot" data-at="9">This is the step that catches slips. A speed, a mass or a triangle side that cannot be right is usually obvious the moment you ask whether it makes sense, and a quick sketch makes it more obvious still.</p><p class="small mfoot" data-at="">The problem-solving steps, one at a time, on the Tutor&rsquo;s first Basic Math question.</p>
-    </div>
-    <div><ol class="msteps" data-for="method"><li data-num="1"><span class="mstep">Read the problem carefully to understand what is asked.</span><span class="mwork">A sprinter is travelling at 14 m/s after accelerating at 2 m/s&sup2; over 8 m. How fast was she going when she started?</span></li><li data-num="2"><span class="mstep">Write down what is to be determined.</span><span class="mwork">the initial velocity, V<sub>i</sub></span></li><li data-num="3"><span class="mstep">When helpful, draw a diagram.</span><span class="mwork">a straight line, 8 m long, with V<sub>i</sub> at one end and 14 m/s at the other</span></li><li data-num="4"><span class="mstep">Identify and write down helpful formulas related to the variable.</span><span class="mwork">V<sub>f</sub> = V<sub>i</sub> + at &nbsp;&middot;&nbsp; d = V<sub>i</sub>t + &frac12;at&sup2; &nbsp;&middot;&nbsp; V<sub>f</sub>&sup2; = V<sub>i</sub>&sup2; + 2ad</span></li><li data-num="5"><span class="mstep">Write down all the given information relevant to those formulas.</span><span class="mwork">V<sub>f</sub> = 14 m/s, a = 2 m/s&sup2;, d = 8 m, and no time at all</span></li><li data-num="6"><span class="mstep">Select the formula that contains the givens and the unknown.</span><span class="mwork">the first two both need t, which we do not have. Only the third does not: V<sub>f</sub>&sup2; = V<sub>i</sub>&sup2; + 2ad</span></li><li data-num="!" class="mnote"><span class="mstep">If no workable formula can be found, return to step 1.</span><span class="mwork">not needed here, but this is the step that saves you when the first formula you reach for has two unknowns in it</span></li><li data-num="7"><span class="mstep">Write it out and substitute the known quantities.</span><span class="mwork">14&sup2; = V<sub>i</sub>&sup2; + 2(2)(8)</span></li><li data-num="8"><span class="mstep">Use basic algebra to solve for the unknown.</span><span class="mwork">V<sub>i</sub>&sup2; = 196 &minus; 32 = 164, &nbsp;V<sub>i</sub> = &radic;164 = 12.8062</span></li><li data-num="9"><span class="mstep">Check to see if the answer makes sense.</span><span class="mwork">she sped up over the 8 m, so V<sub>i</sub> must be less than 14, and 12.81 is. A negative answer, or one above 14, would mean an arithmetic slip, not a fast sprinter.</span></li><li data-num="10"><span class="mstep">Box the answer and check the units.</span><span class="mwork">V<sub>i</sub> = 12.81 m/s. &radic;(m&sup2;/s&sup2;) is m/s, so the units come out right too.</span></li></ol></div>
-  </div>
-  <aside class="notes">Step 6 is where the problem is actually solved: of the three kinematics equations, two need a time that was never given. There is no decision to agonise over once you have written the givens down, which is the whole reason step 5 exists.
 
-Step 9 is the one to insist on. Every term, marks are lost to answers that could not possibly be right — negative masses, velocities faster than light, triangle sides longer than the triangle. Thirty seconds of "does this make sense" would have caught all of them.</aside>
-</section>
 
 <!-- 18 -->
 <section>
   <h2>How This Course Works</h2>
   <p class="subhead">Background material (homework)</p>
-  <div class="cols tc half"><div class="box points"><p>Most of this material should have been learned in math courses in high school and is <strong>crucial</strong> to being able to do biomechanics successfully. It is your responsibility to be able to know how to manipulate numbers and equations successfully.</p><div class="gol"><a class="golink" href="../review-basic-math/index.html">Basic math</a><a class="golink" href="../review-trigonometry/index.html">Trigonometry</a><a class="golink" href="../review-planes-and-axes/index.html">Basic functional anatomy</a><a class="golink" href="../01b-linear-kinematics-review/index.html">Linear kinematics</a></div></div>
-  <div class="box points"><p>The students who find this course hard are almost never the ones who find <em>mechanics</em> hard. They are the ones who cannot rearrange an equation at speed. That is fixable, and now is when it is cheap to fix.</p></div></div>
+  <div class="box points full"><p>Most of this material should have been learned in math courses in high school and is <strong>crucial</strong> to being able to do biomechanics successfully. It is your responsibility to be able to know how to manipulate numbers and equations successfully.</p><div class="gol"><a class="golink" href="../review-basic-math/index.html">Basic math</a><a class="golink" href="../review-trigonometry/index.html">Trigonometry</a><a class="golink" href="../review-planes-and-axes/index.html">Planes and axes</a><a class="golink" href="../01b-linear-kinematics-review/index.html">Linear kinematics</a></div></div>
   <aside class="notes">Source slide 17.
 
-Say the callout out loud; it is the single most useful sentence in the lecture. Mechanics is conceptually easy and algebraically unforgiving.</aside>
+Mechanics is conceptually easy and algebraically unforgiving.</aside>
 </section>
 
 <!-- 19 -->
-<section>
-  <h2>How This Course Works</h2>
-  <p class="subhead">Before next class</p>
-  <div class="cols two one1"><div class="box obj acc"><h3>Homework</h3><ul><li>Review the slides related to <a href="../review-basic-math/index.html">basic math</a> and <a href="../review-planes-and-axes/index.html">anatomy</a>.</li><li>Work on the problem sets for basic math and trigonometry.</li><li>Review the lecture on <a href="../01b-linear-kinematics-review/index.html">linear kinematics</a>.</li></ul></div></div>
-  <aside class="notes">Source slide 18. The homework is the Review material decks on the course page. They are reviewed in class only if the room asks for it.</aside>
-</section>
+
 
 <!-- 20 -->
 <section class="roomy">
@@ -331,8 +303,7 @@ The second entry is the reason to be careful with the word "model": the running 
 <section>
   <h2>How This Course Works</h2>
   <p class="subhead">Next</p>
-  <div class="cols tc half"><div class="box points"><p>Next class is <strong>sensors and data acquisition</strong>: how a force becomes a number, and what happens to it on the way. After that, calculus and kinematics, and then forces, and from there the course is continuous to the end.</p></div>
-  <div class="box points"><p>Work the basic math and trigonometry problem sets before next class, and review the <a href="../01b-linear-kinematics-review/index.html">linear kinematics</a> lecture.</p></div></div>
+  <div class="box points full"><p>Next class is <strong>sensors and data acquisition</strong>: how a force becomes a number, and what happens to it on the way. After that, calculus and kinematics, and then forces, and from there the course is continuous to the end.</p></div>
   <aside class="notes">Close by pointing back at the map on slide 11. A student who leaves the first lecture knowing the shape of the whole term is a student who can tell when they are lost.
 
 And repeat the homework, because the gap between this lecture and the second one is the only cheap time they will get to fix their algebra.</aside>
@@ -371,7 +342,7 @@ Reveal.initialize(Object.assign({
 </script>
 <script src="deck-core.js?v=20261230a"></script>
 <script src="../../hub/people.js?v=20261227f"></script>
-<script src="in1a.js?v=20261230b"></script>
+<script src="in1a.js?v=20261231a"></script>
 <script src="deck-tools.js?v=20261229a"></script>
 <script src="skin.js?v=20261229a"></script>
 <script src="fit.js?v=20261229a"></script>
