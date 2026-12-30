@@ -105,30 +105,181 @@ function phoneText(root) {
     if (parseFloat(getComputedStyle(e).fontSize) < PHONE_TEXT - 0.5) e.style.fontSize = PHONE_TEXT + 'px';
   }
 }
-function phoneMore(sec, body) {
-  var more = sec.querySelector(':scope > .phone-more');
+/* ------------------------------------------------------------
+   PHONES: ONE SWIPE, ONE SLIDE
+
+   Turning the page used to be left to the browser: a short swipe slid back to
+   the same slide, a swipe that began on a figure did nothing, and one that
+   began a few pixels above the foot of a slide only moved those pixels. Now
+   the slides do not scroll by themselves. A swipe up at the foot of a slide
+   goes to the next one, a swipe down at its top to the one before, and a swipe
+   sideways (not on a figure) turns the page from anywhere.
+
+   The round arrow goes to the start of the next piece that is not fully in
+   view, so it never jumps over anything. At the foot of a slide it points to
+   the side and goes to the next slide.
+   ------------------------------------------------------------ */
+var NEAR = 24;                       /* slide px from the end that count as the end */
+var ARROW = 104;                     /* the room the arrow needs under the last line */
+var DOWN = '<path d="M12 5v14M6 13l6 6 6-6"/>', NEXT = '<path d="M5 12h14M13 6l6 6-6 6"/>';
+var want = null, glides = {};
+
+(function () {
+  var st = document.createElement('style');
+  st.textContent =
+    'html[data-portrait] .reveal-viewport.reveal-scroll{ overflow:hidden !important; }' +
+    'html[data-portrait] .reveal .slides section > .slide-body{ padding-bottom:' + ARROW + 'px; overscroll-behavior:contain; }' +
+    'html[data-portrait] .reveal .slides .slide-body canvas, html[data-portrait] .reveal .slides .slide-body svg{ touch-action:pan-y !important; }' +
+    'html[data-portrait] .reveal section > .phone-more{ display:grid; place-items:center; position:absolute; right:16px; width:82px; height:82px; border-radius:50%; border:0; padding:0; z-index:5; color:#fff; background:var(--brand,#003366); box-shadow:0 4px 16px rgba(0,0,0,.28); cursor:pointer; touch-action:manipulation; }' +
+    'html[data-portrait][data-theme="dark"] .reveal section > .phone-more{ color:#0b1526; }' +
+    'html[data-portrait] .reveal section:has(> .title-slide, > .section-slide) > .phone-more{ background:#fff; color:#003366; }' +
+    'html[data-portrait] .reveal section.has-more > .phone-more{ background:var(--accent); color:#fff; }' +
+    'html[data-portrait] .reveal section.is-last:not(.has-more) > .phone-more{ display:none; }';
+  document.head.appendChild(st);
+})();
+
+function inScroll() { return !!(Reveal.isScrollView && Reveal.isScrollView()); }
+function restOf(body) { return body ? body.scrollHeight - body.clientHeight - body.scrollTop : 0; }
+function bodyOf(sec) { return sec && sec.querySelector(':scope > .slide-body'); }
+
+/* scrolls an element to a place, and remembers where it is going. On the browser's own
+   clock: while a figure's code runs, requestAnimationFrame is the clock of that figure
+   (skin.js), which can stand still or jump */
+var FRAME = window.EPHE341_FRAME || window.requestAnimationFrame.bind(window);
+function glide(key, el, to, ms, done) {
+  var from = el.scrollTop, t0 = Date.now(), g = { to: to };
+  if (glides[key]) glides[key].off = true;
+  glides[key] = g;
+  FRAME(function step() {
+    if (g.off) return;
+    var u = Math.min(1, (Date.now() - t0) / ms), e = 1 - Math.pow(1 - u, 3);
+    el.scrollTop = from + (to - from) * e;
+    if (u < 1) { FRAME(step); return; }
+    if (glides[key] === g) delete glides[key];
+    if (done) done();
+  });
+}
+
+function turnPage(d) {
+  var all = Reveal.getSlides(), now = want === null ? all.indexOf(Reveal.getCurrentSlide()) : want;
+  var n = Math.max(0, Math.min(all.length - 1, now + d)); if (n === now) return;
+  var sec = all[n], body = bodyOf(sec); if (body) body.scrollTop = 0;
+  if (!inScroll()) { if (d > 0) Reveal.next(); else Reveal.prev(); return; }
+  var vp = Reveal.getViewportElement(), page = sec.closest('.scroll-page'); if (!page) return;
+  want = n;
+  if (!vp._snap) vp._snap = vp.style.scrollSnapType || 'y mandatory';
+  vp.style.scrollSnapType = 'none';
+  glide('page', vp, Math.round(vp.scrollTop + page.getBoundingClientRect().top - (vp === document.body ? 0 : vp.getBoundingClientRect().top)), 320, function () {
+    want = null; vp.style.scrollSnapType = vp._snap;          /* the snap keeps the page in place when the browser's bars come and go */
+  });
+}
+
+/* straight to one slide: the slide menu, a link and "Back to slide" ask reveal for it, and
+   reveal does not move in its scroll view */
+function showSlide(sec) {
+  var page = sec && sec.closest('.scroll-page'), vp = Reveal.getViewportElement(); if (!page) return;
+  if (glides.page) { glides.page.off = true; delete glides.page; } want = null;
+  var snap = vp._snap || vp.style.scrollSnapType || 'y mandatory', body = bodyOf(sec); if (body) body.scrollTop = 0;
+  vp.style.scrollSnapType = 'none'; vp.scrollTop = Math.round(vp.scrollTop + page.getBoundingClientRect().top - (vp === document.body ? 0 : vp.getBoundingClientRect().top)); vp.style.scrollSnapType = snap;
+}
+(function () {
+  if (!window.Reveal || !Reveal.slide) return; var own = Reveal.slide;
+  Reveal.slide = function (h, v) {
+    if (window.DECK_PORTRAIT && inScroll()) { var sec = Reveal.getSlide(h || 0, v) || Reveal.getSlides()[h || 0]; if (sec) showSlide(sec); return; }
+    return own.apply(Reveal, arguments);
+  };
+  /* the phone is turned, or the browser's bars change the height: stay on the slide */
+  var keep = null, tm = [];
+  window.addEventListener('resize', function () {
+    if (!Reveal.isReady || !Reveal.isReady() || want !== null) return;
+    if (!keep) keep = Reveal.getCurrentSlide(); tm.forEach(clearTimeout);
+    tm = [120, 350, 1300].map(function (ms, i) { return setTimeout(function () {
+      var k = keep; if (i === 2) keep = null; if (!k || Reveal.getCurrentSlide() === k) return;
+      if (inScroll()) showSlide(k); else { var q = Reveal.getSlides().indexOf(k); if (q >= 0) own.call(Reveal, q); }
+    }, ms); });
+  }, true);
+  document.addEventListener('touchstart', function () { keep = null; }, { passive: true, capture: true });
+})();
+
+/* the pieces of a slide: cards, figures and controls; one taller than the screen is taken apart */
+function pieces(body, view) {
+  var k = revealScale(), top = body.getBoundingClientRect().top, at = body.scrollTop, out = [];
+  (function walk(el, deep) {
+    Array.prototype.forEach.call(el.children, function (c) {
+      if (c.tagName === 'ASIDE' || c.tagName === 'STYLE') return;
+      var r = c.getBoundingClientRect(), h = r.height / k; if (h < 8) return;
+      if (h > view * 0.92 && deep < 6 && c.children.length && !/^(SVG|TABLE|CANVAS)$/i.test(c.tagName)) { walk(c, deep + 1); return; }
+      var t = (r.top - top) / k + at; out.push({ t: t, b: t + h });
+    });
+  })(body, 0);
+  return out.sort(function (a, b) { return a.t - b.t; });
+}
+function stepDown(sec, body) {
+  var max = body.scrollHeight - body.clientHeight, at = glides.body && glides.body.el === body ? glides.body.to : body.scrollTop;
+  if (!body || max - at <= NEAR) { turnPage(1); return; }
+  var view = body.clientHeight - 90, P = pieces(body, view), i, first = null, to;       /* 90: the part that fades out at the foot */
+  for (i = 0; i < P.length; i++) if (P[i].b > at + view + 4 && P[i].t > at + 30) { first = P[i]; break; }
+  to = first ? first.t - 14 : at + view * 0.85;
+  if (to - at < view * 0.3) {                              /* hardly a step: go on inside the piece, but not past the next one */
+    to = at + view * 0.85;
+    for (i = 0; i < P.length; i++) if (P[i].t > at + view) { to = Math.min(to, P[i].t - 14); break; }
+  }
+  to = Math.min(to, at + view * 0.95);
+  if (max - to < 70) to = max;
+  glide('body', body, Math.round(Math.min(max, to)), 340); glides.body.el = body;
+}
+
+function phoneMore(sec, body, foot) {
+  var more = sec.querySelector(':scope > .phone-more'), all = Reveal.getSlides ? Reveal.getSlides() : [];
   if (!more) {
     more = document.createElement('button');
     more.type = 'button'; more.className = 'phone-more';
-    more.setAttribute('aria-label', 'Scroll down this slide');
     more.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
-      'stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+      'stroke-linecap="round" stroke-linejoin="round"></svg>';
     sec.appendChild(more);
   }
-  more.style.top = Math.round(body.offsetTop + body.offsetHeight - 92) + 'px';
-  more.onclick = function () { body.scrollBy({ top: body.clientHeight * 0.75, behavior: 'smooth' }); };
+  sec.classList.toggle('is-last', all[all.length - 1] === sec);
+  more.style.top = Math.round(foot - 92) + 'px';
+  more.onclick = function (e) { e.stopPropagation(); more.blur(); if (body) stepDown(sec, body); else turnPage(1); };
+  var was = null;
   function mark() {
-    sec.classList.toggle('has-more', body.scrollHeight - body.clientHeight - body.scrollTop > 24);
+    var m = restOf(body) > NEAR; if (m === was) return; was = m;
+    sec.classList.toggle('has-more', m);
+    more.firstChild.innerHTML = m ? DOWN : NEXT;
+    more.setAttribute('aria-label', m ? 'Further down this slide' : 'Next slide');
   }
-  body.onscroll = mark; mark();
+  if (body) body.onscroll = mark; mark();
 }
 function fitPhone(sec, body) {
   phoneText(body);
-  var sr = sec.getBoundingClientRect(), br = body.getBoundingClientRect();
-  var budget = Math.max(300, fitLimit(sec) - (br.top - sr.top) / revealScale());
+  var sr = sec.getBoundingClientRect(), br = body.getBoundingClientRect(), k = revealScale(), top = (br.top - sr.top) / k;
+  var budget = Math.max(300, fitLimit(sec) - top);
   body.style.maxHeight = Math.round(budget) + 'px';
-  phoneMore(sec, body);
+  phoneMore(sec, body, body.offsetTop + Math.round(budget));
 }
+
+(function () {
+  var s = null;
+  function onSlide(t) { return window.DECK_PORTRAIT && window.Reveal && t && t.closest && t.closest('.reveal .slides'); }
+  document.addEventListener('touchstart', function (e) {
+    s = null; if (e.touches.length !== 1 || !onSlide(e.target) || want !== null) return;
+    var f = e.touches[0], sec = Reveal.getCurrentSlide(), b = bodyOf(sec);
+    s = { ev: e, x: f.clientX, y: f.clientY, top: !b || b.scrollTop <= NEAR / 2, end: restOf(b) <= NEAR, fig: !!e.target.closest('.iplot,input,select,textarea,.scrollx,table') };
+  }, { passive: true, capture: true });          /* capture: the controls of a video keep their touches to themselves */
+  document.addEventListener('touchmove', function (e) { if (e.touches.length > 1) s = null; }, { passive: true, capture: true });
+  document.addEventListener('touchend', function (e) {
+    if (!s) return; var f = e.changedTouches[0], dx = f.clientX - s.x, dy = f.clientY - s.y, q = s; s = null; if (q.ev.defaultPrevented) return;          /* a figure took hold of something */
+    if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx) * 1.2) { if (dy < 0 && q.end) turnPage(1); else if (dy > 0 && q.top) turnPage(-1); return; }
+    if (!q.fig && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) turnPage(dx < 0 ? 1 : -1);
+  }, { passive: true, capture: true });
+  /* a narrow window on a computer: the wheel does the same */
+  var rest = 0;
+  document.addEventListener('wheel', function (e) {
+    if (!onSlide(e.target) || Math.abs(e.deltaY) < 4) return; var now = Date.now(), b = bodyOf(Reveal.getCurrentSlide()), d = e.deltaY > 0 ? 1 : -1;
+    var free = d > 0 ? restOf(b) <= NEAR : !b || b.scrollTop <= NEAR / 2, quiet = now - rest > 260; rest = now;
+    if (free && quiet && want === null) turnPage(d);
+  }, { passive: true });
+})();
 
 function setScale(el, s) {
   if (!el) return;
@@ -307,7 +458,7 @@ function splitHead(sec) {
 function fitSlide(sec) {
   if (!sec) return;
   if (sec.querySelector(':scope > .title-slide, :scope > .section-slide')) {
-    sec.style.zoom = ''; return;
+    sec.style.zoom = ''; if (window.DECK_PORTRAIT) phoneMore(sec, null, fitLimit(sec)); return;
   }
   splitHead(sec);
   /* reserve the room the figures need before measuring how much room they take */
@@ -325,6 +476,7 @@ function fitSlide(sec) {
     });
     var h = (bot - top) / scale, lim = fitLimit(sec);
     if (h > lim) sec.style.zoom = Math.max(FIT_MIN, lim / h).toFixed(4);
+    if (window.DECK_PORTRAIT) phoneMore(sec, null, lim);
     return;
   }
 

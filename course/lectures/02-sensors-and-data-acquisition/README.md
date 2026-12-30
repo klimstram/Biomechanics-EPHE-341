@@ -3,7 +3,7 @@
 A self-contained reveal.js deck. No build step, no network: open `index.html` and it runs.
 
 ```
-index.html        the 42 slides
+index.html        the 43 slides
 theme.css         both themes and every widget's styling
 deck-core.js      the drawing and UI helpers (shared with the other lectures)
 sensors.js        this lecture's nine interactive figures
@@ -62,3 +62,6 @@ are ordinary values; the beam's stiffness is chosen so that the full slider rang
 plausible ±3 400 µε.
 
 2026-12-25: the text on slides 4, 11, 14, 16, 19, 23, 27, 28, 35 and 40 is in cards.
+
+2026-12-30: slide 11 has its own figure (`blink`); the wireless slide moved to 38 and 39 (protocols) is new;
+the three multiplexer slides (23 to 25) are in a new order. `multisensor` takes `data-view="rate"` or `"skew"`.

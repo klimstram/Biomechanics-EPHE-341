@@ -32,7 +32,19 @@ function portraitH() {
   if (!w || !h) return P_H;
   return Math.max(P_H, Math.min(1680, Math.round(P_W * h / w)));
 }
-function pGeom() { return { width: P_W, height: portraitH(), margin: P_MARGIN }; }
+/* fit.js turns the pages on a phone (one swipe, one slide), so reveal's own touch
+   handling is off. 520: the widest phones are more than the 435 px that is
+   reveal's limit for its scroll view, and got a different layout. */
+function pGeom() { return { width: P_W, height: portraitH(), margin: P_MARGIN, touch: false, scrollActivationWidth: 520 }; }
+
+/* What comes in click by click in class is all there from the start on a phone.
+   Reveal gave every one of those clicks a whole screen of scrolling, so a swipe
+   seemed to do nothing. */
+function clicks(portrait) {
+  Array.prototype.forEach.call(document.querySelectorAll(portrait ? '.slides .fragment' : '.slides .was-fragment'), function (e) {
+    e.classList.remove(portrait ? 'fragment' : 'was-fragment'); e.classList.add(portrait ? 'was-fragment' : 'fragment');
+  });
+}
 var L_W = 1280, L_H = 720, L_MARGIN = 0.045;
 
 /* Only phones and small tablets held upright. A narrow desktop window is
@@ -54,10 +66,11 @@ function wantPortrait() {
    the deck's own Reveal.initialize merges DECK_GEOM so the very first layout is
    already portrait rather than flashing 16:9 and then reflowing. */
 window.DECK_PORTRAIT = wantPortrait();
+window.EPHE341_FRAME = window.requestAnimationFrame.bind(window);      /* for fit.js, before skin.js gives the figures a clock */
 window.DECK_GEOM = window.DECK_PORTRAIT
   ? pGeom()
   : {};
-if (window.DECK_PORTRAIT) document.documentElement.setAttribute('data-portrait', '1');
+if (window.DECK_PORTRAIT) { document.documentElement.setAttribute('data-portrait', '1'); clicks(true); }
 
 /* Browsers on phones enlarge the text of a page laid out wider than the screen,
    which these slides are. The slides set their own sizes. */
@@ -124,11 +137,11 @@ var LABEL = 19.5, EDGE = 3, scrolls = null;
 function apply(portrait) {
   if (portrait) document.documentElement.setAttribute('data-portrait', '1');
   else document.documentElement.removeAttribute('data-portrait');
-  window.DECK_PORTRAIT = portrait;
+  window.DECK_PORTRAIT = portrait; clicks(portrait);
   if (window.Reveal && Reveal.configure) {
     Reveal.configure(portrait
       ? pGeom()
-      : { width: L_W, height: L_H, margin: L_MARGIN });
+      : { width: L_W, height: L_H, margin: L_MARGIN, touch: true, scrollActivationWidth: 435 });
   }
 }
 

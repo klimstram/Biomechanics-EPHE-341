@@ -178,7 +178,8 @@ var entries = [], sel = 0;
 
 function buildEntries() {
   entries = [];
-  var secs = document.querySelectorAll('.reveal .slides > section');
+  /* ask reveal: on a phone every slide sits in a page of its own, and the list came out empty */
+  var secs = window.Reveal && Reveal.getSlides && Reveal.getSlides().length ? Reveal.getSlides() : document.querySelectorAll('.reveal .slides > section');
   Array.prototype.forEach.call(secs, function (sec, i) {
     var h = sec.querySelector('h2, h1');
     var sub = sec.querySelector('h3');
@@ -226,6 +227,10 @@ function openMenu() {
   menuInput.value = '';
   menu.classList.add('show');
   renderList();
+  if (window.DECK_PORTRAIT) {            /* no keyboard over the list; open it at this slide */
+    var at = menuList.querySelector('.row.here'); if (at) at.scrollIntoView({ block: 'center' });
+    return;
+  }
   setTimeout(function () { menuInput.focus(); }, 30);
 }
 function closeMenu() { menu.classList.remove('show'); }

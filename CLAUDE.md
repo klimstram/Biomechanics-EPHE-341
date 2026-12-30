@@ -1330,3 +1330,28 @@ its scroll view, where all slides are on the page at once.
 - The review decks are named as on the course page: Basic math, Trigonometry, Planes and
   axes, Linear kinematics.
 - 8 `jumpkic`: force on top, energy of the centre of mass below (potential, kinetic, total).
+
+## Phones: one swipe, one slide (2026-12-30, `fit.js`, `mobile.js`, `deck-tools.js` `?v=20261231n`)
+
+- The same three files in all 24 decks. On a phone the slides no longer scroll by
+  themselves (`overflow:hidden` on reveal's scroll view); `turnPage()` in `fit.js` does it.
+  Swipe up at the foot of a slide: next. Swipe down at its top: previous. Sideways, not on a
+  figure: either way. The wheel does the same in a narrow window.
+- The round arrow (`stepDown`) goes to the start of the next piece that is not fully in view.
+  At the foot of a slide it points right and goes to the next slide.
+- `mobile.js` takes the class `fragment` off on a phone (`was-fragment`): every fragment used
+  to get a whole empty screen of scrolling.
+- Animations here use `EPHE341_FRAME`, the browser's own clock, because `skin.js` gives
+  the figures another one.
+- `Reveal.slide()` works on a phone now (slide menu, links). The menu used to be empty there.
+- A figure that takes hold of a touch must call `preventDefault()` on `touchstart` only when
+  something is grabbed; canvases and svgs get `touch-action:pan-y` on a phone.
+
+## Lecture 2, review of 30 December 2026 (43 slides, `sensors.js`, `theme.css` `?v=20261231n`)
+
+- `blink` (slide 11, `#w-blink`) uses `hub/people.js`: the squat clip played by `pose(t)`. The quick dip
+  at 4.08 to 4.92 s sits between two whole seconds on purpose. `#w-sampling` is slide 12 now.
+- `multisensor` has two views, `data-view="rate"` (24) and `data-view="skew"` (25), up to 8 channels.
+- Strain gauges: constant voltage with a bridge is the common drive, constant current exists too. Do not
+  write that real amplifiers use constant current.
+- Slide 39 (`#w-wireless`): typical values, not from a source; Marc was asked to check them.

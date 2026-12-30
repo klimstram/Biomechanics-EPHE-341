@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="reveal/dist/reset.css">
 <link rel="stylesheet" href="reveal/dist/reveal.css">
 <link rel="stylesheet" href="reveal/dist/theme/white.css" id="reveal-base">
-<link rel="stylesheet" href="theme.css?v=20261225d">
+<link rel="stylesheet" href="theme.css?v=20261231n">
 <link rel="stylesheet" href="skin.css?v=20261226d">
 <script>
 /* set the theme before first paint so nothing flashes */
@@ -52,7 +52,7 @@
 <section>
   <h2>Lecture objectives</h2>
   <p class="lead">An introduction to some biomechanics methodology. We will be using different equipment during this
-     course, and the following is critical to appreciate how these devices quantify data.</p>
+     course, and the following information is critical to appreciate how these devices quantify data.</p>
   <div class="cols a top">
     <div>
       <p class="small">To learn about some basics of:</p>
@@ -111,8 +111,7 @@ Examples in biomechanics: cameras that measure light and convert it into digital
     <figure><img src="assets/r_mocap.jpg?v=20261225d" alt="A motion capture camera with rings of infrared strobes around its lens"><figcaption><b>Motion capture</b>converts light to volts</figcaption></figure>
     <figure><img src="assets/r_imu.jpg?v=20261225d" alt="An inertial measurement unit with its x, y and z axes"><figcaption><b>IMU</b>converts accelerations to volts</figcaption></figure>
   </div>
-  <div class="box topcard"><p>When necessary I may go into greater detail on how each sensor works — but for now all
-     we need is that each one converts a physical value into an electronic signal.</p></div>
+  <div class="box topcard"><p>When necessary I may go into greater detail on how each sensor works.</p></div>
 </section>
 
 <!-- 5 -->
@@ -158,7 +157,7 @@ Examples in biomechanics: cameras that measure light and convert it into digital
 
 This is the beam from the start of the lecture, with the gauge on it enlarged. Push the beam down and the gauge stretches; push it up and it is squeezed.
 
-Start with the current held constant: stretch the gauge, R rises, and V rises in exact proportion — the voltmeter is now a strain meter. Then switch the source to constant voltage and stretch it again: the current falls instead. Same physics, but a tiny change riding on a large current is far harder to measure than the same change in a small voltage, which is why real strain gauge amplifiers drive a constant current.
+Start with the current held constant: stretch the gauge, R rises, and V rises in exact proportion — the voltmeter is now a strain meter. Then switch the source to constant voltage and stretch it again: the current falls instead. Strain gauge amplifiers come in both kinds. Constant voltage is the more common one. The gauge then sits in a bridge with other resistors, and the bridge turns the change in resistance back into a voltage. Constant current helps with long cables, because the resistance of the cable matters less.
 
 Worth saying out loud: 30 N on this beam is 1200 µε, a big strain for metal, and it moves 120 Ω by less than 0.3 Ω. That is why the next thing in the chain is always an amplifier.</aside>
 </section>
@@ -215,7 +214,7 @@ A digital clock displays the time only at discrete points.</aside>
 </section>
 
 <!-- 10 — INTERACTIVE: analog vs digital -->
-<section id="w-sampling">
+<section id="w-blink">
   <h2>Signals</h2>
   <div class="box topcard">
     <div><p>If a signal is <strong>analog</strong> it means there are no separations, based on time,
@@ -225,13 +224,14 @@ A digital clock displays the time only at discrete points.</aside>
      continuous, connected representation. Now close and open your eyes every second, for a very short time — you
      are only able to see <strong>samples</strong> of the activity.</p>
   </div>
-  <div class="iplot wide" data-widget="sampling" data-fs="18" data-f="2" data-fsctl="0"></div>
-  <aside class="notes">Drag the sampling rate down and ask what you would draw through the remaining dots. "Join the dots" answers it — the shape you get is not the shape that went in.
-This is the first place students meet aliasing, even though we do not name it yet.</aside>
+  <div class="iplot wide" data-widget="blink"></div>
+  <aside class="notes">Top row: eyes open, you see every moment. Bottom row: eyes closed, opened for an instant once a second.
+She does a squat, a quick shallow dip at about 4.5 s, and another squat. Opening your eyes once a second you never see the dip, and you never see the bottom of either squat. Ask the class what they would say she did from the bottom row only.
+Then open your eyes twice a second, 5 times and 15 times. The dip shows up at twice a second, and by 15 the dots draw the whole movement.</aside>
 </section>
 
 <!-- 11 -->
-<section>
+<section id="w-sampling">
   <h2>Sampling</h2>
   <div class="cols tc wide">
     <div class="box points">
@@ -241,20 +241,21 @@ This is the first place students meet aliasing, even though we do not name it ye
          quantify the data we must convert them to a discrete digital signal by taking discrete samples.</p>
       <p>The <em class="key">sampling frequency</em> is defined as the number of samples in one
          second, and is expressed in <strong>hertz (Hz)</strong>.</p>
-      <p class="aside">12 Hz means twelve numbers per second, and 83 ms of the world that nobody wrote down
-         between each pair of them.</p>
+      <p class="aside">12 Hz means twelve values per second.</p>
     </div>
-    <div class="iplot" data-widget="sampling" data-fs="12" data-f="2"></div>
+    <div class="iplot" data-widget="sampling" data-fs="12" data-f="2" data-stack="1"></div>
   </div>
-  <aside class="notes">Measurement devices typically emit a voltage for a change in some variable of interest; the emitted voltage is an analog signal; to be stored by a computer it must be converted to a digital signal through sampling.</aside>
+  <aside class="notes">Measurement devices typically emit a voltage for a change in some variable of interest; the emitted voltage is an analog signal; to be stored by a computer it must be converted to a digital signal through sampling.
+Drag the sampling rate down and ask what you would draw through the remaining dots. "Join the dots" answers it: the shape you get is not the shape that went in.</aside>
 </section>
 
 <!-- 12 -->
 <section>
   <h2>Calibration</h2>
   <div class="callout">
-    <p style="margin:0"><strong>calibration</strong> — the validation of specific measurement techniques and
-       equipment: a comparison between measurements, one of known magnitude and another of unknown magnitude.</p>
+    <p style="margin:0"><strong>calibration</strong> — the process of checking and documenting how a measuring
+       instrument’s readings compare against a known, traceable reference standard so you can quantify—and, if
+       needed, later adjust for—measurement error.</p>
   </div>
   <div class="cols tc wide" style="margin-top:.6em">
     <div class="box points">
@@ -326,7 +327,7 @@ We can plug in any of our known force–voltage pairs for x and y and get the sa
   <h3>When the relationship is not a straight line</h3>
   <div class="box topcard">
     <div class="eqr"><p>If the relationship between applied force and voltage output is
-      <strong>non-linear</strong>, the data are fitted to a <strong>polynomial</strong> equation.</p><p>In such cases we need more than just the slope and offset — we need the <strong>coefficients</strong> that
+      <strong>non-linear</strong>, the data are fitted to a non-linear equation (like a <strong>polynomial</strong>).</p><p>In such cases we need more than just the slope and offset — we need the <strong>coefficients</strong> that
       describe the polynomial. This calibration equation can then be used to convert from a measured voltage to a
       force in newtons.</p><p class="eq">y = −0.1x² + 1.2x</p></div>
   </div>
@@ -392,20 +393,6 @@ Follow 50 N: the same force on the way up and on the way down, and two different
 </section>
 
 <!-- 21 -->
-<section>
-  <h2>Data acquisition</h2>
-  <h3>How are data collected from a sensor? — wireless</h3>
-  <div class="cols tc half">
-    <div class="box points">
-      <p>In biomechanics it is important to consider how we collect data and store it in the
-         computer.</p>
-      <p>A wireless sensor does everything up to the A/D on board and sends numbers, not
-         volts. Convenient — but the sampling rate, the range and the resolution were often decided by somebody else,
-         before you switched it on.</p>
-    </div>
-    <div class="fig photo"><img src="assets/d_wireless.svg" alt="Short-range wireless technologies: Bluetooth, Wi-Fi, ZigBee, ANT+, NFC, RFID, infrared, UWB, Z-Wave and cellular" style="max-height:48vh"></div>
-  </div>
-</section>
 
 <!-- 22 -->
 <section>
@@ -450,38 +437,34 @@ Follow 50 N: the same force on the way up and on the way down, and two different
 </section>
 
 <!-- 25 -->
-<section id="w-multisensor">
-  <h2>Data acquisition</h2>
-  <h3>Multiplexer</h3>
-  <div class="cols a top">
-    <div>
-      <div class="box points">
-      <p class="small">The DAQ draws the first sample from the first sensor; the multiplexer then switches the
-         circuit to receive a sample from the second sensor; once all connected sensors have been read, the
-         multiplexer switches back to the first.</p>
-      <p class="small">One problem with multiplexing is that the <strong>effective sampling
-           rate is decreased</strong> — by a factor of the number of channels being multiplexed.</p>
-      <p class="small last">For example, consider a DAQ with the ability to draw 100 samples per
-         second (100 Hz). If there are <strong>8 sensors</strong> connected, the multiplexer will switch between
-         the 8 channels, giving an actual sampling rate of</p>
-      <p class="eq big center">100 / 8 = 12.5 Hz</p>
-      </div>
-    </div>
-    <div class="iplot" data-widget="multisensor" data-n="2" data-rate="100"></div>
-  </div>
-  <aside class="notes">Add channels one at a time with the + button and watch the sample count on every trace fall together. At six channels on a 100 Hz DAQ nothing is being sampled faster than about 17 Hz.
-The sensors are different on purpose — the EMG channel is the one that falls apart first, because it is the fastest signal in the set.</aside>
-</section>
-
 <section>
   <h2>Data acquisition</h2>
   <h3>Multiplexer — one channel at a time</h3>
-  <p class="lead">Each connection to a multiplexer is called a <strong>channel</strong>. The switch
-     can only look at one of them at a time: it points at a channel, takes a sample, and moves on.</p>
+  <p class="lead">The DAQ draws the first sample from the first sensor; the multiplexer then switches the
+     circuit to receive a sample from the second sensor; once all connected sensors have been read, the
+     multiplexer switches back to the first.</p>
   <div class="iplot wide" data-widget="mux" data-n="4" data-rate="100"></div>
   <aside class="notes">The arm starts on channel 0 and visits each channel in turn, slowly enough to follow. The Slow motion slider changes the pace — at a real 100 Hz the whole round trip takes 40 ms and looks like a blur.
 
 Two things to point at. First, the arm has to come all the way round before it gets back to channel 0, so each sensor is sampled at the DAQ rate divided by the number of channels. Second, the samples in one round are taken at different instants, not together.</aside>
+</section>
+
+<section id="w-multisensor">
+  <h2>Data acquisition</h2>
+  <h3>Multiplexer — effective sampling rate</h3>
+  <div class="cols tc wide">
+    <div class="box points">
+      <p>One problem with multiplexing is that the <strong>effective sampling rate is decreased</strong> — by a
+         factor of the number of channels being multiplexed.</p>
+      <p>For example, consider a DAQ with the ability to draw 100 samples per second (100 Hz). If there are
+         <strong>8 sensors</strong> connected, the multiplexer will switch between the 8 channels, giving an actual
+         sampling rate of</p>
+      <p class="bigq">100 / 8 = 12.5 Hz</p>
+    </div>
+    <div class="iplot" data-widget="multisensor" data-view="rate" data-n="2" data-rate="100"></div>
+  </div>
+  <aside class="notes">Add channels one at a time with the + button and watch the sample count on every trace fall together. At eight channels on a 100 Hz DAQ nothing is being sampled faster than 12.5 Hz.
+The sensors are different on purpose — the EMG channel is the one that falls apart first, because it is the fastest signal in the set.</aside>
 </section>
 
 <!-- 26 -->
@@ -498,9 +481,10 @@ Two things to point at. First, the arm has to come all the way round before it g
       <p class="aside">Toggle “Skew shown” to see it. With skew hidden, every channel appears to be sampled at
          the same instants — which is the comfortable assumption most analysis software quietly makes.</p>
     </div>
-    <div class="iplot" data-widget="multisensor" data-n="4" data-rate="100"></div>
+    <div class="iplot" data-widget="multisensor" data-view="skew" data-n="4" data-rate="100"></div>
   </div>
-  <aside class="notes">Push the channel count to six and the DAQ rate down to 40 Hz. The last channel now lags the first by over 100 ms — which, if you are computing joint moments from a force plate and a camera, is a real error and not a rounding one.</aside>
+  <aside class="notes">This is three rounds of the switch, close up. The dashed line is where each round starts; the sloping line joins the samples of that round.
+Push the channel count to six and the DAQ rate down to 40 Hz. The last channel now lags the first by 125 ms — which, if you are computing joint moments from a force plate and a camera, is a real error and not a rounding one.</aside>
 </section>
 
 <!-- 27 -->
@@ -693,7 +677,7 @@ Note: an unamplified signal is usually much smaller than the example shown here;
 <section>
   <h2>Data acquisition</h2>
   <h3>The whole chain in a wearable</h3>
-  <p class="lead">A wearable sensor is the same chain, made small enough to strap on.</p>
+  <p class="lead">A wearable sensor is the same chain with sometimes onboard storage or connected to a device for storage. Also there is no need for a break-out box.</p>
   <div class="iplot wide" data-widget="wearchain"></div>
   <div class="cols three wearpts">
     <div class="box"><p><b>The same three limits.</b> Range, magnitude and time still decide what is stored.</p></div>
@@ -703,8 +687,45 @@ Note: an unamplified signal is usually much smaller than the example shown here;
   <aside class="notes">Go along the chain from the last slide and ask where each box went.
 The sensor is a tiny mass on springs, etched into a chip: accelerate the case and the mass lags behind, and that shift becomes a voltage.
 The break-out box is gone because the connections are inside the chip. A multiplexer may still be there, switching between the x, y and z axes; some chips give each axis its own A/D. Some chips also sample very fast and average instead of using a sample-and-hold.
-The two orange boxes are new. Processing can filter the signal or combine the accelerometer and gyroscope into an angle. The radio sends numbers, so noise in the wires is no longer the worry; lost packets are.
+The orange boxes are new. Processing can filter the signal or combine the accelerometer and gyroscope into an angle. Some sensors log to their own memory and are downloaded later, some send the data by radio as they are collected, and some do both. The radio sends numbers, so noise in the wires is no longer the worry; lost packets are.
 Separate clocks are a cousin of sampling skew: two sensors that each think it is time zero drift apart over a long recording.</aside>
+</section>
+
+<section>
+  <h2>Data acquisition</h2>
+  <h3>How are data collected from a sensor? — wireless</h3>
+  <div class="cols tc half">
+    <div class="box points">
+      <p>In biomechanics it is important to consider how we collect data and store it in the
+         computer.</p>
+      <p>A wireless sensor does everything up to the A/D on board and sends numbers, not
+         volts. Convenient — but the sampling rate, the range and the resolution were often decided by somebody else,
+         before you switched it on.</p>
+    </div>
+    <div class="fig photo"><img src="assets/d_wireless.svg" alt="Short-range wireless technologies: Bluetooth, Wi-Fi, ZigBee, ANT+, NFC, RFID, infrared, UWB, Z-Wave and cellular" style="max-height:48vh"></div>
+  </div>
+</section>
+
+<section id="w-wireless">
+  <h2>Data acquisition</h2>
+  <h3>Wireless protocols</h3>
+  <div class="box protobox"><table class="proto">
+    <thead><tr><th>Protocol</th><th>Typical distance</th><th>How much data</th><th>Where you meet it</th><th>What limits it</th></tr></thead>
+    <tbody>
+      <tr><th>Bluetooth Low Energy</th><td data-l="distance">about 10 m</td><td data-l="data">hundreds of kilobits a second</td><td data-l="used in">watches, heart rate straps, IMUs</td><td data-l="limit">only a few sensors at once; data arrive in bursts</td></tr>
+      <tr><th>ANT+</th><td data-l="distance">about 10 m</td><td data-l="data">a few short messages a second</td><td data-l="used in">heart rate straps, bike power meters, foot pods</td><td data-l="limit">values such as heart rate, not the raw signal</td></tr>
+      <tr><th>Wi-Fi</th><td data-l="distance">about 30 m indoors</td><td data-l="data">many megabits a second</td><td data-l="used in">cameras, systems with many channels</td><td data-l="limit">uses the battery fastest; needs a network</td></tr>
+      <tr><th>A lab system’s own radio</th><td data-l="distance">about 20 to 40 m</td><td data-l="data">many channels of raw data</td><td data-l="used in">wireless EMG and IMU systems</td><td data-l="limit">only works with its own receiver</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box topcard sendcard"><p class="def"><strong>data to send</strong> = sampling rate × bits × channels</p>
+    <div class="t3"><p>IMU, 6 channels, 16 bits, 200 Hz<b>19.2 kilobits a second</b></p><p>EMG, 1 channel, 16 bits, 2 000 Hz<b>32 kilobits a second</b></p><p>EMG, 16 channels, 16 bits, 2 000 Hz<b>512 kilobits a second</b></p></div></div>
+  <p class="lead">With any of them, data can be <strong>lost</strong> when the body is between the sensor and the receiver, and they always arrive a little <strong>late</strong>.</p>
+  <aside class="notes">The distances and rates are typical ones, indoors. Real ones depend on the device and the room.
+Work one out with the class: 200 samples a second, times 16 bits, times 6 channels, is 19 200 bits a second. That fits in Bluetooth Low Energy. Sixteen channels of EMG are 512 000 bits a second, which is why a lab EMG system has its own radio.
+ANT+ sends a heart rate, not an ECG: the sensor has already done the processing.
+Bluetooth, ANT+ and most lab radios use the 2.4 GHz band, and so does a lot of Wi-Fi. Water absorbs it, and a body is mostly water, so put the receiver where the sensor can see it.
+Late matters when a wireless sensor is used next to a wired one, such as EMG with a force plate. The delay has to be known and removed, or both have to record the same event.</aside>
 </section>
 
 <!-- 39 -->
@@ -784,7 +805,7 @@ Be careful past 1 g: a running peak of 8 or 9 g is well outside the values we ca
 <script src="reveal/plugin/search/search.js"></script>
 <script src="reveal/plugin/zoom/zoom.js"></script>
 <script src="annotate.js?v=20261225d"></script>
-<script src="mobile.js?v=20261225d"></script>
+<script src="mobile.js?v=20261231n"></script>
 <script>
 /* DECK_GEOM comes from mobile.js: {} on a desktop, a 720 × 1080 portrait
    slide on a phone held upright. Merging it here means the first layout is
@@ -807,10 +828,11 @@ Reveal.initialize(Object.assign({
 }, window.DECK_GEOM || {}));
 </script>
 <script src="deck-core.js?v=20261230a"></script>
-<script src="sensors.js?v=20261230d"></script>
-<script src="deck-tools.js?v=20261225d"></script>
+<script src="../../hub/people.js?v=20261230b"></script>
+<script src="sensors.js?v=20261231n"></script>
+<script src="deck-tools.js?v=20261231n"></script>
 <script src="skin.js?v=20261226d"></script>
-<script src="fit.js?v=20261225d"></script>
+<script src="fit.js?v=20261231n"></script>
 <!-- review mode: inert unless opened from your own computer with ?review -->
 <script src="review.js?v=20261225d"></script>
 <!-- "Back to slide N", for the whole site: hub/back.js -->

@@ -209,8 +209,9 @@ D.register('volts', function (node) {
    1b. OHM'S LAW, WITH THE GAUGE AS THE RESISTOR
    The strain gauge is a resistor, so V = IR is the whole sensor in one
    equation. Stretch the foil and R rises; hold the current steady and the
-   voltage across it rises with it. Holding the VOLTAGE steady instead makes
-   the current fall, which is why a real bridge drives a constant current.
+   voltage across it rises with it. Holding the VOLTAGE steady makes the
+   current fall instead. Amplifiers come in both kinds; constant voltage, with
+   the gauge in a bridge circuit, is the more common one.
    ============================================================ */
 D.register('ohms', function (node, d) {
   /* The same beam and the same gauge as the strain figure. Push on the beam,
@@ -298,7 +299,7 @@ D.register('ohms', function (node, d) {
       '<div class="ot i"><span>current</span><b>' + S.I.toFixed(2) + '<u>mA</u></b><i>' + (cI ? held : up(S.dI, sg(S.dI, 3) + ' mA')) + '</i></div><em>×</em>' +
       '<div class="ot r"><span>resistance of the gauge</span><b>' + S.R.toFixed(2) + '<u>Ω</u></b><i>' + up(S.dR, sg(S.dR, 2) + ' Ω') + '</i></div>' +
       '<p class="oh">' + (cI ? 'Driving a <b>constant current</b> through the gauge makes the voltage across it a direct read-out of its resistance, and therefore of the strain.'
-        : 'With the <b>voltage</b> held constant instead, stretching the gauge makes the current fall. A small change in a large current is much harder to measure.') + '</p>';
+        : 'With the <b>voltage</b> held constant, stretching the gauge makes the current fall instead. This is the more common choice: a <b>bridge</b> circuit turns the change back into a voltage.') + '</p>';
   }
 
   u.ctl.classList.add('ohmc');
@@ -330,10 +331,10 @@ D.register('ohms', function (node, d) {
 D.register('sampling', function (node, d) {
   var u = build(node);
   /* the two panes sit side by side on a wide slide and stack on a phone */
-  var STACK = D.portrait();
+  var STACK = D.portrait() || d.stack === '1', BIG = STACK && !D.portrait();
   var PL = 56, PR = 20, PT = 14, PB = 42;
   var ax = new Axes(u.cv, STACK
-    ? { w: 470, h: 600, padl: PL, padr: PR, padb: PB, padt: PT, fluid: false,
+    ? { w: BIG ? 660 : 470, h: BIG ? 340 : 600, padl: PL, padr: PR, padb: PB, padt: PT, fluid: false,
         xmin: 0, xmax: 1, ymin: -1.25, ymax: 1.25 }
     : { w: 1180, h: 356, padl: PL, padr: PR, padb: PB, padt: PT,
         xmin: 0, xmax: 1, ymin: -1.25, ymax: 1.25 });
@@ -385,7 +386,7 @@ D.register('sampling', function (node, d) {
         });
         ax.dots(pts, { color: K.ORG, r: 4 });
         ax.text('digital signal', ax.pl + 6, ax.pt + 6, { px: true, size: 13, weight: '700', color: K.ORG, base: 'top' });
-        ax.text(pts.length + ' samples', ax.pl + 6, ax.pt + 24, { px: true, size: 12.5, weight: '600', color: K.MUT, base: 'top' });
+        ax.text(pts.length + ' samples', ax.pl + (BIG ? 112 : 6), ax.pt + (BIG ? 6 : 24), { px: true, size: 12.5, weight: '600', color: K.MUT, base: 'top' });
       }
     }
     ax.pl = PL; ax.pr = PR; ax.pt = PT; ax.pb = PB;
@@ -423,6 +424,75 @@ D.register('sampling', function (node, d) {
   }
   node._draw = draw;
   draw();
+});
+
+/* ============================================================
+   2b. BLINKING: the same person seen with the eyes open, and with the eyes
+   opened for an instant a few times a second. The quick dip near the end
+   falls between two looks a second apart.
+   ============================================================ */
+D.register('blink', function (node) {
+  var TALL = D.portrait(), u = build(node), CW = TALL ? 400 : 1180, CH = TALL ? 500 : 336, T = 8, HOLD = 1.4;
+  var ax = new Axes(u.cv, { w: CW, h: CH, padl: 0, padr: 0, padt: 0, padb: 0, fluid: false, xmin: 0, xmax: CW, ymin: CH, ymax: 0 });
+  u.cv.style.maxWidth = TALL ? '680px' : '1320px';
+  var PRINT = /print-pdf/i.test(location.search), rate = 1, t = PRINT ? 6.05 : 0, raf = null, last = 0, WHO = 'sofia';
+  var REPS = [[0.55, 2.45, 0.5], [4.08, 4.92, 0.22], [5.6, 7.6, 0.5]], HIP = null;
+  var F = function (w, s) { return w + ' ' + s + 'px Inter,ui-sans-serif,system-ui,sans-serif'; };
+  function pose(s) { for (var i = 0; i < 3; i++) { var r = REPS[i]; if (s > r[0] && s < r[1]) return r[2] * (1 - Math.cos(2 * Math.PI * (s - r[0]) / (r[1] - r[0]))) / 2; } return 0; }
+  function body(p) { return window.P3 && P3.body ? P3.body('squat', p, { who: WHO }) : null; }
+  function table() { if (HIP || !body(0)) return; HIP = []; for (var i = 0; i <= 60; i++) HIP.push(body(0.5 * i / 60).j.hips[1]); }
+  function hip(s) { if (!HIP) return 0.92; var q = pose(s) * 120, i = Math.min(59, Math.floor(q)); return HIP[i] + (HIP[i + 1] - HIP[i]) * (q - i); }
+  function person(c, p, x, gy, S) {
+    var B = body(p); if (!B) return;
+    c.save(); c.fillStyle = '#0f172a'; c.globalAlpha = 0.12; c.beginPath(); c.ellipse(x + 0.02 * S, gy + 1, 0.3 * S, 0.035 * S, 0, 0, 7); c.fill(); c.restore();
+    c.save(); c.imageSmoothingQuality = 'high'; c.translate(x, gy);
+    if (P3.wait || !P3.blit(c, 'squat', p, -0.55 * S, -2.0 * S, 1.3 * S, 2.1 * S, -0.55, 2.0, S, { who: WHO })) {
+      var L = function (a, b, w, col) { a = B.j[a]; b = B.j[b]; c.strokeStyle = col; c.lineWidth = w * S; c.lineCap = 'round'; c.beginPath(); c.moveTo(a[0] * S, -a[1] * S); c.lineTo(b[0] * S, -b[1] * S); c.stroke(); };
+      L('neck', 'top', 0.13, '#a9714b'); L('neck', 'hips', 0.26, '#1f8a8f'); L('hipR', 'kneeR', 0.15, '#334155'); L('kneeR', 'ankR', 0.11, '#a9714b'); L('heelR', 'toeR', 0.08, '#475569'); L('shR', 'elR', 0.09, '#a9714b'); L('elR', 'wrR', 0.075, '#a9714b');
+    }
+    c.restore();
+  }
+  function eye(c, x, y, r, open, col) {
+    c.save(); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - r, y); c.quadraticCurveTo(x, y + r * 0.95, x + r, y); if (open) c.quadraticCurveTo(x, y - r * 0.95, x - r, y); c.stroke();
+    if (open) { c.beginPath(); c.arc(x, y, r * 0.3, 0, 7); c.fill(); } else [-0.55, 0, 0.55].forEach(function (k) { c.beginPath(); c.moveTo(x + k * r, y + r * (0.47 - 0.32 * k * k)); c.lineTo(x + k * r * 1.3, y + r * (0.85 - 0.4 * k * k)); c.stroke(); });
+    c.restore();
+  }
+  var RH = CH / 2, PW = TALL ? 118 : 226, GX = TALL ? 164 : 318, GR = CW - (TALL ? 10 : 24), S = TALL ? 82 : 66;
+  function row(k, now) {
+    var c = ax.c, K = C(), y0 = k * RH + 4, y1 = (k + 1) * RH - (TALL ? 14 : 8), dig = k === 1, h = y1 - y0, col = dig ? K.ORG : K.BLUE, i;
+    var shut = false, seen = now;
+    if (dig) { seen = Math.floor(now * rate + 1e-6) / rate; shut = now - seen > Math.min(0.2, 0.5 / rate); }
+    c.save(); c.beginPath(); c.roundRect(2, y0, PW, h, 14); c.fillStyle = shut ? '#10233f' : '#eaf1f8'; c.fill(); c.clip();
+    if (!shut) { c.fillStyle = '#d3dde8'; c.fillRect(2, y1 - 18, PW, 18); person(c, pose(seen), 2 + PW * 0.47, y1 - 14, S); }
+    else { eye(c, 2 + PW / 2, y0 + h * 0.45, 22, false, '#9fb6d3'); }
+    c.restore();
+    c.save(); c.beginPath(); c.roundRect(2, y0, PW, h, 14); c.strokeStyle = col; c.lineWidth = 2.4; c.stroke(); c.restore();
+    if (!shut) eye(c, 2 + PW - 22, y0 + 20, 11, true, '#31517a');
+    /* what you know of the hips */
+    var gt = y0 + (TALL ? 42 : 30), gb = y1 - (TALL ? 26 : 24), X = function (s) { return GX + (GR - GX) * s / T; }, Y = function (m) { return gb - (gb - gt) * (m - 0.2) / 0.85; };
+    c.save(); c.lineJoin = 'round'; c.strokeStyle = K.SOFT; c.lineWidth = 1.4; c.beginPath(); c.moveTo(GX, gt - 4); c.lineTo(GX, gb); c.lineTo(GR, gb); c.stroke();
+    c.fillStyle = K.MUT; c.font = F(600, TALL ? 13.5 : 14.5); c.textBaseline = 'top'; c.textAlign = 'center'; for (i = 0; i <= T; i += TALL ? 2 : 1) c.fillText(i === T && !TALL ? i + ' s' : i, X(i), gb + 5);
+    c.textAlign = 'right'; c.textBaseline = 'middle'; [0.3, 0.6, 0.9].forEach(function (m) { c.fillText(m.toFixed(1), GX - 7, Y(m)); });
+    if (!TALL) { c.save(); c.translate(GX - 48, (gt + gb) / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText('height of hips (m)', 0, 0); c.restore(); }
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = col; c.font = F(750, TALL ? 15.5 : 18);
+    var tx = TALL ? 134 : GX + 8, words = dig ? 'eyes closed, opened ' + (rate === 1 ? 'once' : rate === 2 ? 'twice' : rate + ' times') + ' a second' : 'eyes open';
+    if (TALL) { c.fillText(dig ? 'opened ' + (rate === 1 ? 'once' : rate === 2 ? 'twice' : rate + ' times') + ' a second' : 'eyes open', tx, y0 + 15); c.fillStyle = K.MUT; c.font = F(600, 14); c.fillText(dig ? 'digital: samples (hip height, m)' : 'analog: connected (hip height, m)', tx, y0 + 33); }
+    else { c.fillText(words, tx, y0 + 16); var w = c.measureText(words).width; c.fillStyle = K.MUT; c.font = F(600, 16); c.fillText(dig ? 'digital: only samples' : 'analog: continuous and connected', tx + w + 14, y0 + 16); }
+    if (!dig) {
+      c.strokeStyle = col; c.lineWidth = 3.4; c.beginPath(); for (i = 0; i <= 400; i++) { var s = i / 400 * now; i ? c.lineTo(X(s), Y(hip(s))) : c.moveTo(X(s), Y(hip(s))); } c.stroke();
+      c.fillStyle = col; c.beginPath(); c.arc(X(now), Y(hip(now)), 6, 0, 7); c.fill();
+    } else for (i = 0; i / rate <= now + 1e-6; i++) {
+      var fresh = Math.max(0, 1 - (now - i / rate) / 0.35); c.fillStyle = col; c.beginPath(); c.arc(X(i / rate), Y(hip(i / rate)), (rate > 5 ? 4 : 6) + 5 * fresh, 0, 7); c.fill();
+    }
+    c.restore();
+  }
+  function draw() { table(); ax.clear(); var now = Math.min(T, t); row(0, now); row(1, now); }
+  function tick(n) { t += Math.min(0.1, (n - last) / 1000); last = n; if (t > T + HOLD) t = 0; draw(); raf = requestAnimationFrame(tick); }
+  labelled(u.ctl, 'open your eyes', seg(el('div'), [[1, 'once a second'], [2, 'twice'], [5, '5 times'], [15, '15 times']], rate, function (v) { rate = v; draw(); }));
+  node._draw = draw; node._start = function () { if (!raf && !PRINT) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  node._stop = function () { cancelAnimationFrame(raf); raf = null; };
+  document.addEventListener('people-ready', draw); draw();
+  var sec = node.closest ? node.closest('section') : null; if (sec && sec.classList.contains('present')) setTimeout(node._start, 0);
 });
 
 /* ============================================================
@@ -760,71 +830,45 @@ function sensorIcon(c, kind, x, y, r, col) {
 }
 
 D.register('multisensor', function (node, d) {
-  var u = build(node);
-  var ax = new Axes(u.cv, { w: 900, h: 372, padl: 26, padr: 132, padb: 40, padt: 12, xmin: 0, xmax: 2, ymin: -1.3, ymax: 1.3 });
+  /* data-view="rate": how the rate is shared out. data-view="skew": three rounds
+     of the switch, close up, to see that the samples of a round are not together. */
+  var SKEW = d.view === 'skew', TALL = D.portrait(), u = build(node), n = parseInt(d.n || 2, 10), base = parseFloat(d.rate || 100), shown = true;
+  var CW = TALL ? 400 : 660, CH = TALL ? 440 : 430, PR = TALL ? 112 : 158, top = SKEW ? 34 : 10, bottom = 44, gap = 9;
+  var ax = new Axes(u.cv, { w: CW, h: CH, padl: 14, padr: PR, padb: bottom, padt: top, xmin: 0, xmax: 2, ymin: -1.35, ymax: 1.35, fluid: false });
+  u.cv.style.maxWidth = TALL ? '680px' : '720px';
   var out = readout(u.ctl);
-  var n = parseInt(d.n || 2, 10), base = parseFloat(d.rate || 100), showSkew = true;
-  var T = 2;
-
   function draw() {
-    var K = C(), i, j;
-    var per = base / n, dt = 1 / base;
+    var K = C(), i, j, per = base / n, dt = 1 / base, T = SKEW ? 3 * n / base + 0.4 * n / base : 2, ph = (ax.H - top - bottom - gap * (n - 1)) / n, dots = [];
+    var ms = Math.round(T * 1000), step = [5, 10, 20, 50, 100, 200, 500].filter(function (q) { return ms / q <= 6; })[0] || 1000, tk = []; for (i = 0; i <= ms; i += step) tk.push(i / 1000);
     ax.clear();
-    var top = 12, bottom = 40, gap = 10;
-    var ph = (ax.H - top - bottom - gap * (n - 1)) / n;
     for (i = 0; i < n; i++) {
-      var s = SENSOR_KINDS[i % SENSOR_KINDS.length];
-      ax.pt = top + i * (ph + gap); ax.pb = ax.H - (ax.pt + ph);
-      ax.setRange(0, T, -1.35, 1.35);
-      ax.frame({ grid: false, zero: true, xticks: i === n - 1 ? [0, 0.5, 1, 1.5, 2] : [],
-        yticks: [], xlabel: i === n - 1 ? 'time (s)' : null });
-      var icr = Math.min(13, ph * 0.3);
-      sensorIcon(ax.c, s.name, ax.W - ax.pr + 8 + icr, ax.pt + ph / 2, icr, K.BLUE);
-      ax.text(s.name, ax.W - ax.pr + 12 + icr * 2, ax.pt + ph / 2 - 7,
-        { px: true, size: 12.5, weight: '700', color: K.INK, base: 'middle' });
-      ax.text(s.unit, ax.W - ax.pr + 12 + icr * 2, ax.pt + ph / 2 + 8,
-        { px: true, size: 11, weight: '600', color: K.MUT, base: 'middle' });
-      ax.fn(function (t) { return sensorSig(i, t); }, { color: K.SOFT, width: 1.2, n: 500 });
-      var pts = [];
-      for (j = 0; j * (1 / per) <= T; j++) {
-        var tj = j / per + (showSkew ? i * dt : 0);       /* the skew: one slot each */
-        if (tj > T) break;
-        pts.push([tj, sensorSig(i, tj)]);
-      }
-      ax.poly(pts, { color: K.BLUE, width: 1.6 });
-      ax.dots(pts, { color: K.ACC, r: 3 });
-      ax.text(pts.length + ' samples', ax.pl + 4, ax.pt + 2,
-        { px: true, size: 11.5, weight: '700', color: K.MUT, base: 'top' });
+      var s = SENSOR_KINDS[i], cy, two = ph > 40; ax.pt = top + i * (ph + gap); ax.pb = ax.H - (ax.pt + ph); ax.setRange(0, T, -1.35, 1.35); cy = ax.pt + ph / 2;
+      ax.frame({ grid: false, zero: true, size: 14.5, xticks: i === n - 1 ? (SKEW ? tk : [0, 0.5, 1, 1.5, 2]) : [], yticks: [], xfmt: SKEW ? function (v) { return Math.round(v * 1000); } : null, xlabel: i === n - 1 ? (SKEW ? 'time (ms)' : 'time (s)') : null });
+      var r = TALL ? -3 : Math.min(14, ph * 0.32), x = ax.W - PR + 10; if (!TALL) sensorIcon(ax.c, s.name, x + r, cy, r, K.BLUE);
+      ax.text(s.name, x + r * 2 + 6, two ? cy - 8 : cy, { px: true, size: TALL ? 13 : 15, weight: '700', color: K.INK, base: 'middle' });
+      var pts = []; for (j = 0; ; j++) { var tj = j / per + (shown || !SKEW ? i * dt : 0); if (tj > T + 1e-9) break; pts.push([tj, sensorSig(i, tj)]); }
+      if (two) ax.text(SKEW ? 'channel ' + i : pts.length + ' samples', x + r * 2 + 6, cy + 10, { px: true, size: TALL ? 13 : 13.5, weight: '600', color: SKEW ? K.MUT : K.ACC, base: 'middle' });
+      ax.fn(function (t) { return sensorSig(i, t); }, { color: K.SOFT, width: SKEW ? 2 : 1.4, n: 500 });
+      if (!SKEW) ax.poly(pts, { color: K.BLUE, width: 1.8 });
+      ax.dots(pts, { color: K.ACC, r: SKEW ? 6 : 3.4 }); dots.push(pts.map(function (p) { return [ax.X(p[0]), ax.Y(p[1])]; }));
+    }
+    if (SKEW) {
+      var c = ax.c; c.save(); c.lineWidth = 2; for (j = 0; j < 3; j++) { var x0 = dots[0][j][0], y1 = ax.H - bottom;
+        c.setLineDash([6, 5]); c.strokeStyle = K.BLUE; c.beginPath(); c.moveTo(x0, top - 6); c.lineTo(x0, y1); c.stroke();
+        c.setLineDash([]); c.strokeStyle = K.ACC; c.globalAlpha = 0.4; c.lineWidth = 3; c.beginPath(); dots.forEach(function (q, k) { if (q[j]) k ? c.lineTo(q[j][0], q[j][1]) : c.moveTo(q[j][0], q[j][1]); }); c.stroke(); c.globalAlpha = 1; c.lineWidth = 2; }
+      c.restore(); for (j = 0; j < 3; j++) ax.text('round ' + (j + 1), dots[0][j][0] + (j ? 0 : -8), 8, { px: true, size: 14.5, weight: '700', color: K.BLUE, align: j ? 'center' : 'left', base: 'top' });
     }
     ax.pt = top; ax.pb = bottom;
-
-    var skewMs = (n - 1) * dt * 1000;
-    out.innerHTML =
-      '<b>' + n + '</b> sensor' + (n > 1 ? 's' : '') + ' on one <b>' + base.toFixed(0) +
-      ' Hz</b> DAQ &nbsp;·&nbsp; each channel actually gets <b class="r">' + per.toFixed(1) +
-      ' Hz</b> &nbsp;·&nbsp; last channel lags the first by <b>' + skewMs.toFixed(1) + '</b> ms' +
-      '<span class="hint">the multiplexer reads one channel at a time and then starts again — ' +
-      'so the rate is shared out, and the samples in a set are not simultaneous</span>';
+    out.innerHTML = SKEW ? (shown ? 'the last channel is read <b class="r">' + ((n - 1) * dt * 1000).toFixed((n - 1) * dt * 1000 % 1 ? 1 : 0) + ' ms</b> after the first' : 'as if all <b>' + n + '</b> were read at the same instant')
+      : '<b>' + base.toFixed(0) + '</b> / <b>' + n + '</b> = <b class="r">' + per.toFixed(1) + ' Hz</b> for each sensor';
   }
-
   var row = el('div', 'ictl-row'); u.ctl.appendChild(row);
-  var minus = el('button', 'iseg-b', '− sensor'), plus = el('button', 'iseg-b', '+ sensor');
-  minus.setAttribute('data-unsafe', '1'); plus.setAttribute('data-unsafe', '1');
-  var grp = el('div', 'iseg'); grp.appendChild(minus); grp.appendChild(plus);
-  labelled(row, 'channels', grp);
-  minus.addEventListener('click', function () { if (n > 1) { n--; draw(); } });
-  plus.addEventListener('click', function () { if (n < 6) { n++; draw(); } });
-  var sk = el('button', 'ibtn on', 'Skew shown');
-  sk.addEventListener('click', function () {
-    showSkew = !showSkew; sk.classList.toggle('on', showSkew);
-    sk.textContent = showSkew ? 'Skew shown' : 'Skew hidden'; draw();
-  });
-  row.appendChild(sk);
-  slider(u.ctl, 'DAQ rate', 20, 400, 10, base, function (v) { return v.toFixed(0) + ' Hz'; },
-    function (v) { base = v; draw(); });
-
-  node._draw = draw;
-  draw();
+  var minus = el('button', 'iseg-b', '− sensor'), plus = el('button', 'iseg-b', '+ sensor'), grp = el('div', 'iseg');
+  minus.setAttribute('data-unsafe', '1'); plus.setAttribute('data-unsafe', '1'); grp.appendChild(minus); grp.appendChild(plus); labelled(row, 'channels', grp);
+  minus.addEventListener('click', function () { if (n > (SKEW ? 2 : 1)) { n--; draw(); } }); plus.addEventListener('click', function () { if (n < 8) { n++; draw(); } });
+  if (SKEW) { var sk = el('button', 'ibtn on', 'Skew shown'); row.appendChild(sk); sk.addEventListener('click', function () { shown = !shown; sk.classList.toggle('on', shown); sk.textContent = shown ? 'Skew shown' : 'Skew hidden'; draw(); }); }
+  slider(u.ctl, 'DAQ rate', 20, 400, 10, base, function (v) { return v.toFixed(0) + ' Hz'; }, function (v) { base = v; draw(); });
+  node._draw = draw; draw();
 });
 
 /* ============================================================
@@ -859,7 +903,7 @@ D.register('mux', function (node, d) {
   function dwell() { return 1 / base; }     /* seconds the arm spends per channel */
   function slot() { return Math.floor(phase); }
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-  function colour(K, i) { return [K.BLUE, K.ACC, K.GRN, K.VIO, K.ORG, K.DEEP][i % 6]; }
+  function colour(K, i) { return [K.BLUE, K.ACC, K.GRN, K.VIO, K.ORG, K.DEEP, K.MUT, K.INK][i % 8]; }
   function font(w, s) { return w + ' ' + s + 'px Inter,ui-sans-serif,system-ui,sans-serif'; }
 
   function draw() {
@@ -958,16 +1002,11 @@ D.register('mux', function (node, d) {
     }
     c.restore();
 
-    var per = base / n, skewMs = (n - 1) / base * 1000;
     out.innerHTML =
       'the arm is on <b class="r">channel ' + ch + '</b> (' +
       SENSOR_KINDS[ch % SENSOR_KINDS.length].name + ') &nbsp;·&nbsp; it stays for <b>' +
       (dwell() * 1000).toFixed(1) + ' ms</b>, then moves on' +
-      '<span class="hint">The DAQ runs at <b>' + base.toFixed(0) + ' Hz</b>, but it has to share ' +
-      'that between <b>' + n + '</b> channels, so each sensor is really sampled at <b class="r">' +
-      per.toFixed(1) + ' Hz</b>. And because the arm visits them one after another, the last ' +
-      'channel in a round is read <b>' + skewMs.toFixed(1) + ' ms</b> after the first — the ' +
-      'samples in a set are not simultaneous. That is sampling skew.</span>';
+      '<span class="hint">One round of the <b>' + n + '</b> channels takes <b class="r">' + (n / base * 1000).toFixed(1) + ' ms</b>.</span>';
   }
 
   function record() {                       /* everything that has reached the DAQ by now */
@@ -995,7 +1034,7 @@ D.register('mux', function (node, d) {
   var grp = el('div', 'iseg'); grp.appendChild(minus); grp.appendChild(plus);
   labelled(row, 'channels', grp);
   minus.addEventListener('click', function () { if (n > 2) { n--; again(); draw(); } });
-  plus.addEventListener('click', function () { if (n < 6) { n++; again(); draw(); } });
+  plus.addEventListener('click', function () { if (n < 8) { n++; again(); draw(); } });
 
   var sb = el('button', 'ibtn on', '❚❚ Pause the arm');
   function face() { sb.classList.toggle('on', running); sb.textContent = running ? '❚❚ Pause the arm' : '▶ Run the arm'; }
@@ -1633,13 +1672,14 @@ D.register('wearchain', function (node) {
     ['sh', 'sample-and-hold', 'on the same chip', ''],
     ['ad', 'A/D converter', 'on the same chip, often 16-bit', ''],
     ['cpu', 'processing', 'filters, works out angles', 'new'],
-    ['radio', 'radio or memory', 'sends numbers, not volts', 'new']];
+    ['store', 'memory', 'some sensors log the data on board', 'new'],
+    ['radio', 'radio', 'sends numbers, not volts', 'new either']];
   function tile(q) {
-    return '<li class="chs on ' + (q[3] === 'new' ? 'now' : '') + '"><span class="cht"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + GLYPH[q[0]] +
+    return '<li class="chs on ' + (q[3] ? 'now' + q[3].slice(3) : '') + '"><span class="cht"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + GLYPH[q[0]] +
       '</svg></span><span class="chx"><b>' + q[1] + '</b><i>' + q[2] + '</i></span></li>';
   }
   node.innerHTML = '<div class="wear"><div class="wcase"><p class="wlab">inside the case, on one small battery</p><ol>' + L.map(tile).join('') + '</ol></div>' +
-    '<div class="wout"><p class="wlab">outside</p><ol>' + tile(['store', 'storage + software', 'a phone or a computer', '']) + '</ol></div>' +
+    '<div class="wout"><p class="wlab">outside</p><ol>' + tile(['store', 'storage + software', 'a phone or a computer, live or later', '']) + '</ol></div>' +
     '<p class="wgone"><span class="cht"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + GLYPH.box + '<path d="M5 43 L43 5" stroke="var(--accent)" stroke-width="4"/></svg></span><b>break-out box</b> gone: the sensor and the A/D are already connected</p>' +
     '<p class="wkey"><s></s> new in a wearable</p></div>';
 });

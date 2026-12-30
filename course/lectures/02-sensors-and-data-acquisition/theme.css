@@ -1031,3 +1031,14 @@ html[data-portrait] .iplot[data-widget="calib"] .iwrap.isplit{ display:flex; fle
 html[data-portrait] .iplot .icalc-chip{ display:inline-flex; align-items:center; justify-content:center; }
 html[data-portrait] .reveal .cols.tc > .fig img{ max-height:none; width:100%; }
 html[data-portrait] .ditable th,html[data-portrait] .ditable td{ padding-left:.5em; padding-right:.6em; }
+
+/* ---- review of 30 December 2026 ---- */
+.iplot[data-widget="blink"] .ictls{ justify-items:center; justify-content:center; }
+.wear .wcase ol{ grid-template-columns:repeat(8,1fr); } .wear .wcase .chx{ padding:0 2px; } .wear .wcase .chx b{ font-size:17px; } .wear .wcase .chx i{ font-size:15px; }
+html:not([data-portrait]) .wear .chs.either::after{ content:"or"; position:absolute; z-index:2; top:25px; left:-15px; width:30px; height:26px; border-radius:13px; background:var(--surface); color:var(--accent); font:750 17px/25px Inter,system-ui,sans-serif; text-align:center; }
+html[data-portrait] .wear .wcase ol{ grid-template-columns:1fr; } html[data-portrait] .wear .wcase .chx b{ font-size:26px; } html[data-portrait] .wear .wcase .chx i{ font-size:20px; }
+.reveal .protobox{ padding:.2em .8em; margin:0 0 .5em; } .reveal table.proto{ width:100%; font-size:.66em; margin:0; box-shadow:none !important; border:0 !important; background:none !important; } .reveal table.proto :is(th,td){ text-align:left; padding:.5em .7em; vertical-align:top; line-height:1.35; white-space:normal; } .reveal table.proto tbody th{ color:var(--brand); font-weight:700; border-bottom:1px solid var(--hair); } .reveal table.proto tr:last-child :is(th,td){ border-bottom:0; }
+.reveal .sendcard > div.t3{ grid-template-columns:repeat(3,1fr); } .reveal .sendcard .t3 b{ display:block; color:var(--accent); font-size:1.18em; font-variant-numeric:tabular-nums; }
+html[data-portrait] .reveal table.proto,html[data-portrait] .reveal table.proto :is(tbody,tr,th,td){ display:block; } html[data-portrait] .reveal table.proto thead{ display:none; } html[data-portrait] .reveal table.proto{ font-size:.86em; } html[data-portrait] .reveal table.proto tr{ padding:.5em 0; border-bottom:1px solid var(--hair); } html[data-portrait] .reveal table.proto tr:last-child{ border-bottom:0; } html[data-portrait] .reveal table.proto tbody :is(th,td){ border:0; padding:.12em 0; } html[data-portrait] .reveal table.proto tbody th{ font-size:1.12em; }
+html[data-portrait] .reveal table.proto tbody td::before{ content:attr(data-l) "  "; display:inline-block; width:5.2em; color:var(--muted); } html[data-portrait] .reveal table.proto tbody td{ padding-left:5.2em; text-indent:-5.2em; } html[data-portrait] .reveal table.proto tbody td::before{ text-indent:0; }
+html[data-portrait] .reveal .sendcard > div.t3{ grid-template-columns:1fr; }
